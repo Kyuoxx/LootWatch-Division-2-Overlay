@@ -1,0 +1,352 @@
+export type HudTab =
+  | 'happening'
+  | 'search'
+  | 'wishlist'
+  | 'workbench'
+  | 'walkthroughs'
+  | 'news'
+  | 'settings';
+
+export type GameId = 'division2' | 'destiny2' | 'diablo4';
+
+export type ThemeAccentId = 'shd-orange' | 'rogue-crimson' | 'hunter-cyan' | 'eclipse-emerald';
+
+export type DensityMode = 'standard' | 'compact';
+
+export type WindowSizePreset = 'compact' | 'standard' | 'wide';
+
+export const WINDOW_SIZE_PRESETS: Record<
+  WindowSizePreset,
+  { id: WindowSizePreset; label: string; width: number; height: number }
+> = {
+  compact: { id: 'compact', label: 'Compact', width: 380, height: 640 },
+  standard: { id: 'standard', label: 'Standard', width: 440, height: 760 },
+  wide: { id: 'wide', label: 'Wide', width: 540, height: 860 },
+};
+
+export type CatalogCategory =
+  | 'exotic'
+  | 'weapon'
+  | 'named_gear'
+  | 'gear_set'
+  | 'brand'
+  | 'talent'
+  | 'specialization'
+  | 'skill'
+  | 'gear_mod'
+  | 'weapon_mod'
+  | 'skill_mod'
+  | 'cache';
+
+export type ModAttributeColor = 'red' | 'blue' | 'yellow';
+
+export interface CatalogStat {
+  label: string;
+  value: string;
+}
+
+export interface DivisionCatalogItem {
+  id: string;
+  name: string;
+  category: CatalogCategory;
+  subtype: string;
+  slot?: string;
+  rarity:
+    | 'Exotic'
+    | 'Named'
+    | 'Gear Set'
+    | 'High-End'
+    | 'Talent'
+    | 'Specialization'
+    | 'Skill'
+    | 'Gear Mod'
+    | 'Weapon Mod'
+    | 'Skill Mod'
+    | 'Prototype Cache';
+  modColor?: ModAttributeColor;
+  maxLv40Roll?: string;
+  classifiedMaxRoll?: string;
+  stats?: CatalogStat[];
+  talentName?: string;
+  perfectName?: string;
+  perfectItems?: string[];
+  bonusTiers?: CatalogStat[];
+  description: string;
+  obtainGuide: string;
+  dropLocations: string[];
+  exclusiveTag?: string;
+  iconUrl?: string;
+  tags: string[];
+}
+
+export interface VendorItem {
+  id: string;
+  name: string;
+  rarity: 'Exotic' | 'Named' | 'Gear Set' | 'High-End' | 'Mod';
+  slot: string;
+  rolls: string;
+  talent?: string;
+  price: string;
+  highlight?: boolean;
+}
+
+export interface VendorEntry {
+  id: string;
+  vendorName: string;
+  location: string;
+  currency: string;
+  items: VendorItem[];
+}
+
+export interface ProtoTrackMission {
+  id: string;
+  missionName: string;
+  faction: string;
+  targetLoot: string;
+  targetCategory: CatalogCategory;
+  modColor?: ModAttributeColor;
+  iconUrl?: string;
+  difficulty: string;
+  rewardNote: string;
+  lastSeen?: string;
+  appearances?: string;
+}
+
+export interface ProtoTrackCache {
+  id: string;
+  name: string;
+  vendor: string;
+  contents: string;
+  cost: string;
+  resetCycle: 'Daily' | 'Weekly';
+  iconUrl?: string;
+  lastSeen?: string;
+  appearances?: string;
+}
+
+export interface DivGamingSeasonTrack {
+  seasonName: string;
+  activeEvent: string;
+  eventWindow: string;
+  milestones: Array<{ level: string; reward: string; type: string }>;
+}
+
+export interface DivGamingCommunityBuild {
+  id: string;
+  title: string;
+  author: string;
+  role: 'DPS' | 'Tank' | 'Skill' | 'Hybrid' | 'Healer';
+  specialization: string;
+  primaryWeapon: string;
+  secondaryWeapon?: string;
+  sidearm?: string;
+  mask?: string;
+  chest?: string;
+  holster?: string;
+  backpack?: string;
+  gloves?: string;
+  kneepads?: string;
+  skill1?: string;
+  skill2?: string;
+  gearSummary: string;
+  keyItems?: string[];
+  coreRed: number;
+  coreBlue: number;
+  coreYellow: number;
+  notes: string;
+  activities?: string[];
+  rank?: number;
+  votes?: number;
+  updatedAt?: string;
+  buildUrl?: string;
+  videoUrl?: string;
+}
+
+export interface DivGamingNewsArticle {
+  id: string;
+  title: string;
+  date: string;
+  publishedAtMs?: number;
+  sourceName?: string;
+  category: 'SHD Wire' | 'Patch Notes' | 'Targeted Loot' | 'Event';
+  summary: string;
+  url?: string;
+}
+
+export interface FeedSyncStatus {
+  source: 'prototrack' | 'divgaming' | 'supabase';
+  live: boolean;
+  label: string;
+  lastSyncedAt: string | null;
+  detail: string;
+  sourceUrl?: string;
+  rawSnippet?: string;
+}
+
+export interface FeaturedProfileItem {
+  id: string;
+  name: string;
+  source: 'build' | 'wishlist';
+  category: string;
+  subtitle: string;
+}
+
+export interface AgentProfile {
+  id: string;
+  discord_id?: string;
+  username: string;
+  display_name: string;
+  avatar_url?: string;
+  friend_code?: string;
+  is_playing_division_2?: boolean;
+  last_played_at?: string;
+  current_activity?: string;
+  active_build_name?: string;
+  favorite_activity: string;
+  showcased_build_ids: string[];
+  featured_items: FeaturedProfileItem[];
+  updated_at?: string;
+}
+
+export interface WishlistRecord {
+  id: string;
+  user_id?: string;
+  item_id?: string;
+  item_name: string;
+  category: string;
+  rarity?: string;
+  drop_source: string;
+  notes?: string;
+  acquired: boolean;
+  icon_url?: string;
+  created_at?: string;
+}
+
+export interface CapturedCharacterStats {
+  weaponDamage?: number;
+  criticalHitChance?: number;
+  criticalHitDamage?: number;
+  headshotDamage?: number;
+  totalArmor?: number;
+  health?: number;
+  skillTier?: number;
+  skillDamage?: number;
+  skillHaste?: number;
+  capturedAt?: string;
+}
+
+export interface BuildRecord {
+  id: string;
+  user_id?: string;
+  name: string;
+  specialization: string;
+  role: 'DPS' | 'Tank' | 'Skill' | 'Hybrid' | 'Healer';
+  primary_weapon: string;
+  secondary_weapon?: string;
+  sidearm?: string;
+  mask?: string;
+  chest?: string;
+  holster?: string;
+  backpack?: string;
+  gloves?: string;
+  kneepads?: string;
+  skill_1?: string;
+  skill_2?: string;
+  gear_summary: string;
+  core_red: number;
+  core_blue: number;
+  core_yellow: number;
+  notes?: string;
+  captured_stats?: CapturedCharacterStats;
+  mode_tag?: string;
+  is_public?: boolean;
+  is_showcased?: boolean;
+  updated_at?: string;
+}
+
+export interface FriendRecord {
+  id: string;
+  friend_user_id: string;
+  username: string;
+  display_name: string;
+  avatar_url?: string;
+  friend_code?: string;
+  is_playing_division_2?: boolean;
+  last_played_at?: string;
+  current_activity?: string;
+  active_build_name?: string;
+  favorite_activity?: string;
+  status: 'accepted' | 'pending';
+  is_incoming?: boolean;
+}
+
+export interface SharedBuildRecord {
+  id: string;
+  sender_id: string;
+  sender_name: string;
+  recipient_id: string;
+  recipient_name: string;
+  build_id?: string;
+  build_snapshot: BuildRecord;
+  message?: string;
+  created_at: string;
+}
+
+export type ArcadeGameType = 'battleship' | 'tictactoe' | 'pool';
+
+export interface ArcadeRecord {
+  id: string;
+  user_id: string;
+  friend_id: string;
+  battleship_wins: number;
+  battleship_losses: number;
+  tictactoe_wins: number;
+  tictactoe_losses: number;
+  pool_wins?: number;
+  pool_losses?: number;
+  updated_at?: string;
+}
+
+export interface ArcadeChallengeInvite {
+  inviteId: string;
+  roomId: string;
+  gameType: ArcadeGameType;
+  fromUserId: string;
+  fromDisplayName: string;
+  fromUsername?: string;
+  toUserId: string;
+  toDisplayName: string;
+  createdAt: string;
+}
+
+export interface ArcadeChallengeResponse {
+  inviteId: string;
+  roomId: string;
+  gameType: ArcadeGameType;
+  accepted: boolean;
+  fromUserId: string;
+  fromDisplayName: string;
+  toUserId: string;
+}
+
+export type GameExitAction = 'hide' | 'exit';
+
+export interface OverlaySettings {
+  themeAccent: ThemeAccentId;
+  opacity: number;
+  uiScale: number;
+  windowPreset: WindowSizePreset;
+  density: DensityMode;
+  staticTimerBar: boolean;
+  autoRefreshOnReset: boolean;
+  showLockedGameplayStrip: boolean;
+  divGamingApiKeyOverride: string;
+  toggleHotkey: string;
+  startWithWindows: boolean;
+  autoOpenOnGameStart: boolean;
+  autoHideOnGameFocus: boolean;
+  onGameExitAction: GameExitAction;
+  minimizeToTrayOnClose: boolean;
+  discordRichPresenceEnabled: boolean;
+  discordActivityStatus: string;
+}

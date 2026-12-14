@@ -1,0 +1,51 @@
+name: Build Windows Debug EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build-windows-debug:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build Windows Debug EXE
+        run: npm run tauri:build:debug
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_DIVGAMING_API_KEY: ${{ secrets.VITE_DIVGAMING_API_KEY }}
+
+      - name: Package Debug EXE artifact
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path debug-build | Out-Null
+          Copy-Item "src-tauri\target\debug\lootwatch-overlay.exe" "debug-build\LootWatch-Debug.exe"
+
+      - name: Upload LootWatch-Debug.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: LootWatch-Windows-Debug-EXE
+          path: debug-build/LootWatch-Debug.exe
+          retention-days: 30

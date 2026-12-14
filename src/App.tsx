@@ -1,0 +1,2107 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Eye, EyeOff, Lock, Unlock, RotateCcw, Terminal, Crosshair } from 'lucide-react';
+import { LootWatchHud } from './components/LootWatchHud';
+import {
+  SetupWizard,
+  SETUP_COMPLETED_STORAGE_KEY,
+} from './components/SetupWizard';
+import { BuildBreakdownWindow } from './components/BuildBreakdownWindow';
+import { WalkthroughPopoutWindow } from './components/WalkthroughPopoutWindow';
+import { ArcadeInviteToastWindow } from './components/ArcadeInviteToastWindow';
+import { BootStatusToastWindow } from './components/BootStatusToastWindow';
+import { PixelGamepadIcon } from './components/ArcadePixelSprites';
+import type { ActiveArcadeMatchConfig } from './components/QueueArcadeModal';
+import { WindowsSetupModal } from './components/WindowsSetupModal';
+import {
+  getWalkthroughById,
+  WALKTHROUGH_GUIDES,
+  type WalkthroughGuide,
+} from './data/walkthroughsCatalog';
+import {
+  acceptArcadeInviteFromToast,
+  closeOverlayWindow,
+  DEFAULT_OVERLAY_TOGGLE_HOTKEY,
+  dismissArcadeInviteToast,
+  emitWalkthroughProgressSync,
+  getOverlayClickThrough,
+  getStartWithWindowsEnabled,
+  isTauriRuntime,
+  loadBreakdownBuildPayload,
+  loadPendingArcadeInvite,
+  loadWalkthroughGuideId,
+  matchesShortcutEvent,
+  minimizeOverlayWindow,
+  openArcadeInviteToast,
+  openBuildBreakdownPopout,
+  openWalkthroughPopout,
+  rebindOverlayHotkey,
+  setDiscordRpcActivity,
+  setDiscordRpcEnabled,
+  setOverlayClickThrough,
+  setOverlayPinned,
+  setStartWithWindows,
+  setWindowOpacity,
+  subscribeArcadeInviteDecisions,
+  subscribeArcadeToastPayload,
+  subscribeBuildBreakdownSelect,
+  subscribeDeepLinkAuth,
+  subscribeTauriOverlayEvents,
+  subscribeWalkthroughProgressSync,
+  subscribeWalkthroughSelect,
+  syncWatcherSettingsToRust,
+} from './lib/tauriOverlay';
+import {
+  checkForAppUpdate,
+  closePendingUpdate,
+  downloadAndInstallAppUpdate,
+  getInstalledAppVersion,
+  INITIAL_APP_UPDATE_STATE,
+  type AppUpdateState,
+  type Update,
+} from './lib/appUpdater';
+import {
+  fetchDivGamingFeeds,
+  fetchProtoTrackFeed,
+} from './services/externalFeeds';
+import {
+  acceptFriendRequest,
+  clearAllLocalCaches,
+  declineOrRemoveFriendship,
+  deleteUserBuild,
+  deleteUserWishlist,
+  extractWalkthroughProgressFromUser,
+  fetchArcadeRecords,
+  fetchFriendships,
+  fetchProfile,
+  fetchSharedBuilds,
+  fetchUserBuilds,
+  fetchUserWishlist,
+  handleDeepLinkAuthCallback,
+  insertUserWishlist,
+  isSupabaseConfigured,
+  loadLocalArcadeRecords,
+  loadLocalBuilds,
+  loadLocalFriends,
+  loadLocalProfile,
+  loadLocalSharedBuilds,
+  loadLocalWalkthroughProgress,
+  loadLocalWishlist,
+  mapAuthUserToProfile,
+  recordArcadeMatchResult,
+  saveLocalBuilds,
+  saveLocalFriends,
+  saveLocalProfile,
+  saveLocalWalkthroughProgress,
+  saveLocalWishlist,
+  sendArcadeChallengeInvite,
+  sendArcadeChallengeResponse,
+  sendFriendRequest,
+  shareBuildWithFriend,
+  signInWithDiscord,
+  signOutDiscord,
+  subscribeArcadeInvites,
+  subscribeTwoWayRealtime,
+  supabase,
+  syncWalkthroughProgressToSupabase,
+  updateUserWishlistAcquired,
+  upsertProfile,
+  upsertUserBuild,
+} from './services/supabase';
+import { BUNDLED_WEEKLY_VENDORS } from './data/modsVendors';
+import type {
+  AgentProfile,
+  ArcadeChallengeInvite,
+  ArcadeGameType,
+  ArcadeRecord,
+  BuildRecord,
+  DivGamingCommunityBuild,
+  DivGamingNewsArticle,
+  DivisionCatalogItem,
+  FeedSyncStatus,
+  FriendRecord,
+  HudTab,
+  OverlaySettings,
+  ProtoTrackCache,
+  ProtoTrackMission,
+  SharedBuildRecord,
+  VendorEntry,
+  WishlistRecord,
+} from './types/lootwatch';
+
+const PREVIEW_BACKDROP =
+  '/src/assets/images/dc_tactical_backdrop_1797087498904.jpg';
+
+const SETTINGS_STORAGE_KEY = 'lootwatch_overlay_settings_v2';
+const DISCORD_PROMPT_DISMISSED_KEY = 'lootwatch_discord_prompt_dismissed_v1';
+const OVERLAY_PINNED_STORAGE_KEY = 'lootwatch_overlay_pinned_v1';
+const PREVIEW_HUD_OFFSET_STORAGE_KEY = 'lootwatch_preview_hud_offset_v1';
+
+const DEFAULT_SETTINGS: OverlaySettings = {
+  themeAccent: 'shd-orange',
+  opacity: 0.88,
+  uiScale: 1,
+  windowPreset: 'standard',
+  density: 'standard',
+  autoRefreshOnReset: true,
+  showLockedGameplayStrip: true,
+  divGamingApiKeyOverride: '',
+  toggleHotkey: DEFAULT_OVERLAY_TOGGLE_HOTKEY,
+  startWithWindows: false,
+  autoOpenOnGameStart: true,
+  autoHideOnGameFocus: true,
+  onGameExitAction: 'hide',
+  minimizeToTrayOnClose: true,
+  staticTimerBar: false,
+  discordRichPresenceEnabled: true,
+  discordActivityStatus: 'In Free Roam — Washington D.C.',
+};
+
+interface ClickPing {
+  id: number;
+  x: number;
+  y: number;
+}
+
+function readStoredSettings(): OverlaySettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (raw) {
+      return { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<OverlaySettings>) };
+    }
+  } catch {
+    // ignore
+  }
+  return DEFAULT_SETTINGS;
+}
+
+/**
+ * Standalone floating Tauri v2 WebviewWindow (`label: 'build-breakdown'`)
+ * rendered when opened via `index.html?window=build-breakdown&buildId=...`.
+ */
+function BuildBreakdownPopoutApp() {
+  const stored = useMemo(() => readStoredSettings(), []);
+  const [build, setBuild] = useState<BuildRecord | null>(() => {
+    const fromPayload = loadBreakdownBuildPayload();
+    if (fromPayload) return fromPayload;
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('buildId');
+    const localBuilds = loadLocalBuilds();
+    return (id ? localBuilds.find((b) => b.id === id) : localBuilds[0]) ?? localBuilds[0] ?? null;
+  });
+
+  useEffect(() => {
+    void setWindowOpacity(Math.max(0.92, stored.opacity));
+  }, [stored.opacity]);
+
+  useEffect(() => {
+    return subscribeBuildBreakdownSelect((nextBuild) => {
+      setBuild(nextBuild);
+    });
+  }, []);
+
+  if (!build) {
+    return (
+      <div className="w-screen h-screen bg-[#0D1017] text-slate-300 flex items-center justify-center p-4 text-xs">
+        No build selected. Close this window and click a saved build in LootWatch.
+      </div>
+    );
+  }
+
+  return (
+    <BuildBreakdownWindow
+      fullViewport
+      build={build}
+      opacity={Math.max(0.92, stored.opacity)}
+      themeAccent={stored.themeAccent}
+      onMinimize={() => void minimizeOverlayWindow()}
+      onClose={() => void closeOverlayWindow()}
+    />
+  );
+}
+
+/**
+ * Standalone detachable Tauri v2 WebviewWindow (`label: 'walkthrough-guide'`)
+ * rendered when opened via `index.html?window=walkthrough-guide&guideId=...`.
+ */
+function WalkthroughGuidePopoutApp() {
+  const stored = useMemo(() => readStoredSettings(), []);
+  const [guideId, setGuideId] = useState<string>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('guideId') || loadWalkthroughGuideId() || WALKTHROUGH_GUIDES[0].id;
+  });
+  const [completedIds, setCompletedIds] = useState<Set<string>>(
+    () => new Set(loadLocalWalkthroughProgress())
+  );
+  const [authUserId, setAuthUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!supabase) return;
+    void supabase.auth.getSession().then(({ data }) => {
+      const user = data.session?.user ?? null;
+      setAuthUserId(user?.id ?? null);
+      if (user) {
+        const cloudIds = extractWalkthroughProgressFromUser(user);
+        if (cloudIds.length > 0) {
+          setCompletedIds((prev) => {
+            const merged = Array.from(new Set([...prev, ...cloudIds]));
+            saveLocalWalkthroughProgress(merged);
+            return new Set(merged);
+          });
+        }
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    const unsubSelect = subscribeWalkthroughSelect((nextId) => {
+      setGuideId(nextId);
+    });
+    const unsubProgress = subscribeWalkthroughProgressSync((ids) => {
+      setCompletedIds(new Set(ids));
+    });
+    return () => {
+      unsubSelect();
+      unsubProgress();
+    };
+  }, []);
+
+  const handleToggleCompleted = useCallback(
+    (id: string) => {
+      setCompletedIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        const arr = Array.from(next);
+        saveLocalWalkthroughProgress(arr);
+        void emitWalkthroughProgressSync(arr);
+        if (authUserId) {
+          void syncWalkthroughProgressToSupabase(arr);
+        }
+        return next;
+      });
+    },
+    [authUserId]
+  );
+
+  const guide = getWalkthroughById(guideId) ?? WALKTHROUGH_GUIDES[0];
+
+  return (
+    <WalkthroughPopoutWindow
+      fullViewport
+      guide={guide}
+      completedIds={completedIds}
+      onToggleCompleted={handleToggleCompleted}
+      initialOpacity={Math.max(0.88, stored.opacity)}
+      themeAccent={stored.themeAccent}
+      onMinimize={() => void minimizeOverlayWindow()}
+      onClose={() => void closeOverlayWindow()}
+    />
+  );
+}
+
+/**
+ * Standalone frameless always-on-top Tauri v2 WebviewWindow (`label: 'arcade-invite-toast'`)
+ * rendered when opened via `index.html?window=arcade-invite-toast` even if the main HUD is hidden.
+ */
+function ArcadeInviteToastPopoutApp() {
+  const [invite, setInvite] = useState<ArcadeChallengeInvite | null>(() =>
+    loadPendingArcadeInvite()
+  );
+  const [authUserId, setAuthUserId] = useState<string | null>(null);
+  const localProfile = useMemo(() => loadLocalProfile(), []);
+
+  useEffect(() => {
+    if (!supabase) return;
+    void supabase.auth.getSession().then(({ data }) => {
+      setAuthUserId(data.session?.user?.id ?? null);
+    });
+  }, []);
+
+  useEffect(() => {
+    return subscribeArcadeToastPayload((nextInvite) => {
+      setInvite(nextInvite);
+    });
+  }, []);
+
+  const handleAccept = useCallback(
+    async (acceptedInvite: ArcadeChallengeInvite) => {
+      await sendArcadeChallengeResponse({
+        inviteId: acceptedInvite.inviteId,
+        roomId: acceptedInvite.roomId,
+        gameType: acceptedInvite.gameType,
+        accepted: true,
+        fromUserId: authUserId ?? localProfile.id,
+        fromDisplayName: localProfile.display_name || localProfile.username,
+        toUserId: acceptedInvite.fromUserId,
+      });
+      setInvite(null);
+      await acceptArcadeInviteFromToast(acceptedInvite);
+    },
+    [authUserId, localProfile.display_name, localProfile.id, localProfile.username]
+  );
+
+  const handleDecline = useCallback(
+    async (declinedInvite: ArcadeChallengeInvite) => {
+      await sendArcadeChallengeResponse({
+        inviteId: declinedInvite.inviteId,
+        roomId: declinedInvite.roomId,
+        gameType: declinedInvite.gameType,
+        accepted: false,
+        fromUserId: authUserId ?? localProfile.id,
+        fromDisplayName: localProfile.display_name || localProfile.username,
+        toUserId: declinedInvite.fromUserId,
+      });
+      setInvite(null);
+      await dismissArcadeInviteToast(declinedInvite);
+    },
+    [authUserId, localProfile.display_name, localProfile.id, localProfile.username]
+  );
+
+  if (!invite) {
+    return <div className="w-screen h-screen bg-transparent" />;
+  }
+
+  return (
+    <ArcadeInviteToastWindow
+      fullViewport
+      invite={invite}
+      onAccept={(inv) => void handleAccept(inv)}
+      onDecline={(inv) => void handleDecline(inv)}
+    />
+  );
+}
+
+/**
+ * Standalone frameless, click-through top-left Tauri v2 WebviewWindow (`label: 'boot-status-toast'`)
+ * spawned at primary monitor (20, 20) for 4.5s whenever TheDivision2.exe launches.
+ */
+function BootStatusToastPopoutApp() {
+  const stored = useMemo(() => readStoredSettings(), []);
+  return (
+    <BootStatusToastWindow
+      fullViewport
+      toggleHotkey={stored.toggleHotkey}
+    />
+  );
+}
+
+/**
+ * Fullscreen click-through dark backdrop window (`label: 'screen-dimmer'`)
+ * positioned directly behind `main` in Tauri to dim the screen while the overlay is active.
+ */
+function ScreenDimmerPopoutApp() {
+  return <div className="w-screen h-screen bg-black pointer-events-none select-none" />;
+}
+
+export default function App() {
+  const popoutRoute = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    return new URLSearchParams(window.location.search).get('window');
+  }, []);
+
+  if (popoutRoute === 'build-breakdown') {
+    return <BuildBreakdownPopoutApp />;
+  }
+  if (popoutRoute === 'walkthrough-guide') {
+    return <WalkthroughGuidePopoutApp />;
+  }
+  if (popoutRoute === 'arcade-invite-toast') {
+    return <ArcadeInviteToastPopoutApp />;
+  }
+  if (popoutRoute === 'boot-status-toast') {
+    return <BootStatusToastPopoutApp />;
+  }
+  if (popoutRoute === 'screen-dimmer') {
+    return <ScreenDimmerPopoutApp />;
+  }
+
+  return <MainOverlayApp />;
+}
+
+function MainOverlayApp() {
+  const inTauri = useMemo(() => isTauriRuntime(), []);
+
+  const [activeTab, setActiveTab] = useState<HudTab>('happening');
+  const [settings, setSettings] = useState<OverlaySettings>(() => readStoredSettings());
+
+  const [isClickThrough, setIsClickThrough] = useState(false);
+  const [isOverlayVisible, setIsOverlayVisible] = useState(true);
+  const [isPinned, setIsPinned] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(OVERLAY_PINNED_STORAGE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [showSetupModal, setShowSetupModal] = useState(false);
+  const [backdropFailed, setBackdropFailed] = useState(false);
+
+  // First-Run Setup Wizard (persisted via localStorage `lootwatch_setup_completed`)
+  const [showSetupWizard, setShowSetupWizard] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(SETUP_COMPLETED_STORAGE_KEY) !== 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  // First-startup "Link Discord" recommendation pop-up (only if Setup Wizard was already completed previously)
+  const [showDiscordStartupPopup, setShowDiscordStartupPopup] = useState<boolean>(() => {
+    try {
+      if (localStorage.getItem(SETUP_COMPLETED_STORAGE_KEY) !== 'true') {
+        return false;
+      }
+      return localStorage.getItem(DISCORD_PROMPT_DISMISSED_KEY) !== 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  // Browser preview draggable HUD offset (persisted across reloads) & click-through proof pings
+  const [hudOffset, setHudOffset] = useState<{ x: number; y: number }>(() => {
+    try {
+      const raw = localStorage.getItem(PREVIEW_HUD_OFFSET_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { x?: unknown; y?: unknown };
+        if (typeof parsed.x === 'number' && typeof parsed.y === 'number') {
+          return { x: parsed.x, y: parsed.y };
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return { x: 0, y: 0 };
+  });
+  const dragRef = useRef<{
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+  } | null>(null);
+  const [clickPings, setClickPings] = useState<ClickPing[]>([]);
+  const [passthroughCount, setPassthroughCount] = useState(0);
+
+  // Live ProtoTrack.gg & DivGaming Feed State
+  const [protoMissions, setProtoMissions] = useState<ProtoTrackMission[]>([]);
+  const [protoCaches, setProtoCaches] = useState<ProtoTrackCache[]>([]);
+  const [communityBuilds, setCommunityBuilds] = useState<DivGamingCommunityBuild[]>([]);
+  const [news, setNews] = useState<DivGamingNewsArticle[]>([]);
+  const [vendors, setVendors] = useState<VendorEntry[]>(BUNDLED_WEEKLY_VENDORS);
+  const [vendorUsedFallback, setVendorUsedFallback] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [updateState, setUpdateState] = useState<AppUpdateState>(
+    INITIAL_APP_UPDATE_STATE
+  );
+  const pendingUpdateRef = useRef<Update | null>(null);
+  const updateBusyRef = useRef(false);
+
+  const [protoStatus, setProtoStatus] = useState<FeedSyncStatus>({
+    source: 'prototrack',
+    live: false,
+    label: 'prototrack.gg • Connecting...',
+    lastSyncedAt: null,
+    detail: 'Initializing feed via Rust fetch_external_url.',
+  });
+  const [divGamingStatus, setDivGamingStatus] = useState<FeedSyncStatus>({
+    source: 'divgaming',
+    live: false,
+    label: 'divgaming.com • Connecting...',
+    lastSyncedAt: null,
+    detail: 'Initializing DivGaming feeds.',
+  });
+  const [supabaseStatus, setSupabaseStatus] = useState<FeedSyncStatus>({
+    source: 'supabase',
+    live: false,
+    label: isSupabaseConfigured ? 'Supabase Ready (Logged Out)' : 'Local Offline Mode',
+    lastSyncedAt: null,
+    detail: isSupabaseConfigured
+      ? 'Link Discord to activate two-way Supabase Realtime channels.'
+      : 'Add VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY in .env for cloud sync.',
+  });
+
+  // Supabase Auth & Social Tables State
+  const [authUserId, setAuthUserId] = useState<string | null>(null);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [profile, setProfile] = useState<AgentProfile>(() => loadLocalProfile());
+  const [wishlist, setWishlist] = useState<WishlistRecord[]>(() => loadLocalWishlist());
+  const [builds, setBuilds] = useState<BuildRecord[]>(() => loadLocalBuilds());
+  const [friends, setFriends] = useState<FriendRecord[]>(() => loadLocalFriends());
+  const [sharedBuilds, setSharedBuilds] = useState<SharedBuildRecord[]>(() =>
+    loadLocalSharedBuilds()
+  );
+  const [arcadeRecords, setArcadeRecords] = useState<ArcadeRecord[]>(() =>
+    loadLocalArcadeRecords()
+  );
+
+  // Walkthrough Progress (Hunter Masks, Raid/Incursion encounters, and step checklists)
+  const [walkthroughCompletedIds, setWalkthroughCompletedIds] = useState<Set<string>>(
+    () => new Set(loadLocalWalkthroughProgress())
+  );
+
+  // 8-Bit Queue Arcade Hub & Floating Challenge Notification Toast State
+  const [arcadeOpen, setArcadeOpen] = useState(false);
+  const [activeArcadeMatch, setActiveArcadeMatch] =
+    useState<ActiveArcadeMatchConfig | null>(null);
+  const [arcadeInviteFeedback, setArcadeInviteFeedback] = useState<string | null>(null);
+  const [previewIncomingInvite, setPreviewIncomingInvite] =
+    useState<ArcadeChallengeInvite | null>(null);
+  const arcadeFeedbackTimerRef = useRef<number | null>(null);
+  const previewDemoGameToggleRef = useRef(0);
+
+  // Browser Preview Simulator Dedicated Floating Pop-Out Windows
+  const [previewBreakdownBuild, setPreviewBreakdownBuild] = useState<BuildRecord | null>(null);
+  const [previewWalkthroughGuide, setPreviewWalkthroughGuide] =
+    useState<WalkthroughGuide | null>(null);
+  const [previewWalkthroughPinned, setPreviewWalkthroughPinned] = useState(true);
+  const [walkthroughOffset, setWalkthroughOffset] = useState({ x: 0, y: 0 });
+  const walkthroughDragRef = useRef<{
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+  } | null>(null);
+
+  const isLoggedIn = Boolean(authUserId);
+  const wishlistedNames = useMemo(
+    () => new Set(wishlist.map((w) => w.item_name.toLowerCase())),
+    [wishlist]
+  );
+
+  const handleUpdateSettings = useCallback((patch: Partial<OverlaySettings>) => {
+    setSettings((prev) => {
+      const next = {
+        ...prev,
+        ...patch,
+        opacity:
+          patch.opacity !== undefined
+            ? Math.min(1, Math.max(0.4, patch.opacity))
+            : prev.opacity,
+        uiScale:
+          patch.uiScale !== undefined
+            ? Math.min(1.25, Math.max(0.8, patch.uiScale))
+            : prev.uiScale,
+      };
+      try {
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
+  // Load ProtoTrack.gg & DivGaming feeds natively through Rust proxy (or preview fallback)
+  const refreshExternalFeeds = useCallback(async () => {
+    setIsRefreshing(true);
+    const [pt, dg] = await Promise.all([
+      fetchProtoTrackFeed(),
+      fetchDivGamingFeeds(settings.divGamingApiKeyOverride),
+    ]);
+
+    setProtoMissions(pt.missions);
+    setProtoCaches(pt.caches);
+    setProtoStatus(pt.status);
+
+    setCommunityBuilds(dg.communityBuilds);
+    setNews(dg.news);
+    setVendors(dg.vendors);
+    setVendorUsedFallback(dg.vendorUsedFallback);
+    setDivGamingStatus(dg.status);
+    setIsRefreshing(false);
+  }, [settings.divGamingApiKeyOverride]);
+
+  useEffect(() => {
+    void refreshExternalFeeds();
+  }, [refreshExternalFeeds]);
+
+  // Keep latest profile in a ref so syncSupabaseTables & Realtime subscriptions stay stable
+  const profileRef = useRef<AgentProfile>(profile);
+  profileRef.current = profile;
+
+  // Sync all Supabase tables for authenticated user (decoupled so one table error never blocks another)
+  const syncSupabaseTables = useCallback(
+    async (userId: string, baseProfile?: AgentProfile) => {
+      const [prof, wl, bl, fr, sb, ar] = await Promise.all([
+        fetchProfile(userId, baseProfile ?? profileRef.current),
+        fetchUserWishlist(userId),
+        fetchUserBuilds(userId),
+        fetchFriendships(userId),
+        fetchSharedBuilds(userId),
+        fetchArcadeRecords(userId),
+      ]);
+
+      setProfile(prof);
+      if (!wl.error) {
+        setWishlist(wl.data);
+      }
+      if (!bl.error) {
+        setBuilds(bl.data);
+      }
+      const syncErrors = [
+        wl.error ? `Wishlist sync: ${wl.error}` : null,
+        bl.error ? `Builds sync: ${bl.error}` : null,
+      ].filter(Boolean);
+      setSyncError(syncErrors.length > 0 ? syncErrors.join(' · ') : null);
+      setFriends(fr);
+      setSharedBuilds(sb);
+      setArcadeRecords(ar);
+    },
+    []
+  );
+
+  const handleForceRefresh = useCallback(() => {
+    void refreshExternalFeeds();
+    if (authUserId) {
+      void syncSupabaseTables(authUserId);
+    }
+  }, [authUserId, refreshExternalFeeds, syncSupabaseTables]);
+
+  // Subscribe to Tauri deep-link callback (lootwatch://auth-callback) and surface any OAuth errors
+  useEffect(() => {
+    let unsub: (() => void) | undefined;
+    void subscribeDeepLinkAuth((url) => {
+      void handleDeepLinkAuthCallback(url).then((res) => {
+        setAuthLoading(false);
+        if (res.error) {
+          setSyncError(res.error);
+        } else {
+          setSyncError(null);
+        }
+      });
+    }).then((fn) => {
+      unsub = fn;
+    });
+    return () => unsub?.();
+  }, []);
+
+  // Initialize Supabase Auth & Two-Way Realtime subscriptions
+  useEffect(() => {
+    if (!supabase) return;
+
+    let mounted = true;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      const user = data.session?.user ?? null;
+      if (user) {
+        const mapped = mapAuthUserToProfile(user);
+        setAuthUserId(user.id);
+        setShowDiscordStartupPopup(false);
+        const cloudProgress = extractWalkthroughProgressFromUser(user);
+        if (cloudProgress.length > 0) {
+          setWalkthroughCompletedIds((prev) => {
+            const merged = Array.from(new Set([...prev, ...cloudProgress]));
+            saveLocalWalkthroughProgress(merged);
+            return new Set(merged);
+          });
+        }
+        void syncSupabaseTables(user.id, mapped);
+      }
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      const user = session?.user ?? null;
+      if (user) {
+        const mapped = mapAuthUserToProfile(user);
+        setAuthUserId(user.id);
+        setShowDiscordStartupPopup(false);
+        const cloudProgress = extractWalkthroughProgressFromUser(user);
+        if (cloudProgress.length > 0) {
+          setWalkthroughCompletedIds((prev) => {
+            const merged = Array.from(new Set([...prev, ...cloudProgress]));
+            saveLocalWalkthroughProgress(merged);
+            return new Set(merged);
+          });
+        }
+        void syncSupabaseTables(user.id, mapped);
+      } else {
+        setAuthUserId(null);
+        setProfile(loadLocalProfile());
+        setWishlist(loadLocalWishlist());
+        setBuilds(loadLocalBuilds());
+        setFriends(loadLocalFriends());
+        setSharedBuilds(loadLocalSharedBuilds());
+        setArcadeRecords(loadLocalArcadeRecords());
+      }
+    });
+
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, [syncSupabaseTables]);
+
+  // Listen for progress toggled inside detached `walkthrough-guide` window
+  useEffect(() => {
+    const unsubWalkthrough = subscribeWalkthroughProgressSync((ids) => {
+      setWalkthroughCompletedIds(new Set(ids));
+    });
+    return () => {
+      unsubWalkthrough();
+    };
+  }, []);
+
+  // Two-way Supabase Realtime channels for user_wishlist, user_builds, profiles, shared_builds
+  useEffect(() => {
+    if (!authUserId || !supabase) return;
+    return subscribeTwoWayRealtime(authUserId, {
+      onWishlistChange: () => {
+        void fetchUserWishlist(authUserId).then((res) => {
+          if (!res.error) setWishlist(res.data);
+        });
+      },
+      onBuildsChange: () => {
+        void fetchUserBuilds(authUserId).then((res) => {
+          if (!res.error) setBuilds(res.data);
+        });
+      },
+      onProfileChange: () => {
+        void fetchProfile(authUserId, profileRef.current).then(setProfile);
+      },
+      onSharedBuildsChange: () => {
+        void fetchSharedBuilds(authUserId).then(setSharedBuilds);
+      },
+      onFriendshipsChange: () => {
+        void fetchFriendships(authUserId).then(setFriends);
+      },
+      onArcadeRecordsChange: () => {
+        void fetchArcadeRecords(authUserId).then(setArcadeRecords);
+      },
+      onStatusChange: (connected, statusLabel) => {
+        setSupabaseStatus({
+          source: 'supabase',
+          live: connected,
+          label: statusLabel,
+          lastSyncedAt: new Date().toLocaleTimeString(),
+          detail: connected
+            ? 'Two-way Realtime active on user_wishlist, user_builds, profiles, shared_builds, friendships & arcade_records.'
+            : 'Reconnecting to Supabase Realtime channel.',
+        });
+      },
+    });
+  }, [authUserId]);
+
+  const showArcadeFeedback = useCallback((message: string) => {
+    setArcadeInviteFeedback(message);
+    if (arcadeFeedbackTimerRef.current) {
+      window.clearTimeout(arcadeFeedbackTimerRef.current);
+    }
+    arcadeFeedbackTimerRef.current = window.setTimeout(() => {
+      setArcadeInviteFeedback(null);
+      arcadeFeedbackTimerRef.current = null;
+    }, 6500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (arcadeFeedbackTimerRef.current) {
+        window.clearTimeout(arcadeFeedbackTimerRef.current);
+      }
+    };
+  }, []);
+
+  const openAcceptedChallengeMatch = useCallback(
+    (invite: ArcadeChallengeInvite) => {
+      const matchedFriend =
+        friends.find((f) => f.friend_user_id === invite.fromUserId) ?? {
+          id: `arcade-friend-${invite.fromUserId}`,
+          friend_user_id: invite.fromUserId,
+          username: invite.fromUsername || invite.fromDisplayName,
+          display_name: invite.fromDisplayName,
+          status: 'accepted' as const,
+          is_playing_division_2: true,
+        };
+
+      setIsOverlayVisible(true);
+      setActiveArcadeMatch({
+        gameType: invite.gameType,
+        mode: 'friend',
+        friend: matchedFriend,
+        roomId: invite.roomId,
+        isHost: false,
+      });
+      setArcadeOpen(true);
+      showArcadeFeedback(
+        `Joined ${invite.fromDisplayName}'s ${
+          invite.gameType === 'battleship'
+            ? '8-Bit Battleship'
+            : invite.gameType === 'pool'
+              ? '3D Pixel 8-Ball Pool'
+              : '8-Bit Tic-Tac-Toe'
+        } match!`
+      );
+    },
+    [friends, showArcadeFeedback]
+  );
+
+  // Continuous live subscription to `supabase.channel('arcade-invites')` even when main HUD is hidden
+  useEffect(() => {
+    if (!authUserId || !supabase) return;
+    return subscribeArcadeInvites(authUserId, {
+      onInviteReceived: (invite) => {
+        void openArcadeInviteToast(invite).then((spawnedNative) => {
+          if (!spawnedNative) {
+            setPreviewIncomingInvite(invite);
+          }
+        });
+      },
+      onInviteResponse: (res) => {
+        const label =
+          res.gameType === 'battleship'
+            ? '8-Bit Battleship'
+            : res.gameType === 'pool'
+              ? '3D Pixel 8-Ball Pool'
+              : '8-Bit Tic-Tac-Toe';
+        showArcadeFeedback(
+          res.accepted
+            ? `${res.fromDisplayName} accepted your ${label} challenge!`
+            : `${res.fromDisplayName} declined the ${label} challenge.`
+        );
+      },
+    });
+  }, [authUserId, showArcadeFeedback]);
+
+  // Listen for ACCEPT click coming from the always-on-top `arcade-invite-toast` Tauri window
+  useEffect(() => {
+    if (!inTauri) return;
+    return subscribeArcadeInviteDecisions({
+      onAccepted: (invite) => {
+        openAcceptedChallengeMatch(invite);
+      },
+    });
+  }, [inTauri, openAcceptedChallengeMatch]);
+
+  // Tauri native global hotkey events (default F9 & Alt+K) + startup sync for persisted hotkey & autostart status
+  useEffect(() => {
+    if (!inTauri) return;
+    let cleanup: (() => void) | undefined;
+    void (async () => {
+      setIsClickThrough(await getOverlayClickThrough());
+
+      // Sync persisted custom toggle hotkey into Rust & System Tray if user previously rebound from F9
+      const initialHotkey = readStoredSettings().toggleHotkey?.trim();
+      if (initialHotkey && initialHotkey !== DEFAULT_OVERLAY_TOGGLE_HOTKEY) {
+        void rebindOverlayHotkey(initialHotkey);
+      }
+
+      // Read OS autostart status passively without ever auto-enabling it
+      const osAutostart = await getStartWithWindowsEnabled();
+      if (osAutostart !== null) {
+        handleUpdateSettings({ startWithWindows: osAutostart });
+      }
+
+      cleanup = await subscribeTauriOverlayEvents({
+        onHudLockChanged: setIsClickThrough,
+        onVisibilityChanged: setIsOverlayVisible,
+      });
+    })();
+    return () => cleanup?.();
+  }, [inTauri, handleUpdateSettings]);
+
+  // Load installed app version and run a silent GitHub Releases update check 5s after startup
+  const runAppUpdateCheck = useCallback(
+    async (options?: { silent?: boolean }) => {
+      const silent = Boolean(options?.silent);
+      if (updateBusyRef.current) return;
+      updateBusyRef.current = true;
+
+      if (!silent) {
+        setUpdateState((prev) => ({
+          ...prev,
+          phase: 'checking',
+          errorMessage: null,
+        }));
+      }
+
+      if (!inTauri) {
+        updateBusyRef.current = false;
+        if (!silent) {
+          setUpdateState((prev) => ({
+            ...prev,
+            phase: 'error',
+            errorMessage:
+              'Automatic updates are only available in the installed LootWatch Windows desktop app.',
+          }));
+        }
+        return;
+      }
+
+      try {
+        const installedVersion = await getInstalledAppVersion();
+        const foundUpdate = await checkForAppUpdate();
+
+        await closePendingUpdate(pendingUpdateRef.current);
+        pendingUpdateRef.current = foundUpdate;
+
+        const checkedAt = new Date().toISOString();
+        if (foundUpdate) {
+          setUpdateState({
+            phase: 'available',
+            currentVersion: foundUpdate.currentVersion || installedVersion,
+            availableVersion: foundUpdate.version,
+            releaseNotes: foundUpdate.body?.trim() || null,
+            releaseDate: foundUpdate.date ?? null,
+            downloadProgress: 0,
+            downloadedBytes: 0,
+            totalBytes: null,
+            errorMessage: null,
+            lastCheckedAt: checkedAt,
+          });
+        } else {
+          setUpdateState((prev) => ({
+            ...prev,
+            phase: silent && prev.phase === 'idle' ? 'idle' : 'up-to-date',
+            currentVersion: installedVersion,
+            availableVersion: null,
+            releaseNotes: null,
+            releaseDate: null,
+            downloadProgress: 0,
+            downloadedBytes: 0,
+            totalBytes: null,
+            errorMessage: null,
+            lastCheckedAt: checkedAt,
+          }));
+        }
+      } catch (err) {
+        if (!silent) {
+          const message =
+            err instanceof Error ? err.message : String(err || 'Unknown updater error');
+          setUpdateState((prev) => ({
+            ...prev,
+            phase: 'error',
+            errorMessage: message,
+          }));
+        }
+      } finally {
+        updateBusyRef.current = false;
+      }
+    },
+    [inTauri]
+  );
+
+  const handleCheckForUpdates = useCallback(() => {
+    void runAppUpdateCheck({ silent: false });
+  }, [runAppUpdateCheck]);
+
+  const handleInstallUpdate = useCallback(async () => {
+    const update = pendingUpdateRef.current;
+    if (!update || updateBusyRef.current) return;
+    updateBusyRef.current = true;
+
+    setUpdateState((prev) => ({
+      ...prev,
+      phase: 'downloading',
+      downloadProgress: 0,
+      downloadedBytes: 0,
+      totalBytes: null,
+      errorMessage: null,
+    }));
+
+    try {
+      await downloadAndInstallAppUpdate(update, ({ percent, downloadedBytes, totalBytes, finished }) => {
+        setUpdateState((prev) => ({
+          ...prev,
+          phase: finished ? 'installing' : 'downloading',
+          downloadProgress: percent,
+          downloadedBytes,
+          totalBytes,
+        }));
+      });
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : String(err || 'Update installation failed');
+      setUpdateState((prev) => ({
+        ...prev,
+        phase: 'error',
+        errorMessage: message,
+      }));
+      updateBusyRef.current = false;
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void getInstalledAppVersion().then((version) => {
+      if (!active) return;
+      setUpdateState((prev) => ({
+        ...prev,
+        currentVersion: version,
+      }));
+    });
+
+    if (!inTauri) {
+      return () => {
+        active = false;
+      };
+    }
+
+    const timer = window.setTimeout(() => {
+      if (active) {
+        void runAppUpdateCheck({ silent: true });
+      }
+    }, 5000);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      void closePendingUpdate(pendingUpdateRef.current);
+      pendingUpdateRef.current = null;
+    };
+  }, [inTauri, runAppUpdateCheck]);
+
+  // Keep Rust TheDivision2.exe process watcher, auto-hide on game focus, and System Tray close settings synchronized
+  useEffect(() => {
+    if (!inTauri) return;
+    void syncWatcherSettingsToRust({
+      autoOpenOnGameStart: settings.autoOpenOnGameStart,
+      autoHideOnGameFocus: settings.autoHideOnGameFocus,
+      onGameExitAction: settings.onGameExitAction,
+      minimizeToTrayOnClose: settings.minimizeToTrayOnClose,
+    });
+  }, [
+    inTauri,
+    settings.autoOpenOnGameStart,
+    settings.autoHideOnGameFocus,
+    settings.onGameExitAction,
+    settings.minimizeToTrayOnClose,
+  ]);
+
+  // Synchronize Discord Rich Presence toggle & custom activity status to Rust IPC
+  useEffect(() => {
+    if (!inTauri) return;
+    void setDiscordRpcEnabled(settings.discordRichPresenceEnabled);
+  }, [inTauri, settings.discordRichPresenceEnabled]);
+
+  useEffect(() => {
+    if (!inTauri) return;
+    void setDiscordRpcActivity(settings.discordActivityStatus);
+  }, [inTauri, settings.discordActivityStatus]);
+
+  // Apply native OS-level layered window opacity (SetLayeredWindowAttributes) instead of per-pixel Chromium alpha
+  useEffect(() => {
+    if (!inTauri) return;
+    void setWindowOpacity(settings.opacity);
+  }, [inTauri, settings.opacity]);
+
+  // Synchronize persisted Pin state with Rust background dimmer & auto-hide logic
+  useEffect(() => {
+    try {
+      localStorage.setItem(OVERLAY_PINNED_STORAGE_KEY, isPinned ? 'true' : 'false');
+    } catch {
+      // ignore
+    }
+    if (inTauri) {
+      void setOverlayPinned(isPinned);
+    }
+  }, [inTauri, isPinned]);
+
+  // Persist browser preview dragged HUD offset across reloads
+  useEffect(() => {
+    if (inTauri) return;
+    try {
+      localStorage.setItem(PREVIEW_HUD_OFFSET_STORAGE_KEY, JSON.stringify(hudOffset));
+    } catch {
+      // ignore
+    }
+  }, [inTauri, hudOffset]);
+
+  // Browser preview keyboard shortcuts matching Windows rebindable toggle hotkey (default F9) & Alt+K
+  useEffect(() => {
+    if (inTauri) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (document.body.dataset.recordingHotkey === 'true') return;
+
+      if (matchesShortcutEvent(e, settings.toggleHotkey)) {
+        e.preventDefault();
+        setIsOverlayVisible((v) => !v);
+        return;
+      }
+
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsClickThrough((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [inTauri, settings.toggleHotkey]);
+
+  // Browser preview HUD & detachable Walkthrough window dragging
+  useEffect(() => {
+    if (inTauri) return;
+    const onMove = (e: MouseEvent) => {
+      if (dragRef.current) {
+        setHudOffset({
+          x: dragRef.current.origX + (e.clientX - dragRef.current.startX),
+          y: dragRef.current.origY + (e.clientY - dragRef.current.startY),
+        });
+      }
+      if (walkthroughDragRef.current) {
+        setWalkthroughOffset({
+          x: walkthroughDragRef.current.origX + (e.clientX - walkthroughDragRef.current.startX),
+          y: walkthroughDragRef.current.origY + (e.clientY - walkthroughDragRef.current.startY),
+        });
+      }
+    };
+    const onUp = () => {
+      dragRef.current = null;
+      walkthroughDragRef.current = null;
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [inTauri]);
+
+  const handleToggleClickThrough = useCallback(async () => {
+    const next = !isClickThrough;
+    setIsClickThrough(next);
+    if (inTauri) {
+      await setOverlayClickThrough(next);
+    }
+  }, [inTauri, isClickThrough]);
+
+  const handleTogglePin = useCallback(() => {
+    setIsPinned((prev) => !prev);
+  }, []);
+
+  const handleRebindToggleHotkey = useCallback(
+    async (nextHotkey: string) => {
+      const res = await rebindOverlayHotkey(nextHotkey);
+      if (res.ok) {
+        handleUpdateSettings({ toggleHotkey: res.hotkey });
+      }
+      return res;
+    },
+    [handleUpdateSettings]
+  );
+
+  const handleToggleStartWithWindows = useCallback(
+    async (enabled: boolean) => {
+      const res = await setStartWithWindows(enabled);
+      if (res.ok) {
+        handleUpdateSettings({ startWithWindows: res.enabled });
+      }
+      return res;
+    },
+    [handleUpdateSettings]
+  );
+
+  const handleLinkDiscord = useCallback(async () => {
+    setAuthLoading(true);
+    setSyncError(null);
+    const res = await signInWithDiscord();
+    if (res.error) setSyncError(res.error);
+    setAuthLoading(false);
+  }, []);
+
+  const handleSignOut = useCallback(async () => {
+    await signOutDiscord(authUserId ?? undefined);
+    setAuthUserId(null);
+    setSyncError(null);
+  }, [authUserId]);
+
+  const handleDismissDiscordPopup = useCallback(() => {
+    setShowDiscordStartupPopup(false);
+    try {
+      localStorage.setItem(DISCORD_PROMPT_DISMISSED_KEY, 'true');
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const handleResetDiscordPrompt = useCallback(() => {
+    try {
+      localStorage.removeItem(DISCORD_PROMPT_DISMISSED_KEY);
+    } catch {
+      // ignore
+    }
+    setShowDiscordStartupPopup(true);
+  }, []);
+
+  const handleCompleteSetupWizard = useCallback(() => {
+    try {
+      localStorage.setItem(SETUP_COMPLETED_STORAGE_KEY, 'true');
+      localStorage.setItem(DISCORD_PROMPT_DISMISSED_KEY, 'true');
+    } catch {
+      // ignore
+    }
+    setShowDiscordStartupPopup(false);
+    setShowSetupWizard(false);
+  }, []);
+
+  const handleOpenSetupWizard = useCallback(() => {
+    setShowSetupWizard(true);
+  }, []);
+
+  const handleClearCache = useCallback(() => {
+    clearAllLocalCaches();
+    if (!authUserId) {
+      setProfile(loadLocalProfile());
+      setWishlist(loadLocalWishlist());
+      setBuilds(loadLocalBuilds());
+      setFriends(loadLocalFriends());
+      setSharedBuilds(loadLocalSharedBuilds());
+      setArcadeRecords(loadLocalArcadeRecords());
+    }
+  }, [authUserId]);
+
+  const handleUpdateProfile = useCallback(
+    async (nextProfile: AgentProfile) => {
+      setProfile(nextProfile);
+      if (authUserId) {
+        const res = await upsertProfile(nextProfile);
+        if (res.error) setSyncError(res.error);
+      } else {
+        saveLocalProfile(nextProfile);
+      }
+    },
+    [authUserId]
+  );
+
+  // Wishlist handlers
+  const handleAddWishlist = useCallback(
+    async (item: Omit<WishlistRecord, 'id'>) => {
+      if (authUserId && supabase) {
+        const res = await insertUserWishlist(authUserId, item);
+        if (res.error) {
+          setSyncError(res.error);
+          return;
+        }
+        if (res.data) setWishlist((prev) => [res.data!, ...prev]);
+        return;
+      }
+      const record: WishlistRecord = {
+        ...item,
+        id: `local-w-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        created_at: new Date().toISOString(),
+      };
+      setWishlist((prev) => {
+        const next = [record, ...prev];
+        saveLocalWishlist(next);
+        return next;
+      });
+    },
+    [authUserId]
+  );
+
+  const handleToggleWishlist = useCallback(
+    async (id: string) => {
+      const target = wishlist.find((w) => w.id === id);
+      if (!target) return;
+      const nextAcq = !target.acquired;
+      setWishlist((prev) => {
+        const next = prev.map((w) =>
+          w.id === id ? { ...w, acquired: nextAcq } : w
+        );
+        if (!authUserId) saveLocalWishlist(next);
+        return next;
+      });
+      if (authUserId && supabase) {
+        await updateUserWishlistAcquired(id, nextAcq);
+      }
+    },
+    [authUserId, wishlist]
+  );
+
+  const handleRemoveWishlist = useCallback(
+    async (id: string) => {
+      const target = wishlist.find((w) => w.id === id);
+      setWishlist((prev) => {
+        const next = prev.filter((w) => w.id !== id);
+        if (!authUserId) saveLocalWishlist(next);
+        return next;
+      });
+      if (authUserId && supabase) {
+        await deleteUserWishlist(
+          target?.item_id || id,
+          authUserId,
+          target?.item_name
+        );
+      }
+    },
+    [authUserId, wishlist]
+  );
+
+  const handleTrackMission = useCallback(
+    (mission: ProtoTrackMission) => {
+      void handleAddWishlist({
+        item_id: mission.id,
+        item_name: mission.targetLoot,
+        category: 'Escalation Loot',
+        drop_source: `${mission.missionName} (${mission.faction}) · ${mission.difficulty}`,
+        notes: mission.rewardNote,
+        acquired: false,
+        icon_url: mission.iconUrl,
+      });
+    },
+    [handleAddWishlist]
+  );
+
+  const handleAddCatalogItemToWishlist = useCallback(
+    (item: DivisionCatalogItem) => {
+      void handleAddWishlist({
+        item_id: item.id,
+        item_name: item.name,
+        category: item.modColor
+          ? `${item.modColor.charAt(0).toUpperCase()}${item.modColor.slice(1)} Gear Mod`
+          : item.rarity,
+        rarity: item.rarity,
+        drop_source: item.obtainGuide,
+        notes: item.maxLv40Roll,
+        acquired: false,
+        icon_url: item.iconUrl,
+      });
+    },
+    [handleAddWishlist]
+  );
+
+  // Build handlers
+  const handleSaveBuild = useCallback(
+    async (build: Omit<BuildRecord, 'id'> & { id?: string }) => {
+      if (authUserId && supabase) {
+        const res = await upsertUserBuild(authUserId, build);
+        if (res.error) {
+          setSyncError(res.error);
+          return;
+        }
+        if (res.data) {
+          setBuilds((prev) => {
+            const exists = prev.some((b) => b.id === res.data!.id);
+            return exists
+              ? prev.map((b) => (b.id === res.data!.id ? res.data! : b))
+              : [res.data!, ...prev];
+          });
+        }
+        return;
+      }
+
+      setBuilds((prev) => {
+        const id = build.id || `local-b-${Date.now()}`;
+        const full: BuildRecord = {
+          ...build,
+          id,
+          updated_at: new Date().toISOString(),
+        };
+        const exists = prev.some((b) => b.id === id);
+        const next = exists
+          ? prev.map((b) => (b.id === id ? full : b))
+          : [full, ...prev];
+        saveLocalBuilds(next);
+        return next;
+      });
+    },
+    [authUserId]
+  );
+
+  const handleDeleteBuild = useCallback(
+    async (id: string) => {
+      setBuilds((prev) => {
+        const next = prev.filter((b) => b.id !== id);
+        if (!authUserId) saveLocalBuilds(next);
+        return next;
+      });
+      if (authUserId && supabase) {
+        await deleteUserBuild(id, authUserId);
+      }
+    },
+    [authUserId]
+  );
+
+  // Friends & Shared Builds handlers (matching SupabaseSocialService.kt Friend Code + Username lookup)
+  const handleAddFriend = useCallback(
+    async (codeOrUsername: string): Promise<{ error?: string }> => {
+      const res = await sendFriendRequest(
+        authUserId ?? 'local-agent',
+        codeOrUsername
+      );
+      if (res.error) {
+        setSyncError(res.error);
+        return { error: res.error };
+      }
+      if (res.friend) {
+        setSyncError(null);
+        setFriends((prev) => {
+          const exists = prev.some((f) => f.id === res.friend!.id);
+          return exists ? prev : [res.friend!, ...prev];
+        });
+      }
+      return {};
+    },
+    [authUserId]
+  );
+
+  const handleAcceptFriend = useCallback(
+    async (friendshipId: string) => {
+      setFriends((prev) =>
+        prev.map((f) =>
+          f.id === friendshipId
+            ? { ...f, status: 'accepted', is_incoming: false }
+            : f
+        )
+      );
+      if (authUserId && supabase) {
+        const res = await acceptFriendRequest(friendshipId);
+        if (res.error) setSyncError(res.error);
+      }
+    },
+    [authUserId]
+  );
+
+  const handleRemoveFriend = useCallback(
+    async (friendshipId: string) => {
+      setFriends((prev) => {
+        const next = prev.filter((f) => f.id !== friendshipId);
+        if (!authUserId) saveLocalFriends(next);
+        return next;
+      });
+      if (authUserId && supabase) {
+        const res = await declineOrRemoveFriendship(friendshipId);
+        if (res.error) setSyncError(res.error);
+      }
+    },
+    [authUserId]
+  );
+
+  const handleShareBuild = useCallback(
+    async (friend: FriendRecord, build: BuildRecord, message?: string) => {
+      const res = await shareBuildWithFriend(profile, friend, build, message);
+      if (res.data) {
+        setSharedBuilds((prev) => [res.data!, ...prev]);
+      } else if (res.error) {
+        setSyncError(res.error);
+      }
+    },
+    [profile]
+  );
+
+  const handleImportSharedBuild = useCallback(
+    async (build: BuildRecord) => {
+      await handleSaveBuild({
+        ...build,
+        id: undefined,
+        name: `${build.name} (Shared)`,
+      });
+      setActiveTab('workbench');
+    },
+    [handleSaveBuild]
+  );
+
+  const handleRecordArcadeMatch = useCallback(
+    async (params: {
+      friendId: string;
+      gameType: ArcadeGameType;
+      didWin: boolean;
+      updateBothViaRpc: boolean;
+    }) => {
+      const activeUserId = authUserId ?? profile.id ?? 'local-agent';
+      const res = await recordArcadeMatchResult({
+        userId: activeUserId,
+        friendId: params.friendId,
+        gameType: params.gameType,
+        didWin: params.didWin,
+        updateBothViaRpc: params.updateBothViaRpc,
+      });
+
+      setArcadeRecords((prev) => {
+        const exists = prev.some(
+          (r) => r.user_id === res.data.user_id && r.friend_id === res.data.friend_id
+        );
+        return exists
+          ? prev.map((r) =>
+              r.user_id === res.data.user_id && r.friend_id === res.data.friend_id
+                ? res.data
+                : r
+            )
+          : [res.data, ...prev];
+      });
+    },
+    [authUserId, profile.id]
+  );
+
+  const handleOpenArcadeMenu = useCallback(() => {
+    setArcadeOpen((prev) => {
+      if (!prev) {
+        setActiveArcadeMatch(null);
+      }
+      return !prev;
+    });
+  }, []);
+
+  const handleCloseArcadeMenu = useCallback(() => {
+    setArcadeOpen(false);
+    setActiveArcadeMatch(null);
+  }, []);
+
+  const handleSendArcadeFriendInvite = useCallback(
+    async (
+      friend: FriendRecord,
+      gameType: ArcadeGameType
+    ): Promise<ActiveArcadeMatchConfig> => {
+      const roomId = `arcade-${gameType}-${Date.now().toString(36)}-${Math.random()
+        .toString(36)
+        .slice(2, 6)}`;
+      const invite: ArcadeChallengeInvite = {
+        inviteId: `inv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        roomId,
+        gameType,
+        fromUserId: authUserId ?? profile.id ?? 'local-agent',
+        fromDisplayName: profile.display_name || profile.username || 'Agent',
+        fromUsername: profile.username,
+        toUserId: friend.friend_user_id,
+        toDisplayName: friend.display_name,
+        createdAt: new Date().toISOString(),
+      };
+
+      const res = await sendArcadeChallengeInvite(invite);
+      const label =
+        gameType === 'battleship'
+          ? '8-Bit Battleship'
+          : gameType === 'pool'
+            ? '3D Pixel 8-Ball Pool'
+            : '8-Bit Tic-Tac-Toe';
+      if (res.ok) {
+        showArcadeFeedback(
+          `${label} challenge sent to ${friend.display_name}! Waiting for accept...`
+        );
+      } else {
+        showArcadeFeedback(
+          `Match room created for ${friend.display_name} (${res.error ?? 'offline mode'}).`
+        );
+      }
+
+      return {
+        gameType,
+        mode: 'friend',
+        friend,
+        roomId,
+        isHost: true,
+      };
+    },
+    [authUserId, profile.display_name, profile.id, profile.username, showArcadeFeedback]
+  );
+
+  const handleChallengeFriendFromDrawer = useCallback(
+    (friend: FriendRecord, gameType: ArcadeGameType) => {
+      void handleSendArcadeFriendInvite(friend, gameType).then((matchConfig) => {
+        setActiveArcadeMatch(matchConfig);
+        setArcadeOpen(true);
+      });
+    },
+    [handleSendArcadeFriendInvite]
+  );
+
+  const handleAcceptPreviewInvite = useCallback(
+    (invite: ArcadeChallengeInvite) => {
+      setPreviewIncomingInvite(null);
+      if (authUserId) {
+        void sendArcadeChallengeResponse({
+          inviteId: invite.inviteId,
+          roomId: invite.roomId,
+          gameType: invite.gameType,
+          accepted: true,
+          fromUserId: authUserId,
+          fromDisplayName: profile.display_name || profile.username,
+          toUserId: invite.fromUserId,
+        });
+      }
+      openAcceptedChallengeMatch(invite);
+    },
+    [authUserId, openAcceptedChallengeMatch, profile.display_name, profile.username]
+  );
+
+  const handleDeclinePreviewInvite = useCallback(
+    (invite: ArcadeChallengeInvite) => {
+      setPreviewIncomingInvite(null);
+      if (authUserId) {
+        void sendArcadeChallengeResponse({
+          inviteId: invite.inviteId,
+          roomId: invite.roomId,
+          gameType: invite.gameType,
+          accepted: false,
+          fromUserId: authUserId,
+          fromDisplayName: profile.display_name || profile.username,
+          toUserId: invite.fromUserId,
+        });
+      }
+    },
+    [authUserId, profile.display_name, profile.username]
+  );
+
+  const handleTriggerPreviewChallengeToast = useCallback(() => {
+    const cycle: ArcadeGameType[] = ['battleship', 'tictactoe', 'pool'];
+    const nextGame: ArcadeGameType = cycle[previewDemoGameToggleRef.current % cycle.length];
+    previewDemoGameToggleRef.current += 1;
+    const sampleFriend = friends.find((f) => f.status === 'accepted');
+    const demoInvite: ArcadeChallengeInvite = {
+      inviteId: `demo-inv-${Date.now()}`,
+      roomId: `demo-${nextGame}-${Date.now().toString(36)}`,
+      gameType: nextGame,
+      fromUserId: sampleFriend?.friend_user_id ?? 'agent-viper-demo',
+      fromDisplayName: sampleFriend?.display_name ?? 'Agent_Viper',
+      fromUsername: sampleFriend?.username ?? 'Agent_Viper',
+      toUserId: authUserId ?? profile.id ?? 'local-agent',
+      toDisplayName: profile.display_name || profile.username || 'Agent',
+      createdAt: new Date().toISOString(),
+    };
+    setPreviewIncomingInvite(demoInvite);
+  }, [authUserId, friends, profile.display_name, profile.id, profile.username]);
+
+  const handleOpenBuildBreakdown = useCallback((build: BuildRecord) => {
+    void openBuildBreakdownPopout(build).then((spawnedNative) => {
+      if (!spawnedNative) {
+        setPreviewWalkthroughGuide(null);
+        setPreviewBreakdownBuild(build);
+      }
+    });
+  }, []);
+
+  const handleOpenWalkthroughPopout = useCallback((guide: WalkthroughGuide) => {
+    void openWalkthroughPopout(guide.id, guide.title).then((spawnedNative) => {
+      if (!spawnedNative) {
+        setPreviewBreakdownBuild(null);
+        setWalkthroughOffset({ x: 0, y: 0 });
+        setPreviewWalkthroughPinned(true);
+        setPreviewWalkthroughGuide(guide);
+      }
+    });
+  }, []);
+
+  const handleToggleWalkthroughCompleted = useCallback(
+    (id: string) => {
+      setWalkthroughCompletedIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        const arr = Array.from(next);
+        saveLocalWalkthroughProgress(arr);
+        void emitWalkthroughProgressSync(arr);
+        if (authUserId) {
+          void syncWalkthroughProgressToSupabase(arr);
+        }
+        return next;
+      });
+    },
+    [authUserId]
+  );
+
+  const handleGameSurfaceClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const id = Date.now() + Math.random();
+    setClickPings((prev) => [
+      ...prev.slice(-4),
+      { id, x: e.clientX - rect.left, y: e.clientY - rect.top },
+    ]);
+    if (isClickThrough) {
+      setPassthroughCount((c) => c + 1);
+    } else if (settings.autoHideOnGameFocus && !isPinned && isOverlayVisible) {
+      setIsOverlayVisible(false);
+    }
+    window.setTimeout(() => {
+      setClickPings((prev) => prev.filter((p) => p.id !== id));
+    }, 650);
+  };
+
+  const sharedHudProps = {
+    activeTab,
+    onTabChange: setActiveTab,
+    settings,
+    onUpdateSettings: handleUpdateSettings,
+    onRebindToggleHotkey: handleRebindToggleHotkey,
+    onToggleStartWithWindows: handleToggleStartWithWindows,
+    isClickThrough,
+    isOverlayVisible,
+    isPinned,
+    onTogglePin: handleTogglePin,
+    protoMissions,
+    protoCaches,
+    communityBuilds,
+    news,
+    vendors,
+    vendorUsedFallback,
+    syncStatuses: {
+      prototrack: protoStatus,
+      divgaming: divGamingStatus,
+      supabase: supabaseStatus,
+    },
+    isRefreshing,
+    onForceRefresh: handleForceRefresh,
+    isLoggedIn,
+    authLoading,
+    syncError,
+    showDiscordStartupPopup,
+    onDismissDiscordPopup: handleDismissDiscordPopup,
+    onResetDiscordPrompt: handleResetDiscordPrompt,
+    onClearCache: handleClearCache,
+    onLinkDiscord: () => void handleLinkDiscord(),
+    onSignOut: () => void handleSignOut(),
+    profile,
+    onUpdateProfile: handleUpdateProfile,
+    wishlist,
+    wishlistedNames,
+    onTrackMission: handleTrackMission,
+    onAddCatalogItemToWishlist: handleAddCatalogItemToWishlist,
+    onAddWishlist: handleAddWishlist,
+    onToggleWishlist: handleToggleWishlist,
+    onRemoveWishlist: handleRemoveWishlist,
+    builds,
+    onSaveBuild: handleSaveBuild,
+    onDeleteBuild: handleDeleteBuild,
+    friends,
+    sharedBuilds,
+    arcadeRecords,
+    onAddFriend: handleAddFriend,
+    onAcceptFriend: handleAcceptFriend,
+    onRemoveFriend: handleRemoveFriend,
+    onShareBuild: handleShareBuild,
+    onImportSharedBuild: handleImportSharedBuild,
+    onRecordArcadeMatch: handleRecordArcadeMatch,
+    arcadeOpen,
+    activeArcadeMatch,
+    arcadeInviteFeedback,
+    onOpenArcadeMenu: handleOpenArcadeMenu,
+    onCloseArcadeMenu: handleCloseArcadeMenu,
+    onSendArcadeFriendInvite: handleSendArcadeFriendInvite,
+    onChallengeFriendFromDrawer: handleChallengeFriendFromDrawer,
+    onOpenSetupWizard: handleOpenSetupWizard,
+    onOpenBuildBreakdown: handleOpenBuildBreakdown,
+    onOpenWalkthroughPopout: handleOpenWalkthroughPopout,
+    walkthroughCompletedIds,
+    onToggleWalkthroughCompleted: handleToggleWalkthroughCompleted,
+    updateState,
+    onCheckForUpdates: handleCheckForUpdates,
+    onInstallUpdate: () => void handleInstallUpdate(),
+  };
+
+  // NATIVE TAURI V2 WINDOWS RUNTIME: Frameless HUD (or First-Run Setup Wizard on first launch)
+  if (inTauri) {
+    if (showSetupWizard) {
+      return (
+        <div
+          className={`w-screen h-screen transition-[opacity,transform] duration-[180ms] ease-out ${
+            isOverlayVisible
+              ? 'opacity-100 scale-100'
+              : 'opacity-0 scale-[0.98] pointer-events-none'
+          }`}
+        >
+          <SetupWizard
+            fullViewport
+            settings={settings}
+            isLoggedIn={isLoggedIn}
+            authLoading={authLoading}
+            syncError={syncError}
+            profile={profile}
+            onUpdateSettings={handleUpdateSettings}
+            onToggleStartWithWindows={handleToggleStartWithWindows}
+            onLinkDiscord={() => void handleLinkDiscord()}
+            onComplete={handleCompleteSetupWizard}
+            onMinimize={() => void minimizeOverlayWindow()}
+            onClose={() => void closeOverlayWindow()}
+          />
+        </div>
+      );
+    }
+    return <LootWatchHud fullViewport {...sharedHudProps} />;
+  }
+
+  // WEB BROWSER DESKTOP OVERLAY SIMULATOR
+  return (
+    <div className="relative w-screen h-screen overflow-hidden bg-[#090B0F] text-slate-100 select-none">
+      {/* Simulated Division 2 Borderless Windowed Backdrop */}
+      <div
+        onClick={handleGameSurfaceClick}
+        className="absolute inset-0 cursor-crosshair"
+        aria-label="Simulated game viewport behind the overlay"
+      >
+        {!backdropFailed ? (
+          <img
+            src={PREVIEW_BACKDROP}
+            alt="Twilight rain-slicked Washington D.C. tactical backdrop"
+            referrerPolicy="no-referrer"
+            onError={() => setBackdropFailed(true)}
+            className="w-full h-full object-cover opacity-50"
+          />
+        ) : (
+          <div className="w-full h-full bg-gradient-to-br from-[#121620] via-[#0A0D13] to-[#19120D]" />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#090B0F]/92 via-[#090B0F]/55 to-[#090B0F]/35" />
+
+        {clickPings.map((ping) => (
+          <span
+            key={ping.id}
+            style={{ left: ping.x, top: ping.y }}
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full border border-[#FF6B00] animate-ping opacity-75"
+          />
+        ))}
+      </div>
+
+      {/* Fullscreen Translucent Dark Background Dimmer (active whenever overlay is visible & NOT pinned) */}
+      <div
+        aria-hidden="true"
+        className={`fixed inset-0 z-[5] bg-black/45 pointer-events-none transition-opacity duration-[180ms] ease-out ${
+          isOverlayVisible && !isPinned && !isClickThrough ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
+
+      {/* Desktop Simulator Layout: Left Controls + Right Floating 440x760 (or 860x760) HUD */}
+      <div className="relative z-10 h-full max-w-[1440px] mx-auto px-4 lg:px-8 py-6 flex flex-col lg:flex-row items-center justify-between gap-6 pointer-events-none">
+        <section className="max-w-sm space-y-5 pointer-events-auto self-start lg:self-center">
+          <div className="space-y-2.5">
+            <div className="text-xs font-mono text-[#FF6B00] tracking-wider">
+              LOOTWATCH BY KYUOX · TAURI V2 WINDOWS OVERLAY
+            </div>
+            <h1
+              className="text-4xl lg:text-5xl font-bold text-white leading-[1.04] tracking-tight"
+              style={{
+                fontFamily: 'var(--font-display)',
+                textWrap: 'balance',
+              }}
+            >
+              DIVISION 2 FLOATING SHD HUD
+            </h1>
+            <p className="text-sm text-slate-300 leading-relaxed">
+              Full 5-tab Android parity in a zero-performance-impact 440×760
+              transparent Windows overlay—featuring native Rust CORS-free
+              ProtoTrack.gg &amp; DivGaming feeds, two-way Supabase Realtime
+              Discord sync, and global click-through hotkeys.
+            </p>
+          </div>
+
+          <div className="space-y-2.5 pt-2 border-t border-white/10">
+            <div className="text-xs font-semibold text-slate-300">
+              Test Global Windows Hotkeys
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsOverlayVisible((v) => !v)}
+                className="flex items-center gap-2 px-3.5 py-2 rounded text-xs font-semibold bg-white/[0.07] hover:bg-white/[0.13] border border-white/12 text-white whitespace-nowrap transition-colors"
+              >
+                {isOverlayVisible ? (
+                  <EyeOff className="w-3.5 h-3.5 text-[#FF6B00]" />
+                ) : (
+                  <Eye className="w-3.5 h-3.5 text-[#FF6B00]" />
+                )}
+                <span>{isOverlayVisible ? 'Hide Overlay' : 'Show Overlay'}</span>
+                <kbd className="font-mono text-[10px] text-slate-400">
+                  {settings.toggleHotkey}
+                </kbd>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleToggleClickThrough()}
+                className={`flex items-center gap-2 px-3.5 py-2 rounded text-xs font-semibold whitespace-nowrap transition-colors border ${
+                  isClickThrough
+                    ? 'bg-[#FF6B00] text-[#0F1117] border-[#FF6B00]'
+                    : 'bg-white/[0.07] hover:bg-white/[0.13] border-white/12 text-white'
+                }`}
+              >
+                {isClickThrough ? (
+                  <Lock className="w-3.5 h-3.5" />
+                ) : (
+                  <Unlock className="w-3.5 h-3.5 text-[#FF6B00]" />
+                )}
+                <span>
+                  {isClickThrough ? 'Unlock Click-Through' : 'Lock Click-Through'}
+                </span>
+                <kbd
+                  className={`font-mono text-[10px] ${
+                    isClickThrough ? 'text-[#0F1117]/80' : 'text-slate-400'
+                  }`}
+                >
+                  Alt+K
+                </kbd>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <button
+                type="button"
+                onClick={() => setShowSetupModal(true)}
+                className="flex items-center gap-2 px-4 py-2 rounded text-xs font-semibold bg-[#FF6B00] hover:bg-[#ff7f24] text-[#0F1117] whitespace-nowrap transition-colors"
+              >
+                <Terminal className="w-3.5 h-3.5" />
+                <span>Windows Build &amp; Project Files</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleTriggerPreviewChallengeToast}
+                className="flex items-center gap-2 px-3 py-2 rounded text-xs font-semibold bg-[#131B2E] hover:bg-[#1B2742] text-amber-200 border border-[#FF6B00]/55 whitespace-nowrap transition-colors"
+              >
+                <PixelGamepadIcon className="w-4 h-3.5" />
+                <span>Test Challenge Toast</span>
+              </button>
+
+              {(hudOffset.x !== 0 || hudOffset.y !== 0) && (
+                <button
+                  type="button"
+                  onClick={() => setHudOffset({ x: 0, y: 0 })}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded text-xs font-medium text-slate-300 hover:text-white bg-white/[0.05] border border-white/10 whitespace-nowrap"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset Position</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {isClickThrough && (
+            <div className="p-3 rounded bg-[#0F1117]/90 border border-[#FF6B00]/50 text-xs text-slate-200 space-y-1">
+              <div className="flex items-center gap-1.5 font-semibold text-[#FF6B00]">
+                <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Click-Through Mode Active</span>
+              </div>
+              <p className="text-[11px] text-slate-300 leading-relaxed">
+                Click anywhere over the 440×760 LootWatch HUD on the right—clicks
+                pass directly through to the game viewport. Press{' '}
+                <strong className="font-mono text-white">Alt+K</strong> to unlock.
+              </p>
+              {passthroughCount > 0 && (
+                <div className="font-mono text-[11px] tabular-nums text-emerald-400">
+                  Game viewport clicks passed through: {passthroughCount}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="text-[11px] text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="font-mono text-slate-300">440×760 Borderless</span>
+            <span aria-hidden="true">·</span>
+            <span>Rust CORS Proxy</span>
+            <span aria-hidden="true">·</span>
+            <span>Supabase Realtime</span>
+            <span aria-hidden="true">·</span>
+            <span>Discord Deep-Link</span>
+          </div>
+        </section>
+
+        {/* Right Floating 440x760 LootWatch Overlay (or First-Run Setup Wizard) */}
+        <div
+          className={`shrink-0 ${
+            isOverlayVisible
+              ? isClickThrough && !showSetupWizard
+                ? 'pointer-events-none'
+                : 'pointer-events-auto'
+              : 'pointer-events-none'
+          }`}
+          style={{
+            transform: `translate3d(${hudOffset.x}px, ${hudOffset.y}px, 0)`,
+          }}
+        >
+          {showSetupWizard ? (
+            <div
+              className={`transition-[opacity,transform] duration-[180ms] ease-out ${
+                isOverlayVisible
+                  ? 'opacity-100 scale-100'
+                  : 'opacity-0 scale-[0.98] pointer-events-none'
+              }`}
+            >
+              <SetupWizard
+                settings={settings}
+                isLoggedIn={isLoggedIn}
+                authLoading={authLoading}
+                syncError={syncError}
+                profile={profile}
+                onUpdateSettings={handleUpdateSettings}
+                onToggleStartWithWindows={handleToggleStartWithWindows}
+                onLinkDiscord={() => void handleLinkDiscord()}
+                onComplete={handleCompleteSetupWizard}
+                onMinimize={() => setIsOverlayVisible(false)}
+                onClose={() => setIsOverlayVisible(false)}
+                onMouseDownDrag={(e) => {
+                  dragRef.current = {
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    origX: hudOffset.x,
+                    origY: hudOffset.y,
+                  };
+                }}
+              />
+            </div>
+          ) : (
+            <LootWatchHud
+              {...sharedHudProps}
+              onMouseDownDrag={(e) => {
+                if (isClickThrough) return;
+                dragRef.current = {
+                  startX: e.clientX,
+                  startY: e.clientY,
+                  origX: hudOffset.x,
+                  origY: hudOffset.y,
+                };
+              }}
+            />
+          )}
+        </div>
+      </div>
+
+      {/* Browser Preview Dedicated Pop-Out Windows (simulating separate Tauri WebviewWindows) */}
+
+      {previewBreakdownBuild && (
+        <div className="fixed inset-0 z-40 pointer-events-none flex items-center justify-start pl-4 lg:pl-10">
+          <div className="pointer-events-auto">
+            <BuildBreakdownWindow
+              build={previewBreakdownBuild}
+              opacity={Math.max(0.94, settings.opacity)}
+              themeAccent={settings.themeAccent}
+              onClose={() => setPreviewBreakdownBuild(null)}
+            />
+          </div>
+        </div>
+      )}
+
+      {previewWalkthroughGuide && (
+        <div
+          className={`fixed inset-0 pointer-events-none flex items-center justify-start pl-6 lg:pl-12 ${
+            previewWalkthroughPinned ? 'z-50' : 'z-20'
+          }`}
+        >
+          <div
+            className="pointer-events-auto"
+            style={{
+              transform: `translate3d(${walkthroughOffset.x}px, ${walkthroughOffset.y}px, 0)`,
+            }}
+          >
+            <WalkthroughPopoutWindow
+              guide={previewWalkthroughGuide}
+              completedIds={walkthroughCompletedIds}
+              onToggleCompleted={handleToggleWalkthroughCompleted}
+              initialOpacity={Math.max(0.9, settings.opacity)}
+              themeAccent={settings.themeAccent}
+              onPinStateChange={setPreviewWalkthroughPinned}
+              onClose={() => setPreviewWalkthroughGuide(null)}
+              onMouseDownDrag={(e) => {
+                walkthroughDragRef.current = {
+                  startX: e.clientX,
+                  startY: e.clientY,
+                  origX: walkthroughOffset.x,
+                  origY: walkthroughOffset.y,
+                };
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Floating Bottom-Right 8-Bit Challenge Toast (stays visible even when HUD is hidden via F9) */}
+      {previewIncomingInvite && (
+        <div className="fixed bottom-5 right-5 z-50 pointer-events-auto">
+          <ArcadeInviteToastWindow
+            invite={previewIncomingInvite}
+            onAccept={handleAcceptPreviewInvite}
+            onDecline={handleDeclinePreviewInvite}
+          />
+        </div>
+      )}
+
+      {showSetupModal && (
+        <WindowsSetupModal onClose={() => setShowSetupModal(false)} />
+      )}
+    </div>
+  );
+}

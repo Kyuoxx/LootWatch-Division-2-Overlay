@@ -1,0 +1,601 @@
+import { useMemo, useState } from 'react';
+import {
+  ExternalLink,
+  CheckSquare,
+  Square,
+  Clock,
+  KeyRound,
+  Shield,
+  Skull,
+  Swords,
+  Pin,
+  ChevronDown,
+  ChevronUp,
+  Users,
+  MapPin,
+  ShieldAlert,
+} from 'lucide-react';
+import {
+  HUNTER_REGION_META,
+  WALKTHROUGH_GUIDES,
+  type HunterRegionId,
+  type WalkthroughCategory,
+  type WalkthroughGuide,
+} from '../data/walkthroughs';
+
+interface WalkthroughsTabProps {
+  completedIds: Set<string>;
+  onToggleCompleted: (id: string) => void;
+  onOpenWalkthroughPopout: (guide: WalkthroughGuide) => void;
+  isLoggedIn: boolean;
+}
+
+const CATEGORY_TABS: Array<{
+  id: WalkthroughCategory;
+  label: string;
+  icon: typeof Swords;
+}> = [
+  { id: 'incursion', label: 'Incursions', icon: Shield },
+  { id: 'raid', label: 'Raids (8P)', icon: Swords },
+  { id: 'hunter', label: 'Secret Hunters', icon: Skull },
+];
+
+const HUNTER_REGIONS: Array<{ id: 'all' | HunterRegionId; label: string }> = [
+  { id: 'all', label: 'All Regions (37)' },
+  { id: 'dc', label: 'D.C. (12)' },
+  { id: 'nyc', label: 'NYC WONY (13)' },
+  { id: 'brooklyn', label: 'Brooklyn (8)' },
+  { id: 'central_park', label: 'Central Park (4)' },
+];
+
+export function WalkthroughsTab({
+  completedIds,
+  onToggleCompleted,
+  onOpenWalkthroughPopout,
+  isLoggedIn,
+}: WalkthroughsTabProps) {
+  const [category, setCategory] = useState<WalkthroughCategory>('incursion');
+  const [hunterRegion, setHunterRegion] = useState<'all' | HunterRegionId>('all');
+  const [expandedGuideId, setExpandedGuideId] = useState<string | null>(null);
+
+  // Compute Ivory / Off-White / Ash / Nightmare Key & Mask completion counts dynamically
+  const keyProgress = useMemo(() => {
+    const calcRegion = (region: HunterRegionId) => {
+      const guides = WALKTHROUGH_GUIDES.filter(
+        (g) => g.category === 'hunter' && g.region === region
+      );
+      let masksDone = 0;
+      let masksTotal = 0;
+      let keysEarned = 0;
+      let keysTotal = 0;
+
+      for (const g of guides) {
+        const gTotal = g.checklistItems.length;
+        const gDone = g.checklistItems.filter((c) => completedIds.has(c.id)).length;
+        masksDone += gDone;
+        masksTotal += gTotal;
+        const kCount = g.keyCount ?? 0;
+        keysTotal += kCount;
+        if (kCount > 0 && gTotal > 0) {
+          keysEarned += gDone === gTotal ? kCount : Math.floor((gDone / gTotal) * kCount);
+        }
+      }
+
+      return { masksDone, masksTotal, keysEarned, keysTotal };
+    };
+
+    return {
+      dc: calcRegion('dc'),
+      nyc: calcRegion('nyc'),
+      brooklyn: calcRegion('brooklyn'),
+      central_park: calcRegion('central_park'),
+    };
+  }, [completedIds]);
+
+  const filteredGuides = useMemo(() => {
+    return WALKTHROUGH_GUIDES.filter((g) => {
+      if (g.category !== category) return false;
+      if (category === 'hunter' && hunterRegion !== 'all' && g.region !== hunterRegion) {
+        return false;
+      }
+      return true;
+    });
+  }, [category, hunterRegion]);
+
+  const groupedHunterRegions = useMemo(() => {
+    if (category !== 'hunter') return null;
+    const regionsToShow: HunterRegionId[] =
+      hunterRegion === 'all'
+        ? ['dc', 'nyc', 'brooklyn', 'central_park']
+        : [hunterRegion];
+
+    return regionsToShow
+      .map((reg) => ({
+        meta: HUNTER_REGION_META[reg],
+        progress: keyProgress[reg],
+        guides: filteredGuides.filter((g) => g.region === reg),
+      }))
+      .filter((entry) => entry.guides.length > 0);
+  }, [category, hunterRegion, filteredGuides, keyProgress]);
+
+  const renderGuideCard = (guide: WalkthroughGuide) => {
+    const isHunter = guide.category === 'hunter';
+    const isExpanded = expandedGuideId === guide.id;
+    const doneCount = isHunter
+      ? guide.checklistItems.filter((c) => completedIds.has(c.id)).length
+      : 0;
+    const totalCount = isHunter ? guide.checklistItems.length : 0;
+    const allDone = isHunter && totalCount > 0 && doneCount === totalCount;
+    const primarySection = guide.sections[0];
+    const isNightRequired = (primarySection?.timeRequirement ?? guide.timeWindow)
+      .toLowerCase()
+      .includes('night');
+
+    return (
+      <div
+        key={guide.id}
+        className={`rounded border transition-colors ${
+          allDone
+            ? 'bg-emerald-950/20 border-emerald-500/35'
+            : 'bg-[#13161F] border-white/[0.09] hover:border-white/20'
+        }`}
+      >
+        {/* Clickable Header opens Detachable Pinned Pop-Out Window */}
+        <button
+          type="button"
+          onClick={() => onOpenWalkthroughPopout(guide)}
+          className={`w-full text-left px-3 pt-2.5 ${isHunter ? 'pb-2' : 'pb-2.5'} space-y-1.5 group`}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-[10px] font-semibold text-[var(--accent-color)] truncate">
+                {guide.area}
+              </div>
+              <h4 className="text-[12.5px] font-bold text-white group-hover:text-[#FF8C3A] transition-colors leading-snug">
+                {guide.title}
+              </h4>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+              {isHunter ? (
+                <span className="font-mono tabular-nums text-[10px] text-slate-400">
+                  {doneCount}/{totalCount}
+                </span>
+              ) : (
+                <span className="font-mono tabular-nums text-[10px] text-slate-400">
+                  {guide.sections.length} Enc.
+                </span>
+              )}
+              <span
+                title="Open in Detachable Pinned Guide Window"
+                className="p-1 rounded bg-white/[0.05] group-hover:bg-[var(--accent-color)]/20 text-slate-300 group-hover:text-[var(--accent-color)] transition-colors"
+              >
+                <ExternalLink className="w-3 h-3" aria-hidden="true" />
+              </span>
+            </div>
+          </div>
+
+          {/* 5-Field Structured Quick Summary on Secret Hunter Cards */}
+          {isHunter && primarySection ? (
+            <div className="space-y-1 pt-0.5 text-[10px]">
+              <div className="flex items-start gap-1.5 text-emerald-300">
+                <KeyRound className="w-3 h-3 shrink-0 mt-0.5 text-amber-300" aria-hidden="true" />
+                <span className="font-semibold leading-snug">
+                  {primarySection.maskReward ?? guide.rewardSummary}
+                </span>
+              </div>
+
+              {primarySection.districtLandmark && (
+                <div className="flex items-start gap-1.5 text-slate-300">
+                  <MapPin className="w-3 h-3 shrink-0 mt-0.5 text-sky-400" aria-hidden="true" />
+                  <span className="leading-snug">{primarySection.districtLandmark}</span>
+                </div>
+              )}
+
+              <div
+                className={`flex items-start gap-1.5 ${
+                  isNightRequired ? 'text-amber-300 font-medium' : 'text-slate-300'
+                }`}
+              >
+                <Clock className="w-3 h-3 shrink-0 mt-0.5" aria-hidden="true" />
+                <span className="leading-snug">
+                  {primarySection.timeRequirement ?? guide.timeWindow}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <>
+              <p className="text-[10.5px] text-slate-400 leading-snug line-clamp-2">
+                {guide.subtitle}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-slate-400">
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                  <span>{guide.timeWindow}</span>
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="text-emerald-300/90 truncate">{guide.rewardSummary}</span>
+              </div>
+            </>
+          )}
+        </button>
+
+        {/* Direct Mask/Key Checkboxes — Secret Hunters ONLY */}
+        {isHunter && guide.checklistItems.length > 0 && (
+          <div className="px-3 pb-2 pt-1.5 border-t border-white/[0.06] space-y-1">
+            {guide.checklistItems.map((item) => {
+              const checked = completedIds.has(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleCompleted(item.id);
+                  }}
+                  className="w-full text-left flex items-center justify-between gap-2 py-0.5 text-[10.5px] hover:text-white transition-colors"
+                >
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    {checked ? (
+                      <CheckSquare className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    ) : (
+                      <Square className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    )}
+                    <span
+                      className={`truncate ${
+                        checked
+                          ? 'line-through text-emerald-300/75'
+                          : 'text-slate-200'
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                  </div>
+                  <span className="text-[9.5px] text-slate-500 shrink-0">
+                    {checked ? 'Collected' : 'Mark'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Inline Expandable Full Step-by-Step Spawn Puzzle & Combat Warning for Secret Hunters */}
+        {isHunter && guide.sections.length > 0 && (
+          <div className="border-t border-white/[0.06]">
+            <button
+              type="button"
+              onClick={() =>
+                setExpandedGuideId((prev) => (prev === guide.id ? null : guide.id))
+              }
+              aria-expanded={isExpanded}
+              className="w-full px-3 py-1.5 flex items-center justify-between text-[10.5px] font-semibold text-slate-300 hover:text-white hover:bg-white/[0.03] transition-colors"
+            >
+              <span>
+                {isExpanded
+                  ? 'Hide Spawn Puzzle & Combat Warning'
+                  : 'Show Step-by-Step Spawn Puzzle & Warning'}
+              </span>
+              {isExpanded ? (
+                <ChevronUp className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              )}
+            </button>
+
+            {isExpanded && (
+              <div className="px-3 pb-3 pt-1.5 space-y-2.5 border-t border-white/[0.06] bg-[#0E1118]/75">
+                {guide.sections.map((section) => (
+                  <div
+                    key={section.id}
+                    className="rounded bg-[#131722] border border-white/[0.09] p-2.5 space-y-2"
+                  >
+                    {/* Numbered Step-by-Step Spawn Puzzle */}
+                    <div className="space-y-1.5">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-[#FF8C3A]">
+                        Exact Step-by-Step Spawn Puzzle
+                      </div>
+                      <ol className="space-y-1">
+                        {section.steps.map((step, sIdx) => {
+                          const stepChecked = completedIds.has(step.id);
+                          return (
+                            <li key={step.id}>
+                              <button
+                                type="button"
+                                onClick={() => onToggleCompleted(step.id)}
+                                className={`w-full text-left flex items-start gap-1.5 px-2 py-1.5 rounded border text-[10.5px] leading-snug transition-colors ${
+                                  stepChecked
+                                    ? 'bg-emerald-500/10 border-emerald-500/30 text-slate-400'
+                                    : 'bg-black/25 border-white/[0.06] text-slate-100 hover:border-white/20'
+                                }`}
+                              >
+                                {stepChecked ? (
+                                  <CheckSquare className="w-3 h-3 text-emerald-400 shrink-0 mt-0.5" />
+                                ) : (
+                                  <Square className="w-3 h-3 text-slate-500 shrink-0 mt-0.5" />
+                                )}
+                                <span className={stepChecked ? 'line-through text-slate-500' : ''}>
+                                  <span className="font-mono font-semibold text-[#FF8C3A] mr-1">
+                                    Step {sIdx + 1}:
+                                  </span>
+                                  {step.text}
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    </div>
+
+                    {/* Combat Warning Callout */}
+                    {(section.combatWarning || section.calloutTip) && (
+                      <div className="rounded bg-rose-950/35 border border-rose-500/35 p-2 space-y-0.5">
+                        <div className="flex items-center gap-1.5 text-[10px] font-bold text-rose-300">
+                          <ShieldAlert className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          <span>Combat Warning</span>
+                        </div>
+                        <p className="text-[10px] text-rose-100/90 leading-snug">
+                          {section.combatWarning ?? section.calloutTip}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Inline Expandable Encounters for Incursions & Raids (STRICTLY ZERO CHECKBOXES — Mechanics First + Tips & Team Comp) */}
+        {!isHunter && guide.sections.length > 0 && (
+          <div className="border-t border-white/[0.06]">
+            <button
+              type="button"
+              onClick={() =>
+                setExpandedGuideId((prev) => (prev === guide.id ? null : guide.id))
+              }
+              aria-expanded={isExpanded}
+              className="w-full px-3 py-1.5 flex items-center justify-between text-[10.5px] font-semibold text-slate-300 hover:text-white hover:bg-white/[0.03] transition-colors"
+            >
+              <span>
+                {isExpanded
+                  ? 'Hide Encounter Walkthroughs'
+                  : `Read ${guide.sections.length} Encounter Walkthroughs`}
+              </span>
+              {isExpanded ? (
+                <ChevronUp className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              )}
+            </button>
+
+            {isExpanded && (
+              <div className="px-3 pb-3 pt-1.5 space-y-2.5 border-t border-white/[0.06] bg-[#0E1118]/75">
+                {guide.sections.map((section) => (
+                  <div
+                    key={section.id}
+                    className="rounded bg-[#131722] border border-white/[0.09] p-2.5 space-y-2"
+                  >
+                    <div className="pb-1.5 border-b border-white/[0.07]">
+                      <h5 className="text-[11.5px] font-bold text-white leading-snug">
+                        {section.title}
+                      </h5>
+                      {section.subtitle && (
+                        <div className="text-[10px] text-slate-400 mt-0.5">
+                          {section.subtitle}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Part A — Step-by-Step Mechanics (Zero Checkboxes) */}
+                    <div className="space-y-1.5">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                        Step-by-Step Mechanics
+                      </div>
+                      <p className="text-[10.5px] text-slate-200 leading-relaxed">
+                        {section.summary}
+                      </p>
+                      <ol className="space-y-1">
+                        {section.steps.map((step, sIdx) => (
+                          <li
+                            key={step.id}
+                            className="flex items-start gap-1.5 px-2 py-1.5 rounded bg-black/25 border border-white/[0.05] text-[10.5px] text-slate-100 leading-snug"
+                          >
+                            <span className="font-mono tabular-nums text-[9.5px] font-semibold text-[#FF8C3A] shrink-0 mt-0.5">
+                              {sIdx + 1}.
+                            </span>
+                            <span>{step.text}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+
+                    {/* Part B — Separate Tips & Recommended Team Comp Callout Box */}
+                    {(section.recommendedTeamComp ||
+                      (section.tips && section.tips.length > 0)) && (
+                      <div className="rounded bg-[#171C28] border border-[#FF6B00]/30 p-2 space-y-1.5">
+                        <div className="flex items-center gap-1.5 text-[10px] font-bold text-[#FF8C3A]">
+                          <Users className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          <span>Tips &amp; Recommended Team Comp</span>
+                        </div>
+
+                        {section.recommendedTeamComp && (
+                          <div className="text-[10.5px] text-white leading-snug">
+                            <span className="text-slate-400 font-medium">
+                              Recommended Comp:{' '}
+                            </span>
+                            <span className="font-semibold text-amber-100">
+                              {section.recommendedTeamComp}
+                            </span>
+                          </div>
+                        )}
+
+                        {section.tips && section.tips.length > 0 && (
+                          <ul className="space-y-1 pt-1 border-t border-white/[0.08]">
+                            {section.tips.map((tip, tIdx) => (
+                              <li
+                                key={`${section.id}-inline-tip-${tIdx}`}
+                                className="flex items-start gap-1.5 text-[10px] text-slate-200 leading-snug"
+                              >
+                                <span
+                                  className="text-[#FF8C3A] shrink-0"
+                                  aria-hidden="true"
+                                >
+                                  •
+                                </span>
+                                <span>{tip}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-3">
+      {/* Header & Pop-Out Hint */}
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-bold text-white tracking-tight">
+            Tactical Walkthroughs
+          </h2>
+          <p className="text-[10.5px] text-slate-400">
+            Click any card header to detach a pinned guide window over gameplay
+          </p>
+        </div>
+        <span className="inline-flex items-center gap-1 text-[10px] text-slate-400 shrink-0 pt-0.5">
+          <Pin className="w-3 h-3 text-[var(--accent-color)]" aria-hidden="true" />
+          <span>{isLoggedIn ? 'Cloud Synced' : 'Local Save'}</span>
+        </span>
+      </div>
+
+      {/* 3 Primary Category Tabs: Incursions | Raids (8P) | Secret Hunters */}
+      <div
+        role="tablist"
+        aria-label="Walkthrough categories"
+        className="grid grid-cols-3 gap-1 p-1 rounded bg-[#0E1118] border border-white/10"
+      >
+        {CATEGORY_TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = category === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setCategory(tab.id)}
+              className={`flex items-center justify-center gap-1.5 px-2 py-1.5 rounded text-[10.5px] font-semibold whitespace-nowrap transition-colors ${
+                active
+                  ? 'bg-[var(--accent-color)] text-[#0F1117]'
+                  : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Secret Hunters Region Sub-Filter + Ivory / Off-White / Ash / Nightmare Key Progress */}
+      {category === 'hunter' && (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-1">
+            {HUNTER_REGIONS.map((reg) => {
+              const active = hunterRegion === reg.id;
+              return (
+                <button
+                  key={reg.id}
+                  type="button"
+                  onClick={() => setHunterRegion(reg.id)}
+                  className={`px-2 py-1 text-[10px] font-semibold rounded border whitespace-nowrap transition-colors ${
+                    active
+                      ? 'bg-white/15 text-white border-[var(--accent-color)]/70'
+                      : 'bg-white/[0.03] text-slate-400 border-white/[0.08] hover:text-slate-200'
+                  }`}
+                >
+                  {reg.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Compact Key Checklist Grid (Ivory · Off-White · Ash · Nightmare) */}
+          <div className="grid grid-cols-2 gap-1.5 text-[10px]">
+            {(
+              [
+                { label: 'Ivory Keys', data: keyProgress.dc, region: 'D.C. · Ivory' },
+                { label: 'Off-White Keys', data: keyProgress.nyc, region: 'NYC · Off-White' },
+                { label: 'Ash Keys', data: keyProgress.brooklyn, region: 'Brooklyn · Ash' },
+                {
+                  label: 'Nightmare Keys',
+                  data: keyProgress.central_park,
+                  region: 'Central Park · Nightmare',
+                },
+              ] as const
+            ).map((k) => (
+              <div
+                key={k.label}
+                className="px-2 py-1.5 rounded bg-[#111520] border border-white/[0.08] space-y-0.5"
+              >
+                <div className="flex items-center justify-between text-slate-400 gap-1">
+                  <span className="truncate">{k.region}</span>
+                  <KeyRound className="w-2.5 h-2.5 text-amber-300 shrink-0" aria-hidden="true" />
+                </div>
+                <div className="flex items-baseline justify-between gap-2">
+                  <div className="font-mono tabular-nums font-bold text-white text-[11px]">
+                    {k.data.keysEarned}/{k.data.keysTotal}{' '}
+                    <span className="text-[9.5px] font-normal text-slate-400">keys</span>
+                  </div>
+                  <div className="font-mono tabular-nums text-[9.5px] text-emerald-300/90">
+                    {k.data.masksDone}/{k.data.masksTotal} masks
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Guide Cards List */}
+      {filteredGuides.length === 0 ? (
+        <div className="py-8 px-4 text-center rounded bg-[#141720] border border-white/10 text-xs text-slate-400">
+          No walkthroughs available for this category.
+        </div>
+      ) : groupedHunterRegions ? (
+        <div className="space-y-4">
+          {groupedHunterRegions.map(({ meta, progress, guides }) => (
+            <section key={meta.id} className="space-y-2">
+              <div className="flex items-baseline justify-between gap-2 pb-1 border-b border-white/10">
+                <div className="min-w-0">
+                  <h3 className="text-xs font-bold text-white">{meta.title}</h3>
+                  <p className="text-[10px] text-slate-400 leading-snug">
+                    {meta.chestReward}
+                  </p>
+                </div>
+                <span className="font-mono tabular-nums text-[10px] text-[#FF8C3A] shrink-0">
+                  {progress.masksDone}/{meta.totalHunters}
+                </span>
+              </div>
+              <div className="space-y-2">{guides.map((g) => renderGuideCard(g))}</div>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {filteredGuides.map((g) => renderGuideCard(g))}
+        </div>
+      )}
+    </div>
+  );
+}

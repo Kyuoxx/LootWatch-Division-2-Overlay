@@ -1,0 +1,644 @@
+import { useMemo, useState } from 'react';
+import {
+  X,
+  MapPin,
+  Plus,
+  Check,
+  BarChart3,
+  Sparkles,
+  Wrench,
+  Crosshair,
+  GitCompareArrows,
+  Layers,
+  Sliders,
+  Lock,
+  ChevronDown,
+} from 'lucide-react';
+import { Division2AutoIcon } from './Division2AutoIcon';
+import {
+  getItemDetailBlueprint,
+  type ItemStatBar,
+  type RollableAttributeEntry,
+  type StatBarColor,
+} from '../data/itemDetailEnricher';
+import type { DivisionCatalogItem } from '../types/lootwatch';
+
+interface ItemDetailSidePanelProps {
+  item: DivisionCatalogItem;
+  isSaved: boolean;
+  compareOpen: boolean;
+  compareItem: DivisionCatalogItem | null;
+  overlapStats: boolean;
+  onToggleCompare: () => void;
+  onToggleOverlapStats: () => void;
+  onAddToWishlist: (item: DivisionCatalogItem) => void;
+  onClose: () => void;
+  widthPx?: number;
+}
+
+const BAR_FILL_CLASSES: Record<StatBarColor, string> = {
+  accent: 'bg-[var(--accent-color)]',
+  red: 'bg-red-500',
+  blue: 'bg-blue-500',
+  yellow: 'bg-amber-400',
+  emerald: 'bg-emerald-400',
+  sky: 'bg-sky-400',
+};
+
+const ATTR_COLOR_TEXT: Record<RollableAttributeEntry['color'], string> = {
+  red: 'text-red-300',
+  blue: 'text-sky-300',
+  yellow: 'text-amber-300',
+  neutral: 'text-slate-200',
+};
+
+export function computeStatDelta(
+  baseBar: ItemStatBar,
+  otherBar?: ItemStatBar
+): { text: string; tone: 'better' | 'worse' | 'neutral' } | null {
+  if (
+    !otherBar ||
+    baseBar.numericValue === undefined ||
+    otherBar.numericValue === undefined
+  ) {
+    return null;
+  }
+  const a = baseBar.numericValue;
+  const b = otherBar.numericValue;
+  const diff = b - a;
+  if (Math.abs(diff) < 0.05) {
+    return { text: '0%', tone: 'neutral' };
+  }
+
+  const higherIsBetter = baseBar.higherIsBetter !== false;
+  const isBetter = higherIsBetter ? diff > 0 : diff < 0;
+
+  // For Reload Speed (seconds), show exact seconds delta; for others show percentage delta if base > 0
+  if (baseBar.unit === 's') {
+    const sign = diff > 0 ? '+' : '';
+    return {
+      text: `${sign}${diff.toFixed(1)}s`,
+      tone: isBetter ? 'better' : 'worse',
+    };
+  }
+
+  if (a > 0 && baseBar.unit !== '') {
+    const pct = Math.round((diff / a) * 100);
+    if (pct !== 0) {
+      const sign = pct > 0 ? '+' : '';
+      return {
+        text: `${sign}${pct}%`,
+        tone: isBetter ? 'better' : 'worse',
+      };
+    }
+  }
+
+  const rounded = Number.isInteger(diff) ? diff : Number(diff.toFixed(1));
+  const sign = rounded > 0 ? '+' : '';
+  return {
+    text: `${sign}${rounded}${baseBar.unit ?? ''}`,
+    tone: isBetter ? 'better' : 'worse',
+  };
+}
+
+function getRarityHeaderColor(item: DivisionCatalogItem): string {
+  if (item.modColor === 'red') return 'text-red-400';
+  if (item.modColor === 'blue') return 'text-blue-400';
+  if (item.modColor === 'yellow') return 'text-amber-300';
+  switch (item.rarity) {
+    case 'Exotic':
+      return 'text-[#FF6B00]';
+    case 'Gear Set':
+      return 'text-emerald-400';
+    case 'Named':
+      return 'text-amber-300';
+    case 'Talent':
+      return 'text-sky-300';
+    default:
+      return 'text-yellow-300';
+  }
+}
+
+export function ItemDetailSidePanel({
+  item,
+  isSaved,
+  compareOpen,
+  compareItem,
+  overlapStats,
+  onToggleCompare,
+  onToggleOverlapStats,
+  onAddToWishlist,
+  onClose,
+  widthPx,
+}: ItemDetailSidePanelProps) {
+  const [showAllTalents, setShowAllTalents] = useState(false);
+
+  const blueprint = useMemo(() => getItemDetailBlueprint(item), [item]);
+  const compareBlueprint = useMemo(
+    () => (compareItem ? getItemDetailBlueprint(compareItem) : null),
+    [compareItem]
+  );
+
+  const canCompare = blueprint.kind === 'weapon' || blueprint.kind === 'armor';
+  const build = blueprint.recommendedBuild;
+  const totalCores = Math.max(1, build.coreRed + build.coreBlue + build.coreYellow);
+
+  const visibleTalents = showAllTalents
+    ? blueprint.availableTalents
+    : blueprint.availableTalents.slice(0, 5);
+
+  const isOverlapping = Boolean(overlapStats && compareItem && compareBlueprint);
+
+  return (
+    <aside
+      aria-label={`${item.name} Item Details and Stat Diagrams`}
+      className={`${
+        widthPx ? 'shrink-0' : 'flex-1'
+      } min-w-0 h-full border-l border-white/15 bg-[#0D1017]/95 flex flex-col overflow-hidden animate-slide-in-right`}
+      style={widthPx ? { width: `${widthPx}px` } : undefined}
+    >
+      {/* Side Panel Header Bar */}
+      <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-white/10 shrink-0 bg-[#0A0C12]/80">
+        <div className="flex items-center gap-2 min-w-0">
+          <Crosshair
+            className="w-3.5 h-3.5 text-[var(--accent-color)] shrink-0"
+            aria-hidden="true"
+          />
+          <span
+            className="text-xs font-bold tracking-wider uppercase text-slate-200 truncate"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            Item Details
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {canCompare && (
+            <button
+              type="button"
+              onClick={onToggleCompare}
+              className={`flex items-center gap-1 px-2 py-1 rounded text-[10.5px] font-semibold whitespace-nowrap transition-colors ${
+                compareOpen
+                  ? 'bg-[#00E5FF] text-[#0A0D14]'
+                  : 'bg-white/[0.08] text-slate-200 hover:bg-[var(--accent-color)] hover:text-[#0F1117]'
+              }`}
+              title={`Compare ${item.name} side-by-side`}
+            >
+              <GitCompareArrows className="w-3 h-3 shrink-0" aria-hidden="true" />
+              <span>{compareOpen ? 'Comparing' : 'Compare'}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            title="Close Item Detail Window"
+            aria-label="Close item detail side panel"
+            className="p-1 rounded text-slate-400 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Scrollable Detail Content */}
+      <div className="flex-1 min-h-0 overflow-y-auto hud-scroll p-3.5 space-y-3.5">
+        {/* 1. Item Header & Where It Drops */}
+        <section className="space-y-2.5">
+          <div className="flex items-start gap-3">
+            <Division2AutoIcon
+              name={item.name}
+              category={item.category}
+              slot={item.subtype}
+              rarity={item.rarity}
+              modColor={item.modColor}
+              remoteUrl={item.iconUrl}
+              size="lg"
+            />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[15.5px] font-bold text-white leading-tight">
+                {item.name}
+              </h2>
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] mt-1">
+                <span className={`font-semibold ${getRarityHeaderColor(item)}`}>
+                  {item.modColor
+                    ? `${item.modColor.charAt(0).toUpperCase()}${item.modColor.slice(1)} Gear Mod`
+                    : item.rarity}
+                </span>
+                <span className="text-slate-600" aria-hidden="true">·</span>
+                <span className="text-slate-300">{item.subtype}</span>
+                {item.slot && item.slot.toLowerCase() !== item.subtype.toLowerCase() && (
+                  <>
+                    <span className="text-slate-600" aria-hidden="true">·</span>
+                    <span className="text-slate-400">{item.slot}</span>
+                  </>
+                )}
+              </div>
+              {item.exclusiveTag && (
+                <div className="text-[10.5px] font-semibold text-[#FF8C3A] mt-0.5">
+                  {item.exclusiveTag}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Concise Green "Where It Drops" Box */}
+          <div className="px-3 py-2 rounded bg-emerald-950/50 border border-emerald-500/35 text-[11px] leading-snug space-y-1">
+            <div className="flex items-center gap-1.5 font-semibold text-emerald-300">
+              <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Where It Drops</span>
+            </div>
+            <p className="text-emerald-100/95">{item.obtainGuide}</p>
+            {item.dropLocations.length > 0 && (
+              <div className="text-[10px] text-emerald-300/85 pt-0.5">
+                Sources: {item.dropLocations.join(' · ')}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* 2. Visual Stat Graph (Supports Overlap Stats Mode) */}
+        <section className="p-3 rounded bg-[#131722] border border-white/10 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-white min-w-0">
+              <BarChart3
+                className="w-3.5 h-3.5 text-[var(--accent-color)] shrink-0"
+                aria-hidden="true"
+              />
+              <span className="truncate">{blueprint.sectionTitle}</span>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {compareItem && canCompare && (
+                <button
+                  type="button"
+                  onClick={onToggleOverlapStats}
+                  className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap border transition-colors ${
+                    overlapStats
+                      ? 'bg-[#00E5FF]/20 text-[#00E5FF] border-[#00E5FF]/60'
+                      : 'bg-white/[0.05] text-slate-300 border-white/10 hover:text-white'
+                  }`}
+                >
+                  <Layers className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>Overlap Stats</span>
+                </button>
+              )}
+              <span className="font-mono text-[9.5px] text-slate-400">
+                Lv.40 Max
+              </span>
+            </div>
+          </div>
+
+          {/* High-Contrast Legend when Overlap Stats is Active */}
+          {isOverlapping && compareItem && (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-black/45 border border-white/10 text-[10px]">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="w-2.5 h-2 rounded-xs bg-[#FF6B00] shrink-0" />
+                <span className="text-[#FF8C3A] font-semibold truncate">{item.name}</span>
+              </div>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="w-2.5 h-2 rounded-xs bg-[#00E5FF] shrink-0" />
+                <span className="text-[#00E5FF] font-semibold truncate">{compareItem.name}</span>
+              </div>
+            </div>
+          )}
+
+          {/* Core & Attribute Max Roll Highlight */}
+          <div className="px-2.5 py-1.5 rounded bg-black/35 border border-white/[0.07] font-mono text-[10.5px] tabular-nums text-amber-200">
+            {blueprint.coreSummary}
+          </div>
+
+          {/* Horizontal Stat Bars (Single or Overlapping Dual-Layer) */}
+          <div className="space-y-2">
+            {blueprint.statBars.map((bar) => {
+              const otherBar = compareBlueprint?.statBars.find((b) => b.key === bar.key);
+              const delta = isOverlapping ? computeStatDelta(bar, otherBar) : null;
+
+              return (
+                <div key={bar.key} className="space-y-1">
+                  <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                    <span className="text-slate-300 truncate">{bar.label}</span>
+                    <div className="flex items-center gap-1.5 shrink-0 font-mono tabular-nums">
+                      <span
+                        className={`font-semibold ${
+                          isOverlapping ? 'text-[#FF8C3A]' : 'text-white'
+                        }`}
+                      >
+                        {bar.value}
+                      </span>
+                      {isOverlapping && otherBar && (
+                        <>
+                          <span className="text-slate-600">vs</span>
+                          <span className="font-semibold text-[#00E5FF]">
+                            {otherBar.value}
+                          </span>
+                          {delta && delta.tone !== 'neutral' && (
+                            <span
+                              className={`text-[9.5px] font-bold px-1 py-0.2 rounded ${
+                                delta.tone === 'better'
+                                  ? 'bg-emerald-500/20 text-emerald-300'
+                                  : 'bg-red-500/20 text-red-300'
+                              }`}
+                            >
+                              {delta.text}
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {isOverlapping && otherBar ? (
+                    /* Overlapped Stat Bar: Item A (#FF6B00) + Item B (#00E5FF) overlaid directly */
+                    <div className="relative h-2.5 w-full rounded-xs bg-white/[0.08] overflow-hidden">
+                      {/* Item A — SHD Orange */}
+                      <div
+                        className="absolute inset-y-0 left-0 bg-[#FF6B00]/90 transition-all duration-200"
+                        style={{ width: `${bar.percent}%` }}
+                      />
+                      {/* Item B — High-Contrast Cyan Overlaid */}
+                      <div
+                        className="absolute inset-y-[2px] left-0 bg-[#00E5FF]/85 border-r-2 border-white transition-all duration-200"
+                        style={{ width: `${otherBar.percent}%` }}
+                      />
+                    </div>
+                  ) : (
+                    <div className="h-1.5 w-full rounded-xs bg-white/[0.08] overflow-hidden">
+                      <div
+                        className={`h-full rounded-xs transition-all duration-200 ${BAR_FILL_CLASSES[bar.color]}`}
+                        style={{ width: `${bar.percent}%` }}
+                      />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="pt-1.5 border-t border-white/[0.07] text-[10px] text-slate-400">
+            Mod Compatibility: <span className="text-slate-200">{blueprint.modCompatibility}</span>
+          </div>
+        </section>
+
+        {/* 3. Available Talents (Directly Under Stat Graph — Weapons & Armor) */}
+        {(blueprint.kind === 'weapon' || blueprint.kind === 'armor') && (
+          <section className="p-3 rounded bg-[#131722] border border-white/10 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
+                <Sparkles
+                  className="w-3.5 h-3.5 text-sky-400 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>Available Talents</span>
+              </div>
+              {blueprint.availableTalents.length > 0 && (
+                <span className="font-mono text-[10px] tabular-nums text-slate-400">
+                  {blueprint.availableTalents.length}
+                </span>
+              )}
+            </div>
+
+            {blueprint.availableTalentsNote && (
+              <p className="text-[10.5px] text-slate-400 leading-snug">
+                {blueprint.availableTalentsNote}
+              </p>
+            )}
+
+            {visibleTalents.length > 0 && (
+              <div className="divide-y divide-white/[0.07] rounded bg-black/25 border border-white/[0.07]">
+                {visibleTalents.map((talent, idx) => (
+                  <div key={`${talent.name}-${idx}`} className="p-2.5 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        {talent.locked && (
+                          <Lock
+                            className="w-3 h-3 text-[#FF8C3A] shrink-0"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span
+                          className={`text-[11.5px] font-semibold truncate ${
+                            talent.locked ? 'text-[#FF8C3A]' : 'text-sky-300'
+                          }`}
+                        >
+                          {talent.name}
+                        </span>
+                      </div>
+                      {talent.slotLabel && (
+                        <span className="text-[9.5px] text-slate-400 shrink-0">
+                          {talent.slotLabel}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[10.5px] text-slate-200 leading-relaxed">
+                      {talent.description}
+                    </p>
+                    {talent.perfectLabel && (
+                      <div className="text-[9.5px] text-amber-300/90">
+                        Named variant: {talent.perfectLabel}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {blueprint.availableTalents.length > 5 && (
+              <button
+                type="button"
+                onClick={() => setShowAllTalents((prev) => !prev)}
+                className="w-full flex items-center justify-center gap-1 py-1.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-[10.5px] font-medium text-slate-200 transition-colors"
+              >
+                <span>
+                  {showAllTalents
+                    ? 'Show Fewer Talents'
+                    : `Show All ${blueprint.availableTalents.length} Rollable Talents`}
+                </span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${
+                    showAllTalents ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+            )}
+          </section>
+        )}
+
+        {/* 4. Rollable Attributes (Directly Under Stat Graph — Weapons & Armor) */}
+        {blueprint.rollableAttributes.length > 0 && (
+          <section className="p-3 rounded bg-[#131722] border border-white/10 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
+                <Sliders
+                  className="w-3.5 h-3.5 text-amber-300 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>Rollable Attributes</span>
+              </div>
+              <span className="font-mono text-[9.5px] text-slate-400">
+                Max Lv.40 Rolls
+              </span>
+            </div>
+
+            <div className="divide-y divide-white/[0.06] rounded bg-black/25 border border-white/[0.07]">
+              {blueprint.rollableAttributes.map((attr, idx) => (
+                <div
+                  key={`${attr.group}-${attr.name}-${idx}`}
+                  className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-[10.5px]"
+                >
+                  <div className="min-w-0 flex items-center gap-1.5">
+                    <span className="text-[9.5px] font-mono text-slate-500 shrink-0 w-[62px]">
+                      {attr.group}
+                    </span>
+                    <span
+                      className={`truncate ${
+                        attr.native ? 'text-white font-semibold' : 'text-slate-300'
+                      }`}
+                    >
+                      {attr.name}
+                    </span>
+                    {attr.native && (
+                      <span className="text-[9px] text-emerald-400 font-medium shrink-0">
+                        Native
+                      </span>
+                    )}
+                  </div>
+                  <span
+                    className={`font-mono tabular-nums font-semibold shrink-0 ${
+                      ATTR_COLOR_TEXT[attr.color]
+                    }`}
+                  >
+                    {attr.maxRoll}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Mod / Talent Full Description (when not Weapon/Armor) */}
+        {blueprint.kind !== 'weapon' && blueprint.kind !== 'armor' && (
+          <section className="p-3 rounded bg-[#131722] border border-white/10 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
+              <Sparkles
+                className="w-3.5 h-3.5 text-sky-400 shrink-0"
+                aria-hidden="true"
+              />
+              <span>{item.talentName ? `Effect · ${item.talentName}` : 'Description & Effect'}</span>
+            </div>
+            <p className="text-[11.5px] text-slate-200 leading-relaxed">
+              {item.description}
+            </p>
+          </section>
+        )}
+
+        {/* 5. Recommended Build Pairing Card — STRICTLY WEAPONS & ARMOR ONLY */}
+        {blueprint.showRecommendedBuild && (
+          <section className="p-3 rounded bg-[#131722] border border-[var(--accent-color)]/35 space-y-2.5">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Division2AutoIcon
+                  name={build.specialization}
+                  category="specialization"
+                  size="sm"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[var(--accent-color)]">
+                    <Wrench className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>Recommended Build · {build.role}</span>
+                  </div>
+                  <h3 className="text-xs font-bold text-white truncate">
+                    {build.title}
+                  </h3>
+                </div>
+              </div>
+
+              <span className="font-mono text-[10.5px] tabular-nums text-slate-200 shrink-0 bg-black/40 px-1.5 py-0.5 rounded border border-white/10">
+                <span className="text-red-400">{build.coreRed}R</span>/
+                <span className="text-blue-400">{build.coreBlue}B</span>/
+                <span className="text-amber-300">{build.coreYellow}Y</span>
+              </span>
+            </div>
+
+            {/* Core Split Visual Ratio Bar */}
+            <div className="h-1.5 w-full rounded-xs overflow-hidden flex bg-white/10">
+              {build.coreRed > 0 && (
+                <div
+                  className="h-full bg-red-500"
+                  style={{ width: `${(build.coreRed / totalCores) * 100}%` }}
+                />
+              )}
+              {build.coreBlue > 0 && (
+                <div
+                  className="h-full bg-blue-500"
+                  style={{ width: `${(build.coreBlue / totalCores) * 100}%` }}
+                />
+              )}
+              {build.coreYellow > 0 && (
+                <div
+                  className="h-full bg-amber-400"
+                  style={{ width: `${(build.coreYellow / totalCores) * 100}%` }}
+                />
+              )}
+            </div>
+
+            <div className="space-y-1.5 text-[11px]">
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-slate-400 shrink-0">Specialization</span>
+                <span className="text-white font-medium text-right">
+                  {build.specialization}
+                </span>
+              </div>
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-slate-400 shrink-0">Gear Pairing</span>
+                <span className="text-slate-100 text-right">{build.gearPairing}</span>
+              </div>
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-slate-400 shrink-0">Chest / BP</span>
+                <span className="text-sky-300 text-right">
+                  {build.chestTalent} · {build.backpackTalent}
+                </span>
+              </div>
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-slate-400 shrink-0">Skills</span>
+                <span className="text-amber-200 text-right">
+                  {build.skills[0]} + {build.skills[1]}
+                </span>
+              </div>
+            </div>
+
+            <p className="text-[10.5px] text-slate-300 leading-snug pt-1.5 border-t border-white/[0.07]">
+              {build.synergyTip}
+            </p>
+          </section>
+        )}
+      </div>
+
+      {/* Bottom Sticky One-Click Wishlist Action */}
+      <div className="px-3.5 py-2.5 border-t border-white/10 bg-[#0A0C12]/90 shrink-0">
+        <button
+          type="button"
+          onClick={() => onAddToWishlist(item)}
+          disabled={isSaved}
+          className={`w-full py-2 px-3 rounded text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+            isSaved
+              ? 'bg-emerald-500/18 text-emerald-300 border border-emerald-500/40 cursor-default'
+              : 'bg-[var(--accent-color)] text-[#0F1117] hover:brightness-110'
+          }`}
+        >
+          {isSaved ? (
+            <>
+              <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Saved in Cloud Wishlist</span>
+            </>
+          ) : (
+            <>
+              <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Add to Wishlist</span>
+            </>
+          )}
+        </button>
+      </div>
+    </aside>
+  );
+}
