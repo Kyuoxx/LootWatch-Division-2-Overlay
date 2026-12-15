@@ -4,7 +4,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 use std::sync::Mutex;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{
     window::Color, Emitter, LogicalPosition, LogicalSize, Manager, Position, Size, State,
     WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
@@ -13,7 +13,7 @@ use tauri::{
 #[cfg(desktop)]
 use discord_rich_presence::{activity, DiscordIpc, DiscordIpcClient};
 #[cfg(desktop)]
-use sysinfo::{ProcessRefreshKind, RefreshKind, System};
+use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
 #[cfg(desktop)]
 use tauri::{
     image::Image,
@@ -33,11 +33,19 @@ pub struct SavedWindowBounds {
     pub height: f64,
 }
 
-const DIMMER_TARGET_OPACITY: f64 = 0.45;
-#[cfg(desktop)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiscordRpcStatus {
+    pub state: String,
+    pub message: String,
+    pub client_id: String,
+    pub game_running: bool,
+    pub activity: String,
+}
+
 const DISCORD_RPC_CLIENT_ID: &str = match option_env!("DISCORD_CLIENT_ID") {
     Some(id) => id,
-    None => "541358340013195264",
+    None => "1579443610179477639",
 };
 
 #[cfg(desktop)]
@@ -49,11 +57,12 @@ fn current_unix_secs() -> i64 {
 }
 
 /// Shared runtime state keeping global hotkeys, click-through lock, tray labels,
-/// persistent window bounds, background dimmer state, Discord Rich Presence IPC,
-/// and the TheDivision2.exe process watcher synchronized with the frontend.
+/// persistent window bounds, focus debounce generation, Discord Rich Presence IPC,
+/// and the TheDivision2 process/window watcher synchronized with the frontend.
 pub struct OverlayState {
     pub click_through: AtomicBool,
     pub overlay_visible: AtomicBool,
+    pub wait_for_game_mode: AtomicBool,
     pub is_pinned: AtomicBool,
     pub restoring_bounds: AtomicBool,
     pub auto_open_on_game_start: AtomicBool,
@@ -67,10 +76,16 @@ pub struct OverlayState {
     pub active_extension_width: Mutex<f64>,
     pub saved_window_bounds: Mutex<Option<SavedWindowBounds>>,
     pub boot_toast_generation: AtomicU64,
-    pub dimmer_generation: AtomicU64,
+    pub focus_blur_generation: AtomicU64,
     pub discord_rpc_enabled: AtomicBool,
+    pub discord_client_id: Mutex<String>,
     pub discord_activity_state: Mutex<String>,
+    pub discord_activity_detail: Mutex<String>,
     pub discord_session_start: AtomicI64,
+    pub discord_rpc_sync_in_flight: AtomicBool,
+    pub discord_rpc_last_attempt: Mutex<Option<Instant>>,
+    pub discord_rpc_connected_client_id: Mutex<Option<String>>,
+    pub discord_rpc_status: Mutex<DiscordRpcStatus>,
     #[cfg(desktop)]
     pub discord_rpc_client: Mutex<Option<DiscordIpcClient>>,
     #[cfg(desktop)]
@@ -84,6 +99,7 @@ impl Default for OverlayState {
         Self {
             click_through: AtomicBool::new(false),
             overlay_visible: AtomicBool::new(true),
+            wait_for_game_mode: AtomicBool::new(false),
             is_pinned: AtomicBool::new(false),
             restoring_bounds: AtomicBool::new(false),
             auto_open_on_game_start: AtomicBool::new(true),
@@ -91,16 +107,28 @@ impl Default for OverlayState {
             minimize_to_tray_on_close: AtomicBool::new(true),
             division2_running: AtomicBool::new(false),
             division2_pids: Mutex::new(Vec::new()),
-            game_exit_action: Mutex::new("hide".to_string()),
+            game_exit_action: Mutex::new("close".to_string()),
             toggle_hotkey_label: Mutex::new("F9".to_string()),
             base_overlay_width: Mutex::new(None),
             active_extension_width: Mutex::new(0.0),
             saved_window_bounds: Mutex::new(None),
             boot_toast_generation: AtomicU64::new(0),
-            dimmer_generation: AtomicU64::new(0),
+            focus_blur_generation: AtomicU64::new(0),
             discord_rpc_enabled: AtomicBool::new(true),
-            discord_activity_state: Mutex::new("In Free Roam — Washington D.C.".to_string()),
+            discord_client_id: Mutex::new(DISCORD_RPC_CLIENT_ID.to_string()),
+            discord_activity_state: Mutex::new("In Free Roam".to_string()),
+            discord_activity_detail: Mutex::new(String::new()),
             discord_session_start: AtomicI64::new(0),
+            discord_rpc_sync_in_flight: AtomicBool::new(false),
+            discord_rpc_last_attempt: Mutex::new(None),
+            discord_rpc_connected_client_id: Mutex::new(None),
+            discord_rpc_status: Mutex::new(DiscordRpcStatus {
+                state: "waiting".to_string(),
+                message: "Waiting for Discord".to_string(),
+                client_id: DISCORD_RPC_CLIENT_ID.to_string(),
+                game_running: false,
+                activity: "In Free Roam".to_string(),
+            }),
             #[cfg(desktop)]
             discord_rpc_client: Mutex::new(None),
             #[cfg(desktop)]
@@ -242,7 +270,11 @@ fn capture_and_save_main_bounds(app: &tauri::AppHandle, window: &WebviewWindow) 
         .lock()
         .map(|g| *g)
         .unwrap_or(0.0);
-    let logical_w = ((size.width as f64) / scale - active_ext).clamp(360.0, 820.0);
+    // Never overwrite the user's saved base width/position while an expanded panel or side extension is open.
+    if active_ext > 0.5 {
+        return;
+    }
+    let logical_w = (size.width as f64 / scale).clamp(360.0, 820.0);
     let logical_h = ((size.height as f64) / scale).clamp(560.0, 1000.0);
 
     let next_bounds = SavedWindowBounds {
@@ -305,215 +337,11 @@ fn get_saved_window_bounds(state: State<'_, OverlayState>) -> Option<SavedWindow
     state.saved_window_bounds.lock().ok().and_then(|g| *g)
 }
 
-/// Applies Win32 click-through, non-activating, tool-window styles and smooth 0.0–1.0 layered alpha
-/// to the fullscreen background dimmer window so it never steals focus or blocks clicks.
-fn apply_dimmer_window_style_and_alpha(window: &WebviewWindow, alpha_0_to_1: f64) {
-    let clamped = alpha_0_to_1.clamp(0.0, 1.0);
-    #[cfg(target_os = "windows")]
-    {
-        use windows::Win32::Foundation::{COLORREF, HWND};
-        use windows::Win32::UI::WindowsAndMessaging::{
-            GetWindowLongW, SetLayeredWindowAttributes, SetWindowLongW, GWL_EXSTYLE, LWA_ALPHA,
-            WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
-        };
-
-        if let Ok(raw_hwnd) = window.hwnd() {
-            let hwnd = HWND(raw_hwnd.0 as *mut core::ffi::c_void);
-            let alpha_u8 = (clamped * 255.0).round().clamp(0.0, 255.0) as u8;
-            let desired_flags = (WS_EX_LAYERED.0
-                | WS_EX_TRANSPARENT.0
-                | WS_EX_NOACTIVATE.0
-                | WS_EX_TOOLWINDOW.0) as i32;
-            unsafe {
-                let ex_style = GetWindowLongW(hwnd, GWL_EXSTYLE);
-                if (ex_style & desired_flags) != desired_flags {
-                    let _ = SetWindowLongW(hwnd, GWL_EXSTYLE, ex_style | desired_flags);
-                }
-                let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), alpha_u8, LWA_ALPHA);
-            }
-        }
-    }
-
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = (window, clamped);
-    }
-}
-
-/// Ensures `screen-dimmer` stays directly behind `main` in the topmost Z-order so the main HUD
-/// always renders crisp and bright above the 45% dark screen backdrop.
-fn place_dimmer_behind_main(dimmer: &WebviewWindow, main_win: &WebviewWindow) {
-    #[cfg(target_os = "windows")]
-    {
-        use windows::Win32::Foundation::HWND;
-        use windows::Win32::UI::WindowsAndMessaging::{
-            SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-        };
-
-        if let (Ok(d_raw), Ok(m_raw)) = (dimmer.hwnd(), main_win.hwnd()) {
-            let dimmer_hwnd = HWND(d_raw.0 as *mut core::ffi::c_void);
-            let main_hwnd = HWND(m_raw.0 as *mut core::ffi::c_void);
-            unsafe {
-                let _ = SetWindowPos(
-                    main_hwnd,
-                    HWND_TOPMOST,
-                    0,
-                    0,
-                    0,
-                    0,
-                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
-                );
-                let _ = SetWindowPos(
-                    dimmer_hwnd,
-                    main_hwnd,
-                    0,
-                    0,
-                    0,
-                    0,
-                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
-                );
-            }
-        }
-    }
-
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = (dimmer, main_win);
-    }
-}
-
-/// Synchronizes the fullscreen translucent dark backdrop (`label: "screen-dimmer"`) with the
-/// main overlay's visibility, pin state, and click-through state, using a smooth 180ms alpha fade.
-fn sync_screen_dimmer(app: &tauri::AppHandle) {
-    let state = app.state::<OverlayState>();
-    let should_dim = state.overlay_visible.load(Ordering::SeqCst)
-        && !state.is_pinned.load(Ordering::SeqCst)
-        && !state.click_through.load(Ordering::SeqCst);
-
-    let generation = state.dimmer_generation.fetch_add(1, Ordering::SeqCst) + 1;
-
-    if should_dim {
-        let (mx, my, mw, mh) = app
-            .primary_monitor()
-            .ok()
-            .flatten()
-            .map(|monitor| {
-                let scale = monitor.scale_factor().max(0.5);
-                let x = (monitor.position().x as f64) / scale;
-                let y = (monitor.position().y as f64) / scale;
-                let w = (monitor.size().width as f64) / scale;
-                let h = (monitor.size().height as f64) / scale;
-                (x, y, w.max(640.0), h.max(480.0))
-            })
-            .unwrap_or((0.0, 0.0, 1920.0, 1080.0));
-
-        let dimmer = if let Some(existing) = app.get_webview_window("screen-dimmer") {
-            let _ = existing.set_size(Size::Logical(LogicalSize::new(mw, mh)));
-            let _ = existing.set_position(Position::Logical(LogicalPosition::new(mx, my)));
-            let _ = existing.set_ignore_cursor_events(true);
-            let _ = existing.set_always_on_top(true);
-            existing
-        } else {
-            let Ok(created) = WebviewWindowBuilder::new(
-                app,
-                "screen-dimmer",
-                WebviewUrl::App("index.html?window=screen-dimmer".into()),
-            )
-            .title("LootWatch Screen Dimmer")
-            .inner_size(mw, mh)
-            .position(mx, my)
-            .resizable(false)
-            .transparent(false)
-            .background_color(Color(0, 0, 0, 255))
-            .decorations(false)
-            .always_on_top(true)
-            .skip_taskbar(true)
-            .shadow(false)
-            .focused(false)
-            .build()
-            else {
-                return;
-            };
-            let _ = created.set_ignore_cursor_events(true);
-            apply_dimmer_window_style_and_alpha(&created, 0.0);
-            created
-        };
-
-        let already_visible = dimmer.is_visible().unwrap_or(false);
-        if !already_visible {
-            apply_dimmer_window_style_and_alpha(&dimmer, 0.0);
-            let _ = dimmer.show();
-        }
-        if let Some(main_win) = app.get_webview_window("main") {
-            place_dimmer_behind_main(&dimmer, &main_win);
-        }
-
-        let app_handle = app.clone();
-        tauri::async_runtime::spawn(async move {
-            const STEPS: usize = 9;
-            for step in 1..=STEPS {
-                tokio::time::sleep(Duration::from_millis(20)).await;
-                let cur_gen = app_handle
-                    .state::<OverlayState>()
-                    .dimmer_generation
-                    .load(Ordering::SeqCst);
-                if cur_gen != generation {
-                    return;
-                }
-                let alpha = DIMMER_TARGET_OPACITY * (step as f64) / (STEPS as f64);
-                let main_handle = app_handle.clone();
-                let _ = app_handle.run_on_main_thread(move || {
-                    if let Some(d) = main_handle.get_webview_window("screen-dimmer") {
-                        apply_dimmer_window_style_and_alpha(&d, alpha);
-                        if let Some(m) = main_handle.get_webview_window("main") {
-                            place_dimmer_behind_main(&d, &m);
-                        }
-                    }
-                });
-            }
-        });
-    } else if let Some(dimmer) = app.get_webview_window("screen-dimmer") {
-        if !dimmer.is_visible().unwrap_or(false) {
-            return;
-        }
-        let app_handle = app.clone();
-        tauri::async_runtime::spawn(async move {
-            const STEPS: usize = 9;
-            for step in 1..=STEPS {
-                tokio::time::sleep(Duration::from_millis(20)).await;
-                let cur_gen = app_handle
-                    .state::<OverlayState>()
-                    .dimmer_generation
-                    .load(Ordering::SeqCst);
-                if cur_gen != generation {
-                    return;
-                }
-                let alpha = DIMMER_TARGET_OPACITY * ((STEPS - step) as f64) / (STEPS as f64);
-                let main_handle = app_handle.clone();
-                let is_last = step == STEPS;
-                let _ = app_handle.run_on_main_thread(move || {
-                    if let Some(d) = main_handle.get_webview_window("screen-dimmer") {
-                        apply_dimmer_window_style_and_alpha(&d, alpha);
-                        if is_last {
-                            let _ = d.hide();
-                        }
-                    }
-                });
-            }
-        });
-    }
-}
-
-/// Toggles Overlay Pin state: when pinned, disables the fullscreen background dimmer and
-/// prevents auto-hide on game focus so the user can keep the HUD pinned cleanly during gameplay.
+/// Toggles Overlay Pin state: when pinned, prevents auto-hide on game focus
+/// so the user can keep the HUD pinned cleanly during gameplay.
 #[tauri::command]
-fn set_overlay_pinned(
-    app: tauri::AppHandle,
-    state: State<'_, OverlayState>,
-    pinned: bool,
-) -> Result<bool, String> {
+fn set_overlay_pinned(state: State<'_, OverlayState>, pinned: bool) -> Result<bool, String> {
     state.is_pinned.store(pinned, Ordering::SeqCst);
-    sync_screen_dimmer(&app);
     Ok(pinned)
 }
 
@@ -574,8 +402,118 @@ fn get_install_path() -> String {
         .unwrap_or_else(|| "C:\\Program Files\\LootWatch".to_string())
 }
 
+/// Returns true if a lowercased process name belongs to the actual Division 2 game executable
+/// (`TheDivision2.exe` or `TheDivision2_DX12.exe`), ignoring Steam, Ubisoft Connect (`upc.exe`),
+/// Easy Anti-Cheat (`EACLaunch.exe`), crash reporters, and LootWatch itself.
+#[cfg(desktop)]
+fn is_division2_process_name(name_lower: &str) -> bool {
+    let trimmed = name_lower.trim();
+    if trimmed.contains("steam")
+        || trimmed.contains("upc")
+        || trimmed.contains("ubisoft")
+        || trimmed.contains("uplay")
+        || trimmed.contains("eac")
+        || trimmed.contains("easyanticheat")
+        || trimmed.contains("lootwatch")
+    {
+        return false;
+    }
+    trimmed.ends_with("thedivision2.exe")
+        || trimmed.ends_with("thedivision2_dx12.exe")
+        || trimmed == "thedivision2"
+        || trimmed == "thedivision2_dx12"
+}
+
+/// Returns true if a lowercased window title belongs strictly to the visible Division 2 game window
+/// (`Tom Clancy's The Division 2` / `Tom Clancy's The Division® 2`), ignoring launchers/browsers.
+#[cfg(target_os = "windows")]
+fn is_division2_window_title(title_lower: &str) -> bool {
+    let trimmed = title_lower.trim();
+    trimmed == "tom clancy's the division 2" || trimmed == "tom clancy's the division® 2"
+}
+
+/// Uses Win32 `FindWindowW` + `EnumWindows` to detect a visible game window titled
+/// "Tom Clancy's The Division 2" (reliably detecting Steam -> Ubisoft Connect -> EAC launches),
+/// returning its owning PID if present.
+#[cfg(desktop)]
+fn find_division2_visible_window_pid() -> Option<u32> {
+    #[cfg(target_os = "windows")]
+    {
+        use windows::core::PCWSTR;
+        use windows::Win32::Foundation::{BOOL, HWND, LPARAM};
+        use windows::Win32::UI::WindowsAndMessaging::{
+            EnumWindows, FindWindowW, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible,
+        };
+
+        // 1. Fast direct check via FindWindowW for canonical exact titles
+        for candidate in [
+            "Tom Clancy's The Division 2",
+            "Tom Clancy's The Division® 2",
+        ] {
+            let wide: Vec<u16> = candidate.encode_utf16().chain(std::iter::once(0)).collect();
+            unsafe {
+                if let Ok(hwnd) = FindWindowW(PCWSTR::null(), PCWSTR(wide.as_ptr())) {
+                    if !hwnd.0.is_null() && IsWindowVisible(hwnd).as_bool() {
+                        let mut pid: u32 = 0;
+                        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+                        if pid != std::process::id() {
+                            return Some(pid);
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Fallback scan via EnumWindows for any visible window titled "Tom Clancy's The Division 2"
+        struct TitleSearchCtx {
+            found_pid: Option<u32>,
+        }
+
+        unsafe extern "system" fn enum_title_proc(hwnd: HWND, lparam: LPARAM) -> BOOL {
+            let ctx = &mut *(lparam.0 as *mut TitleSearchCtx);
+            if !IsWindowVisible(hwnd).as_bool() {
+                return BOOL(1);
+            }
+
+            let mut title_buf = [0u16; 256];
+            let title_len = GetWindowTextW(hwnd, &mut title_buf);
+            if title_len <= 0 {
+                return BOOL(1);
+            }
+
+            let title_lower =
+                String::from_utf16_lossy(&title_buf[..title_len as usize]).to_lowercase();
+            if is_division2_window_title(&title_lower) {
+                let mut pid: u32 = 0;
+                GetWindowThreadProcessId(hwnd, Some(&mut pid));
+                if pid != std::process::id() {
+                    ctx.found_pid = Some(pid);
+                    return BOOL(0);
+                }
+            }
+
+            BOOL(1)
+        }
+
+        let mut ctx = TitleSearchCtx { found_pid: None };
+        unsafe {
+            let _ = EnumWindows(
+                Some(enum_title_proc),
+                LPARAM(&mut ctx as *mut TitleSearchCtx as isize),
+            );
+        }
+        ctx.found_pid
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        None
+    }
+}
+
 /// Smoothly returns keyboard and mouse focus straight back to The Division 2 on Windows
-/// using EnumWindows (matching cached TheDivision2.exe PIDs or "The Division 2" title) + SetForegroundWindow.
+/// using EnumWindows (matching cached TheDivision2 PIDs or "Tom Clancy's The Division 2" title)
+/// + SetForegroundWindow.
 fn refocus_division2_window(app: &tauri::AppHandle) {
     #[cfg(target_os = "windows")]
     {
@@ -599,7 +537,7 @@ fn refocus_division2_window(app: &tauri::AppHandle) {
             let mut title_buf = [0u16; 256];
             let title_len = GetWindowTextW(hwnd, &mut title_buf);
             let title_lower = if title_len > 0 {
-                String::from_utf16_lossy(&title_buf[..title_len as usize]).to_ascii_lowercase()
+                String::from_utf16_lossy(&title_buf[..title_len as usize]).to_lowercase()
             } else {
                 String::new()
             };
@@ -611,9 +549,12 @@ fn refocus_division2_window(app: &tauri::AppHandle) {
 
             let mut win_pid: u32 = 0;
             GetWindowThreadProcessId(hwnd, Some(&mut win_pid));
+            if win_pid == std::process::id() {
+                return BOOL(1);
+            }
 
             let matched_pid = win_pid != 0 && ctx.pids.contains(&win_pid);
-            let matched_title = title_lower.contains("the division 2");
+            let matched_title = is_division2_window_title(&title_lower);
 
             if matched_pid || matched_title {
                 ctx.found = Some(hwnd);
@@ -646,22 +587,38 @@ fn refocus_division2_window(app: &tauri::AppHandle) {
     }
 }
 
-/// Returns true if any detached LootWatch secondary window (Walkthrough Guide, Build Breakdown,
-/// or Arcade Challenge Toast) currently holds focus so auto-hide never dismisses the main HUD
-/// while the player is interacting with a child panel.
-fn is_lootwatch_child_window_focused(app: &tauri::AppHandle) -> bool {
-    for label in ["build-breakdown", "walkthrough-guide", "arcade-invite-toast"] {
-        if let Some(child) = app.get_webview_window(label) {
-            if child.is_focused().unwrap_or(false) {
-                return true;
+/// Returns true if ANY LootWatch window (`main`, `walkthrough-guide`, `build-breakdown`,
+/// `arcade-invite-toast`, `boot-status-toast`, or any window owned by this process) currently
+/// holds OS focus so auto-hide NEVER triggers when interacting with secondary LootWatch windows.
+fn is_any_lootwatch_window_focused(app: &tauri::AppHandle) -> bool {
+    for win in app.webview_windows().values() {
+        if win.is_focused().unwrap_or(false) {
+            return true;
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::UI::WindowsAndMessaging::{
+            GetForegroundWindow, GetWindowThreadProcessId,
+        };
+        unsafe {
+            let fg_hwnd = GetForegroundWindow();
+            if !fg_hwnd.0.is_null() {
+                let mut fg_pid: u32 = 0;
+                GetWindowThreadProcessId(fg_hwnd, Some(&mut fg_pid));
+                if fg_pid != 0 && fg_pid == std::process::id() {
+                    return true;
+                }
             }
         }
     }
+
     false
 }
 
 /// Checks whether the current OS foreground window belongs to The Division 2
-/// (matching cached `TheDivision2.exe` PIDs or a window title containing "The Division 2").
+/// (matching cached `TheDivision2` PIDs or a visible window titled "Tom Clancy's The Division 2").
 fn is_foreground_window_division2(app: &tauri::AppHandle) -> bool {
     #[cfg(target_os = "windows")]
     {
@@ -682,10 +639,16 @@ fn is_foreground_window_division2(app: &tauri::AppHandle) -> bool {
                 return false;
             }
 
+            let mut fg_pid: u32 = 0;
+            GetWindowThreadProcessId(hwnd, Some(&mut fg_pid));
+            if fg_pid == std::process::id() {
+                return false;
+            }
+
             let mut title_buf = [0u16; 256];
             let title_len = GetWindowTextW(hwnd, &mut title_buf);
             let title_lower = if title_len > 0 {
-                String::from_utf16_lossy(&title_buf[..title_len as usize]).to_ascii_lowercase()
+                String::from_utf16_lossy(&title_buf[..title_len as usize]).to_lowercase()
             } else {
                 String::new()
             };
@@ -694,11 +657,8 @@ fn is_foreground_window_division2(app: &tauri::AppHandle) -> bool {
                 return false;
             }
 
-            let mut fg_pid: u32 = 0;
-            GetWindowThreadProcessId(hwnd, Some(&mut fg_pid));
-
             let matched_pid = fg_pid != 0 && pids.contains(&fg_pid);
-            let matched_title = title_lower.contains("the division 2");
+            let matched_title = is_division2_window_title(&title_lower);
             matched_pid || matched_title
         }
     }
@@ -710,54 +670,77 @@ fn is_foreground_window_division2(app: &tauri::AppHandle) -> bool {
     }
 }
 
+/// Closes any leftover secondary pop-out windows (`arcade-game`, `walkthrough-guide`,
+/// `build-breakdown`) on startup and whenever the main overlay hides so no orphaned
+/// window can ever stay stuck on top of The Division 2.
+fn close_secondary_popout_windows(app: &tauri::AppHandle) {
+    for label in ["arcade-game", "walkthrough-guide", "build-breakdown"] {
+        if let Some(win) = app.get_webview_window(label) {
+            let _ = win.hide();
+            let _ = win.close();
+            let _ = win.destroy();
+        }
+    }
+}
+
 /// Hides the main overlay smoothly when the user clicks back into The Division 2
 /// without calling SetForegroundWindow again (the game already has OS focus).
 fn hide_main_window_on_focus_loss(app: &tauri::AppHandle, window: &WebviewWindow) {
     capture_and_save_main_bounds(app, window);
+    close_secondary_popout_windows(app);
     let state = app.state::<OverlayState>();
     state.overlay_visible.store(false, Ordering::SeqCst);
     let _ = window.emit("overlay-visibility-changed", false);
-    sync_screen_dimmer(app);
 
     let app_handle = app.clone();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(Duration::from_millis(180)).await;
         let state = app_handle.state::<OverlayState>();
         if !state.overlay_visible.load(Ordering::SeqCst) {
-            if let Some(main_win) = app_handle.get_webview_window("main") {
-                let _ = main_win.hide();
-            }
+            let hide_handle = app_handle.clone();
+            let _ = app_handle.run_on_main_thread(move || {
+                close_secondary_popout_windows(&hide_handle);
+                if let Some(main_win) = hide_handle.get_webview_window("main") {
+                    let _ = main_win.hide();
+                }
+            });
         }
     });
 }
 
-/// Hides the main overlay cleanly after allowing the 180ms ease-out CSS fade animation to complete,
-/// then smoothly refocuses The Division 2 so gameplay resumes without pressing Alt+Tab.
+/// Hides the main overlay cleanly to the Windows System Tray after allowing the 180ms ease-out
+/// CSS fade animation to complete, then smoothly refocuses The Division 2 without Alt+Tab.
 fn hide_main_window_with_fade(app: &tauri::AppHandle, window: &WebviewWindow) {
     capture_and_save_main_bounds(app, window);
+    close_secondary_popout_windows(app);
     let state = app.state::<OverlayState>();
+    state.focus_blur_generation.fetch_add(1, Ordering::SeqCst);
     state.overlay_visible.store(false, Ordering::SeqCst);
     let _ = window.emit("overlay-visibility-changed", false);
-    sync_screen_dimmer(app);
 
     let app_handle = app.clone();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(Duration::from_millis(180)).await;
         let state = app_handle.state::<OverlayState>();
         if !state.overlay_visible.load(Ordering::SeqCst) {
-            if let Some(main_win) = app_handle.get_webview_window("main") {
-                let _ = main_win.hide();
-            }
-            refocus_division2_window(&app_handle);
+            let hide_handle = app_handle.clone();
+            let _ = app_handle.run_on_main_thread(move || {
+                close_secondary_popout_windows(&hide_handle);
+                if let Some(main_win) = hide_handle.get_webview_window("main") {
+                    let _ = main_win.hide();
+                }
+                refocus_division2_window(&hide_handle);
+            });
         }
     });
 }
 
 /// Shows and focuses the main overlay immediately at its exact persisted size & position
 /// so the cursor unlocks from The Division 2 without pressing Alt+Tab, then triggers the
-/// smooth 180ms fade/scale-in transition and background screen dimmer (unless pinned).
+/// smooth 180ms fade/scale-in transition.
 fn show_main_window_with_focus(app: &tauri::AppHandle, window: &WebviewWindow) {
     let state = app.state::<OverlayState>();
+    state.focus_blur_generation.fetch_add(1, Ordering::SeqCst);
     state.overlay_visible.store(true, Ordering::SeqCst);
     apply_saved_bounds_to_main(app, window);
     let _ = window.unminimize();
@@ -767,7 +750,6 @@ fn show_main_window_with_focus(app: &tauri::AppHandle, window: &WebviewWindow) {
         let _ = window.set_focus();
     }
     let _ = window.emit("overlay-visibility-changed", true);
-    sync_screen_dimmer(app);
 }
 
 /// Helper to toggle the main overlay window visibility cleanly (used by global F9 hotkey & tray).
@@ -798,7 +780,6 @@ fn toggle_main_window_click_through(app: &tauri::AppHandle) {
     if window.set_ignore_cursor_events(next_locked).is_ok() {
         state.click_through.store(next_locked, Ordering::SeqCst);
         let _ = window.emit("hud-lock-changed", next_locked);
-        sync_screen_dimmer(app);
     }
 }
 
@@ -812,6 +793,11 @@ fn is_allowed_external_url(url: &str) -> bool {
         || lower.starts_with("https://api.divgaming.com")
         || lower.starts_with("https://rubenalamina.mx")
         || lower.starts_with("https://www.rubenalamina.mx")
+        || lower.starts_with("https://api.steampowered.com")
+        || lower.starts_with("https://steamcommunity.com")
+        || lower.starts_with("https://www.ubisoft.com")
+        || lower.starts_with("https://ubisoft.com")
+        || lower.starts_with("https://news.ubisoft.com")
 }
 
 /// Native Rust HTTP proxy bypassing WebView2 CORS for ProtoTrack.gg and DivGaming live feeds.
@@ -856,6 +842,16 @@ async fn fetch_external_url(url: String, api_key: Option<String>) -> Result<Stri
         headers.insert(
             REFERER,
             HeaderValue::from_static("https://rubenalamina.mx/the-division-weekly-vendor-reset/"),
+        );
+    } else if lower_url.contains("steamcommunity.com") {
+        headers.insert(
+            REFERER,
+            HeaderValue::from_static("https://steamcommunity.com/app/2221490/allnews/"),
+        );
+    } else if lower_url.contains("ubisoft.com") {
+        headers.insert(
+            REFERER,
+            HeaderValue::from_static("https://www.ubisoft.com/"),
         );
     }
 
@@ -948,7 +944,30 @@ fn set_overlay_extension(
         .set_size(Size::Logical(LogicalSize::new(target_width, current_size.1)))
         .map_err(|e| format!("Failed to resize overlay extension: {e}"));
 
-    if let Some(pos) = saved_outer_pos {
+    if clamped_ext > 0.5 {
+        if let Some(pos) = saved_outer_pos {
+            let mut target_x = (pos.x as f64) / scale.max(0.5);
+            let target_y = (pos.y as f64) / scale.max(0.5);
+            if let Ok(Some(mon)) = window.current_monitor() {
+                let ms = mon.scale_factor().max(0.5);
+                let mx = (mon.position().x as f64) / ms;
+                let mw = (mon.size().width as f64) / ms;
+                if target_x + target_width > mx + mw - 8.0 {
+                    target_x = (mx + mw - target_width - 8.0).max(mx + 8.0);
+                }
+            }
+            let _ = window.set_position(Position::Logical(LogicalPosition::new(
+                target_x.round(),
+                target_y.round(),
+            )));
+        }
+    } else if let Ok(guard) = state.saved_window_bounds.lock() {
+        if let Some(saved) = *guard {
+            let _ = window.set_position(Position::Logical(LogicalPosition::new(saved.x, saved.y)));
+        } else if let Some(pos) = saved_outer_pos {
+            let _ = window.set_position(Position::Physical(pos));
+        }
+    } else if let Some(pos) = saved_outer_pos {
         let _ = window.set_position(Position::Physical(pos));
     }
     state.restoring_bounds.store(false, Ordering::SeqCst);
@@ -1022,7 +1041,6 @@ fn set_overlay_size(
 /// Enable or disable OS-level click-through so mouse clicks pass directly through to The Division 2.
 #[tauri::command]
 fn set_click_through(
-    app: tauri::AppHandle,
     window: WebviewWindow,
     state: State<'_, OverlayState>,
     enabled: bool,
@@ -1033,7 +1051,6 @@ fn set_click_through(
 
     state.click_through.store(enabled, Ordering::SeqCst);
     let _ = window.emit("hud-lock-changed", enabled);
-    sync_screen_dimmer(&app);
     Ok(enabled)
 }
 
@@ -1130,10 +1147,12 @@ fn update_watcher_settings(
         .minimize_to_tray_on_close
         .store(minimize_to_tray_on_close, Ordering::SeqCst);
 
-    let normalized_action = if game_exit_action.eq_ignore_ascii_case("exit") {
-        "exit".to_string()
+    let normalized_action = if game_exit_action.eq_ignore_ascii_case("hide")
+        || game_exit_action.eq_ignore_ascii_case("tray")
+    {
+        "tray".to_string()
     } else {
-        "hide".to_string()
+        "close".to_string()
     };
 
     if let Ok(mut guard) = state.game_exit_action.lock() {
@@ -1143,35 +1162,608 @@ fn update_watcher_settings(
     Ok(())
 }
 
+/// Explicitly sets the user's "When The Division 2 Closes" preference ("close" vs "tray", defaulted to "close").
+#[tauri::command]
+fn set_game_exit_behavior(
+    state: State<'_, OverlayState>,
+    mode: String,
+) -> Result<String, String> {
+    let normalized = if mode.eq_ignore_ascii_case("tray")
+        || mode.eq_ignore_ascii_case("hide")
+    {
+        "tray".to_string()
+    } else {
+        "close".to_string()
+    };
+
+    if let Ok(mut guard) = state.game_exit_action.lock() {
+        *guard = normalized.clone();
+    }
+
+    Ok(normalized)
+}
+
 #[tauri::command]
 fn get_division2_running(state: State<'_, OverlayState>) -> bool {
     state.division2_running.load(Ordering::SeqCst)
 }
 
-/// Synchronizes Discord Rich Presence over the local Discord Desktop IPC pipe on a background
-/// thread so it never blocks the overlay UI or panics if Discord Desktop is not running.
-fn sync_discord_rich_presence(app: &tauri::AppHandle) {
+#[tauri::command]
+fn get_overlay_visible(state: State<'_, OverlayState>) -> bool {
+    state.overlay_visible.load(Ordering::SeqCst)
+}
+
+#[cfg(target_os = "windows")]
+const GAME_TRIGGER_TASK_NAME: &str = "LootWatchGameTrigger";
+#[cfg(target_os = "windows")]
+const HKCU_RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+#[cfg(target_os = "windows")]
+const GAME_WATCHER_RUN_VALUE: &str = "LootWatchGameWatcher";
+#[cfg(target_os = "windows")]
+const WATCHER_VBS_FILENAME: &str = "LootWatchWatcher.vbs";
+#[cfg(target_os = "windows")]
+const WATCHER_DISABLED_MARKER: &str = ".watcher_disabled";
+#[cfg(target_os = "windows")]
+const CREATE_NO_WINDOW_FLAG: u32 = 0x0800_0000;
+
+#[cfg(target_os = "windows")]
+fn trigger_candidate_dirs() -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
+        let trimmed = local_app_data.trim();
+        if !trimmed.is_empty() {
+            dirs.push(PathBuf::from(trimmed).join("LootWatch"));
+        }
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(parent) = exe.parent() {
+            let p = parent.to_path_buf();
+            if !dirs.contains(&p) {
+                dirs.push(p);
+            }
+        }
+    }
+    dirs
+}
+
+#[cfg(target_os = "windows")]
+fn pick_writable_trigger_dir() -> Result<PathBuf, String> {
+    for dir in trigger_candidate_dirs() {
+        if fs::create_dir_all(&dir).is_ok() {
+            let probe = dir.join(".lw_write_probe");
+            if fs::write(&probe, b"ok").is_ok() {
+                let _ = fs::remove_file(&probe);
+                return Ok(dir);
+            }
+        }
+    }
+    Err("No writable directory available for LootWatchWatcher.vbs.".to_string())
+}
+
+#[cfg(target_os = "windows")]
+fn watcher_vbs_path() -> Option<PathBuf> {
+    for dir in trigger_candidate_dirs() {
+        let candidate = dir.join(WATCHER_VBS_FILENAME);
+        if candidate.exists() {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
+#[cfg(target_os = "windows")]
+fn is_watcher_opt_out_set() -> bool {
+    trigger_candidate_dirs()
+        .into_iter()
+        .any(|dir| dir.join(WATCHER_DISABLED_MARKER).exists())
+}
+
+#[cfg(target_os = "windows")]
+fn set_watcher_opt_out(disabled: bool) {
+    if disabled {
+        if let Ok(dir) = pick_writable_trigger_dir() {
+            let _ = fs::write(dir.join(WATCHER_DISABLED_MARKER), b"disabled");
+        }
+    } else {
+        for dir in trigger_candidate_dirs() {
+            let _ = fs::remove_file(dir.join(WATCHER_DISABLED_MARKER));
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn stop_existing_watchers() {
+    use std::os::windows::process::CommandExt;
+
+    // Clean up any legacy Task Scheduler trigger from older versions
+    let _ = std::process::Command::new("schtasks")
+        .args(["/End", "/TN", GAME_TRIGGER_TASK_NAME])
+        .creation_flags(CREATE_NO_WINDOW_FLAG)
+        .output();
+    let _ = std::process::Command::new("schtasks")
+        .args(["/Delete", "/TN", GAME_TRIGGER_TASK_NAME, "/F"])
+        .creation_flags(CREATE_NO_WINDOW_FLAG)
+        .output();
+
+    // Stop any active wscript.exe LootWatchWatcher.vbs or legacy PowerShell trigger processes
+    let _ = std::process::Command::new("powershell.exe")
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-WindowStyle",
+            "Hidden",
+            "-Command",
+            "Get-CimInstance Win32_Process -Filter \"Name='wscript.exe' OR Name='powershell.exe'\" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*LootWatchWatcher.vbs*' -or $_.CommandLine -like '*lootwatch-game-trigger*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }",
+        ])
+        .creation_flags(CREATE_NO_WINDOW_FLAG)
+        .output();
+}
+
+#[cfg(target_os = "windows")]
+fn is_watcher_vbs_running() -> bool {
+    use std::os::windows::process::CommandExt;
+    std::process::Command::new("powershell.exe")
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-WindowStyle",
+            "Hidden",
+            "-Command",
+            "if (Get-CimInstance Win32_Process -Filter \"Name='wscript.exe'\" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*LootWatchWatcher.vbs*' }) { exit 0 } else { exit 1 }",
+        ])
+        .creation_flags(CREATE_NO_WINDOW_FLAG)
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false)
+}
+
+#[cfg(target_os = "windows")]
+fn spawn_watcher_vbs(vbs_path: &PathBuf) {
+    use std::os::windows::process::CommandExt;
+    let vbs_str = vbs_path.display().to_string();
+    let _ = std::process::Command::new("wscript.exe")
+        .args(["//B", "//Nologo", &vbs_str])
+        .creation_flags(CREATE_NO_WINDOW_FLAG)
+        .spawn();
+}
+
+#[cfg(target_os = "windows")]
+static WATCHER_SETUP_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+#[cfg(target_os = "windows")]
+fn is_game_launch_trigger_registered() -> bool {
+    let _guard = WATCHER_SETUP_LOCK.lock();
+    is_game_launch_trigger_registered_unlocked()
+}
+
+#[cfg(target_os = "windows")]
+fn is_game_launch_trigger_registered_unlocked() -> bool {
+    use std::os::windows::process::CommandExt;
+    let reg_ok = std::process::Command::new("reg")
+        .args(["query", HKCU_RUN_KEY, "/v", GAME_WATCHER_RUN_VALUE])
+        .creation_flags(CREATE_NO_WINDOW_FLAG)
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false);
+
+    reg_ok && watcher_vbs_path().is_some()
+}
+
+#[cfg(not(target_os = "windows"))]
+fn is_game_launch_trigger_registered() -> bool {
+    false
+}
+
+#[cfg(target_os = "windows")]
+fn unregister_game_launch_trigger_internal(keep_disabled_marker: bool) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+
+    let _guard = WATCHER_SETUP_LOCK.lock();
+    let _ = std::process::Command::new("reg")
+        .args(["delete", HKCU_RUN_KEY, "/v", GAME_WATCHER_RUN_VALUE, "/f"])
+        .creation_flags(CREATE_NO_WINDOW_FLAG)
+        .output();
+
+    stop_existing_watchers();
+
+    for dir in trigger_candidate_dirs() {
+        for file in [
+            WATCHER_VBS_FILENAME,
+            "lootwatch-game-trigger.ps1",
+            "lootwatch-game-trigger.vbs",
+            "lootwatch-game-trigger.xml",
+        ] {
+            let _ = fs::remove_file(dir.join(file));
+        }
+        if !keep_disabled_marker {
+            let _ = fs::remove_file(dir.join(WATCHER_DISABLED_MARKER));
+        }
+    }
+
+    if keep_disabled_marker {
+        set_watcher_opt_out(true);
+    }
+
+    Ok(())
+}
+
+#[cfg(target_os = "windows")]
+fn unregister_game_launch_trigger() -> Result<(), String> {
+    unregister_game_launch_trigger_internal(true)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn unregister_game_launch_trigger() -> Result<(), String> {
+    Ok(())
+}
+
+/// Zero-Admin Windows auto-launch watcher:
+/// Saves `LootWatchWatcher.vbs` in `%LOCALAPPDATA%\LootWatch\` and registers it under
+/// `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (zero admin rights or Event 4688 auditing needed),
+/// then launches it silently right away so WMI wakes LootWatch when TheDivision2.exe starts.
+#[cfg(target_os = "windows")]
+fn register_game_launch_trigger() -> Result<(), String> {
+    let _guard = WATCHER_SETUP_LOCK.lock();
+    register_game_launch_trigger_unlocked()
+}
+
+#[cfg(target_os = "windows")]
+fn register_game_launch_trigger_unlocked() -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+
+    let exe_path = std::env::current_exe()
+        .map_err(|e| format!("Could not resolve LootWatch executable path: {e}"))?;
+    let exe_str = exe_path.display().to_string();
+    let trigger_dir = pick_writable_trigger_dir()?;
+
+    set_watcher_opt_out(false);
+    stop_existing_watchers();
+
+    for dir in trigger_candidate_dirs() {
+        for legacy in [
+            "lootwatch-game-trigger.ps1",
+            "lootwatch-game-trigger.vbs",
+            "lootwatch-game-trigger.xml",
+        ] {
+            let _ = fs::remove_file(dir.join(legacy));
+        }
+    }
+
+    let vbs_path = trigger_dir.join(WATCHER_VBS_FILENAME);
+    let exe_vbs = exe_str.replace('"', "\"\"");
+    let vbs_content = format!(
+        r#"On Error Resume Next
+Dim shell, fso, wmi, monitor, evt, running, existingGame, exePath, wmiTries
+Set shell = CreateObject("WScript.Shell")
+Set fso = CreateObject("Scripting.FileSystemObject")
+exePath = "{exe_vbs}"
+
+If Not fso.FileExists(exePath) Then WScript.Quit 0
+
+For wmiTries = 1 To 10
+    Set wmi = GetObject("winmgmts:\\.\root\cimv2")
+    If Not wmi Is Nothing Then Exit For
+    Err.Clear
+    WScript.Sleep 1000
+Next
+If wmi Is Nothing Then WScript.Quit 0
+
+Sub LaunchLootWatch()
+    On Error Resume Next
+    If Not fso.FileExists(exePath) Then WScript.Quit 0
+    Set running = wmi.ExecQuery("SELECT ProcessId FROM Win32_Process WHERE Name = 'lootwatch-overlay.exe'")
+    If Err.Number = 0 Then
+        If running.Count = 0 Then
+            shell.Run """" & exePath & """ --wait-for-game", 0, False
+        End If
+    End If
+    Err.Clear
+End Sub
+
+Set existingGame = wmi.ExecQuery("SELECT ProcessId FROM Win32_Process WHERE Name = 'TheDivision2.exe' OR Name = 'TheDivision2_DX12.exe'")
+If Err.Number = 0 Then
+    If existingGame.Count > 0 Then
+        Call LaunchLootWatch()
+    End If
+End If
+Err.Clear
+
+Set monitor = wmi.ExecNotificationQuery("SELECT * FROM __InstanceCreationEvent WITHIN 3 WHERE TargetInstance ISA 'Win32_Process' AND (TargetInstance.Name = 'TheDivision2.exe' OR TargetInstance.Name = 'TheDivision2_DX12.exe')")
+
+Do
+    If Not fso.FileExists(exePath) Then Exit Do
+    If monitor Is Nothing Then
+        Set monitor = wmi.ExecNotificationQuery("SELECT * FROM __InstanceCreationEvent WITHIN 3 WHERE TargetInstance ISA 'Win32_Process' AND (TargetInstance.Name = 'TheDivision2.exe' OR TargetInstance.Name = 'TheDivision2_DX12.exe')")
+        Err.Clear
+    End If
+    Set evt = monitor.NextEvent(15000)
+    If Err.Number = 0 Then
+        If Not evt Is Nothing Then
+            Call LaunchLootWatch()
+        End If
+    Else
+        Err.Clear
+    End If
+    Set evt = Nothing
+Loop
+"#
+    );
+    let vbs_crlf = vbs_content.replace("\r\n", "\n").replace('\n', "\r\n");
+    fs::write(&vbs_path, vbs_crlf)
+        .map_err(|e| format!("Failed to write {WATCHER_VBS_FILENAME}: {e}"))?;
+
+    let vbs_str = vbs_path.display().to_string();
+    let run_cmd = format!("wscript.exe //B //Nologo \"{vbs_str}\"");
+    let reg_out = std::process::Command::new("reg")
+        .args([
+            "add",
+            HKCU_RUN_KEY,
+            "/v",
+            GAME_WATCHER_RUN_VALUE,
+            "/t",
+            "REG_SZ",
+            "/d",
+            &run_cmd,
+            "/f",
+        ])
+        .creation_flags(CREATE_NO_WINDOW_FLAG)
+        .output()
+        .map_err(|e| format!("Failed to invoke reg.exe: {e}"))?;
+
+    if !reg_out.status.success() {
+        let stderr = String::from_utf8_lossy(&reg_out.stderr);
+        let stdout = String::from_utf8_lossy(&reg_out.stdout);
+        return Err(format!(
+            "Failed to register HKCU Run entry '{GAME_WATCHER_RUN_VALUE}': {} {}",
+            stderr.trim(),
+            stdout.trim()
+        ));
+    }
+
+    spawn_watcher_vbs(&vbs_path);
+    Ok(())
+}
+
+#[cfg(target_os = "windows")]
+fn ensure_game_launch_watcher_on_startup() {
+    let _guard = WATCHER_SETUP_LOCK.lock();
+    if is_watcher_opt_out_set() {
+        return;
+    }
+    if !is_game_launch_trigger_registered_unlocked() {
+        let _ = register_game_launch_trigger_unlocked();
+    } else if !is_watcher_vbs_running() {
+        if let Some(vbs) = watcher_vbs_path() {
+            spawn_watcher_vbs(&vbs);
+        }
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn register_game_launch_trigger() -> Result<(), String> {
+    Ok(())
+}
+
+#[tauri::command]
+fn get_game_launch_trigger_enabled() -> bool {
+    is_game_launch_trigger_registered()
+}
+
+#[tauri::command]
+fn set_game_launch_trigger_enabled(enabled: bool) -> Result<bool, String> {
+    if enabled {
+        register_game_launch_trigger()?;
+        Ok(true)
+    } else {
+        unregister_game_launch_trigger()?;
+        Ok(false)
+    }
+}
+
+#[cfg(desktop)]
+fn set_and_emit_discord_rpc_status(
+    app: &tauri::AppHandle,
+    status_state: &str,
+    message: &str,
+    client_id: &str,
+    game_running: bool,
+    activity: &str,
+) {
+    let next = DiscordRpcStatus {
+        state: status_state.to_string(),
+        message: message.to_string(),
+        client_id: client_id.to_string(),
+        game_running,
+        activity: activity.to_string(),
+    };
+    if let Ok(mut guard) = app.state::<OverlayState>().discord_rpc_status.lock() {
+        *guard = next.clone();
+    }
+    let _ = app.emit("discord-rpc-status", next);
+}
+
+fn is_valid_discord_client_id(client_id: &str) -> bool {
+    let trimmed = client_id.trim();
+    trimmed.len() >= 16 && trimmed.len() <= 24 && trimmed.chars().all(|c| c.is_ascii_digit())
+}
+
+/// Clears Discord Rich Presence synchronously (used right before LootWatch exits on game shutdown).
+fn clear_discord_rich_presence_blocking(app: &tauri::AppHandle) {
     #[cfg(desktop)]
     {
+        let state = app.state::<OverlayState>();
+        if let Ok(mut client_guard) = state.discord_rpc_client.lock() {
+            if let Some(mut client) = client_guard.take() {
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    let _ = client.clear_activity();
+                    let _ = client.close();
+                }));
+            }
+        }
+        if let Ok(mut id_guard) = state.discord_rpc_connected_client_id.lock() {
+            *id_guard = None;
+        };
+    }
+    let _ = app;
+}
+
+/// Synchronizes Discord Rich Presence over the local Discord Desktop IPC pipe on a background
+/// thread inside `catch_unwind` so it never blocks the UI or panics if Discord Desktop is closed.
+fn sync_discord_rich_presence(app: &tauri::AppHandle, probe_if_game_stopped: bool) {
+    #[cfg(desktop)]
+    {
+        let state_ref = app.state::<OverlayState>();
+        if state_ref
+            .discord_rpc_sync_in_flight
+            .swap(true, Ordering::SeqCst)
+        {
+            return;
+        }
+
         let app_handle = app.clone();
         std::thread::spawn(move || {
+            struct InFlightReset<'a>(&'a AtomicBool);
+            impl<'a> Drop for InFlightReset<'a> {
+                fn drop(&mut self) {
+                    self.0.store(false, Ordering::SeqCst);
+                }
+            }
+
             let state = app_handle.state::<OverlayState>();
+            let _reset = InFlightReset(&state.discord_rpc_sync_in_flight);
+
             let game_running = state.division2_running.load(Ordering::SeqCst);
             let rpc_enabled = state.discord_rpc_enabled.load(Ordering::SeqCst);
+            let client_id = state
+                .discord_client_id
+                .lock()
+                .map(|g| g.trim().to_string())
+                .unwrap_or_else(|_| DISCORD_RPC_CLIENT_ID.to_string());
+            let activity_state = state
+                .discord_activity_state
+                .lock()
+                .map(|g| g.clone())
+                .unwrap_or_else(|_| "In Free Roam".to_string());
+            let activity_detail = state
+                .discord_activity_detail
+                .lock()
+                .map(|g| g.clone())
+                .unwrap_or_default();
 
             let Ok(mut client_guard) = state.discord_rpc_client.lock() else {
                 return;
             };
 
-            if !game_running || !rpc_enabled {
+            if !rpc_enabled {
                 if let Some(mut client) = client_guard.take() {
-                    let _ = client.clear_activity();
-                    let _ = client.close();
+                    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        let _ = client.clear_activity();
+                        let _ = client.close();
+                    }));
                 }
-                if !game_running {
-                    state.discord_session_start.store(0, Ordering::SeqCst);
+                if let Ok(mut id_guard) = state.discord_rpc_connected_client_id.lock() {
+                    *id_guard = None;
+                }
+                set_and_emit_discord_rpc_status(
+                    &app_handle,
+                    "disabled",
+                    "Disabled",
+                    &client_id,
+                    game_running,
+                    &activity_state,
+                );
+                return;
+            }
+
+            if !is_valid_discord_client_id(&client_id) {
+                if let Some(mut client) = client_guard.take() {
+                    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        let _ = client.clear_activity();
+                        let _ = client.close();
+                    }));
+                }
+                if let Ok(mut id_guard) = state.discord_rpc_connected_client_id.lock() {
+                    *id_guard = None;
+                }
+                set_and_emit_discord_rpc_status(
+                    &app_handle,
+                    "missing_app_id",
+                    "Enter App ID",
+                    &client_id,
+                    game_running,
+                    &activity_state,
+                );
+                return;
+            }
+
+            // Reconnect cleanly if the Discord Application ID was changed in Settings
+            let connected_id_changed = state
+                .discord_rpc_connected_client_id
+                .lock()
+                .map(|g| g.as_deref() != Some(client_id.as_str()))
+                .unwrap_or(false);
+            if connected_id_changed {
+                if let Some(mut client) = client_guard.take() {
+                    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        let _ = client.clear_activity();
+                        let _ = client.close();
+                    }));
+                }
+                if let Ok(mut id_guard) = state.discord_rpc_connected_client_id.lock() {
+                    *id_guard = None;
+                };
+            }
+
+            if !game_running {
+                if let Some(mut client) = client_guard.take() {
+                    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        let _ = client.clear_activity();
+                        let _ = client.close();
+                    }));
+                }
+                if let Ok(mut id_guard) = state.discord_rpc_connected_client_id.lock() {
+                    *id_guard = None;
+                };
+                state.discord_session_start.store(0, Ordering::SeqCst);
+
+                if probe_if_game_stopped {
+                    let cid = client_id.clone();
+                    let probe_ok = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        if let Ok(mut probe) = DiscordIpcClient::new(&cid) {
+                            if probe.connect().is_ok() {
+                                let _ = probe.close();
+                                return true;
+                            }
+                        }
+                        false
+                    }))
+                    .unwrap_or(false);
+
+                    if probe_ok {
+                        set_and_emit_discord_rpc_status(
+                            &app_handle,
+                            "connected",
+                            "Connected to Discord RPC",
+                            &client_id,
+                            false,
+                            &activity_state,
+                        );
+                    } else {
+                        set_and_emit_discord_rpc_status(
+                            &app_handle,
+                            "waiting",
+                            "Waiting for Discord",
+                            &client_id,
+                            false,
+                            &activity_state,
+                        );
+                    }
                 }
                 return;
+            }
+
+            if let Ok(mut attempt_guard) = state.discord_rpc_last_attempt.lock() {
+                *attempt_guard = Some(Instant::now());
             }
 
             let mut start_ts = state.discord_session_start.load(Ordering::SeqCst);
@@ -1180,47 +1772,74 @@ fn sync_discord_rich_presence(app: &tauri::AppHandle) {
                 state.discord_session_start.store(start_ts, Ordering::SeqCst);
             }
 
-            let activity_state = state
-                .discord_activity_state
-                .lock()
-                .map(|g| g.clone())
-                .unwrap_or_else(|_| "In Free Roam — Washington D.C.".to_string());
+            let cid = client_id.clone();
+            let act_text = activity_state.clone();
+            let detail_text = activity_detail.trim().to_string();
+            let mut active_client = client_guard.take();
 
-            // Lazily connect to local Discord IPC if not already connected
-            if client_guard.is_none() {
-                if let Ok(mut client) = DiscordIpcClient::new(DISCORD_RPC_CLIENT_ID) {
-                    if client.connect().is_ok() {
-                        *client_guard = Some(client);
+            let ipc_result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let build_payload = || {
+                    if detail_text.is_empty() {
+                        activity::Activity::new()
+                            .details("Playing The Division 2")
+                            .state(&act_text)
+                            .timestamps(activity::Timestamps::new().start(start_ts))
                     } else {
-                        return;
+                        activity::Activity::new()
+                            .details(&act_text)
+                            .state(&detail_text)
+                            .timestamps(activity::Timestamps::new().start(start_ts))
                     }
-                } else {
-                    return;
+                };
+
+                if active_client.is_none() {
+                    let mut created = DiscordIpcClient::new(&cid).map_err(|_| ())?;
+                    created.connect().map_err(|_| ())?;
+                    active_client = Some(created);
                 }
-            }
 
-            let build_payload = || {
-                activity::Activity::new()
-                    .details("Playing The Division 2")
-                    .state(&activity_state)
-                    .timestamps(activity::Timestamps::new().start(start_ts))
-            };
-
-            let mut needs_retry = false;
-            if let Some(ref mut client) = *client_guard {
-                if client.set_activity(build_payload()).is_err() {
+                if let Some(ref mut client) = active_client {
+                    if client.set_activity(build_payload()).is_ok() {
+                        return Ok(active_client);
+                    }
                     let _ = client.close();
-                    needs_retry = true;
                 }
-            }
 
-            if needs_retry {
-                // Discord may have restarted — drop stale handle and retry once silently
-                *client_guard = None;
-                if let Ok(mut fresh) = DiscordIpcClient::new(DISCORD_RPC_CLIENT_ID) {
-                    if fresh.connect().is_ok() && fresh.set_activity(build_payload()).is_ok() {
-                        *client_guard = Some(fresh);
+                // Discord Desktop may have restarted — drop stale handle and retry once
+                let mut fresh = DiscordIpcClient::new(&cid).map_err(|_| ())?;
+                fresh.connect().map_err(|_| ())?;
+                fresh.set_activity(build_payload()).map_err(|_| ())?;
+                Ok::<Option<DiscordIpcClient>, ()>(Some(fresh))
+            }));
+
+            match ipc_result {
+                Ok(Ok(Some(connected_client))) => {
+                    *client_guard = Some(connected_client);
+                    if let Ok(mut id_guard) = state.discord_rpc_connected_client_id.lock() {
+                        *id_guard = Some(client_id.clone());
                     }
+                    set_and_emit_discord_rpc_status(
+                        &app_handle,
+                        "connected",
+                        "Connected to Discord RPC",
+                        &client_id,
+                        true,
+                        &activity_state,
+                    );
+                }
+                _ => {
+                    *client_guard = None;
+                    if let Ok(mut id_guard) = state.discord_rpc_connected_client_id.lock() {
+                        *id_guard = None;
+                    }
+                    set_and_emit_discord_rpc_status(
+                        &app_handle,
+                        "waiting",
+                        "Waiting for Discord",
+                        &client_id,
+                        true,
+                        &activity_state,
+                    );
                 }
             }
         });
@@ -1228,8 +1847,86 @@ fn sync_discord_rich_presence(app: &tauri::AppHandle) {
 
     #[cfg(not(desktop))]
     {
-        let _ = app;
+        let _ = (app, probe_if_game_stopped);
     }
+}
+
+#[tauri::command]
+fn set_discord_rpc_config(
+    app: tauri::AppHandle,
+    state: State<'_, OverlayState>,
+    enabled: bool,
+    client_id: String,
+    activity: String,
+    detail: Option<String>,
+) -> Result<DiscordRpcStatus, String> {
+    let cleaned_id = client_id.trim().to_string();
+    let trimmed_activity = activity.trim();
+    let next_activity = if trimmed_activity.is_empty() {
+        "In Free Roam".to_string()
+    } else {
+        trimmed_activity.chars().take(120).collect()
+    };
+    let next_detail: String = detail
+        .unwrap_or_default()
+        .trim()
+        .chars()
+        .take(120)
+        .collect();
+
+    state.discord_rpc_enabled.store(enabled, Ordering::SeqCst);
+    if let Ok(mut id_guard) = state.discord_client_id.lock() {
+        *id_guard = cleaned_id.clone();
+    }
+    if let Ok(mut act_guard) = state.discord_activity_state.lock() {
+        *act_guard = next_activity.clone();
+    }
+    if let Ok(mut detail_guard) = state.discord_activity_detail.lock() {
+        *detail_guard = next_detail;
+    }
+
+    sync_discord_rich_presence(&app, true);
+
+    let game_running = state.division2_running.load(Ordering::SeqCst);
+    let current = state
+        .discord_rpc_status
+        .lock()
+        .map(|g| g.clone())
+        .unwrap_or_else(|_| DiscordRpcStatus {
+            state: if !enabled {
+                "disabled".to_string()
+            } else if !is_valid_discord_client_id(&cleaned_id) {
+                "missing_app_id".to_string()
+            } else {
+                "waiting".to_string()
+            },
+            message: if !enabled {
+                "Disabled".to_string()
+            } else if !is_valid_discord_client_id(&cleaned_id) {
+                "Enter App ID".to_string()
+            } else {
+                "Waiting for Discord".to_string()
+            },
+            client_id: cleaned_id,
+            game_running,
+            activity: next_activity,
+        });
+    Ok(current)
+}
+
+#[tauri::command]
+fn get_discord_rpc_status(state: State<'_, OverlayState>) -> DiscordRpcStatus {
+    state
+        .discord_rpc_status
+        .lock()
+        .map(|g| g.clone())
+        .unwrap_or_else(|_| DiscordRpcStatus {
+            state: "waiting".to_string(),
+            message: "Waiting for Discord".to_string(),
+            client_id: DISCORD_RPC_CLIENT_ID.to_string(),
+            game_running: state.division2_running.load(Ordering::SeqCst),
+            activity: "In Free Roam".to_string(),
+        })
 }
 
 #[tauri::command]
@@ -1239,7 +1936,7 @@ fn set_discord_rpc_enabled(
     enabled: bool,
 ) -> Result<bool, String> {
     state.discord_rpc_enabled.store(enabled, Ordering::SeqCst);
-    sync_discord_rich_presence(&app);
+    sync_discord_rich_presence(&app, true);
     Ok(enabled)
 }
 
@@ -1248,20 +1945,31 @@ fn set_discord_rpc_activity(
     app: tauri::AppHandle,
     state: State<'_, OverlayState>,
     activity: String,
+    detail: Option<String>,
 ) -> Result<String, String> {
     let trimmed = activity.trim();
     let next_status = if trimmed.is_empty() {
-        "In Free Roam — Washington D.C.".to_string()
+        "In Free Roam".to_string()
     } else {
         trimmed.chars().take(120).collect()
     };
+    let next_detail: String = detail
+        .unwrap_or_default()
+        .trim()
+        .chars()
+        .take(120)
+        .collect();
 
     if let Ok(mut guard) = state.discord_activity_state.lock() {
         *guard = next_status.clone();
     }
-    sync_discord_rich_presence(&app);
+    if let Ok(mut detail_guard) = state.discord_activity_detail.lock() {
+        *detail_guard = next_detail;
+    }
+    sync_discord_rich_presence(&app, false);
     Ok(next_status)
 }
+
 
 #[tauri::command]
 fn toggle_overlay_visibility(
@@ -1290,9 +1998,10 @@ fn minimize_overlay(
 ) -> Result<(), String> {
     if window.label() == "main" {
         capture_and_save_main_bounds(&app, &window);
+        close_secondary_popout_windows(&app);
+        state.focus_blur_generation.fetch_add(1, Ordering::SeqCst);
         state.overlay_visible.store(false, Ordering::SeqCst);
         let _ = window.emit("overlay-visibility-changed", false);
-        sync_screen_dimmer(&app);
         window
             .minimize()
             .map_err(|e| format!("Failed to minimize overlay: {e}"))?;
@@ -1528,96 +2237,26 @@ fn show_boot_status_toast(app: tauri::AppHandle) -> Result<(), String> {
     spawn_boot_status_toast(&app)
 }
 
-/// Opens or updates the detachable `walkthrough-guide` Tauri v2 WebviewWindow natively from Rust
-/// so clicking any Incursion, Raid, or Hunter card reliably spawns or focuses the pop-out window
-/// docked beside the main overlay without shrinking or moving `main`.
-#[tauri::command]
-fn open_walkthrough_window(
-    app: tauri::AppHandle,
-    guide_id: String,
-    title: String,
-) -> Result<(), String> {
-    let window_title = format!("LootWatch Guide — {title}");
-
-    if let Some(existing) = app.get_webview_window("walkthrough-guide") {
-        let _ = existing.set_title(&window_title);
-        let _ = existing.emit("lootwatch-walkthrough-select", guide_id.clone());
-        let _ = app.emit("lootwatch-walkthrough-select", guide_id);
-        let _ = existing.unminimize();
-        let _ = existing.show();
-        let _ = existing.set_always_on_top(true);
-        let _ = existing.set_focus();
-        return Ok(());
-    }
-
-    let desired_w = 460.0_f64;
-    let desired_h = 680.0_f64;
-    let gap = 8.0_f64;
-
-    let (pos_x, pos_y) = app
-        .get_webview_window("main")
-        .and_then(|main_win| {
-            let scale = main_win.scale_factor().unwrap_or(1.0).max(0.5);
-            let pos = main_win.outer_position().ok()?;
-            let size = main_win.outer_size().ok()?;
-            let main_x = (pos.x as f64) / scale;
-            let main_y = (pos.y as f64) / scale;
-            let main_w = (size.width as f64) / scale;
-
-            let mut x = main_x + main_w + gap;
-            let mut y = main_y;
-
-            if let Ok(Some(mon)) = main_win.current_monitor() {
-                let ms = mon.scale_factor().max(0.5);
-                let mx = (mon.position().x as f64) / ms;
-                let my = (mon.position().y as f64) / ms;
-                let mw = (mon.size().width as f64) / ms;
-                let mh = (mon.size().height as f64) / ms;
-                if x + desired_w > mx + mw - 8.0 {
-                    let left_x = main_x - desired_w - gap;
-                    x = if left_x >= mx + 8.0 {
-                        left_x
-                    } else {
-                        (mx + mw - desired_w - 8.0).max(mx + 8.0)
-                    };
-                }
-                y = y.clamp(my + 8.0, (my + mh - desired_h - 8.0).max(my + 8.0));
-            }
-
-            Some((x.round(), y.round()))
-        })
-        .unwrap_or((120.0, 80.0));
-
-    let safe_id: String = guide_id
-        .chars()
-        .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
-        .collect();
-    let url = format!("index.html?window=walkthrough-guide&guideId={safe_id}");
-
-    let popout = WebviewWindowBuilder::new(&app, "walkthrough-guide", WebviewUrl::App(url.into()))
-        .title(&window_title)
-        .inner_size(desired_w, desired_h)
-        .min_inner_size(380.0, 520.0)
-        .position(pos_x, pos_y)
-        .resizable(true)
-        .transparent(false)
-        .background_color(Color(13, 15, 20, 255))
-        .decorations(false)
-        .always_on_top(true)
-        .shadow(false)
-        .focused(true)
-        .build()
-        .map_err(|e| format!("Failed to open walkthrough guide window: {e}"))?;
-
-    let _ = apply_native_window_opacity(&popout, 0.94);
-    let _ = popout.show();
-    let _ = popout.set_always_on_top(true);
-    let _ = popout.set_focus();
-    Ok(())
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let args: Vec<String> = std::env::args().collect();
+
+    if args.iter().any(|a| a == "--register-game-trigger") {
+        if let Err(err) = register_game_launch_trigger() {
+            eprintln!("LootWatchGameWatcher registration warning: {err}");
+        }
+        return;
+    }
+    if args.iter().any(|a| a == "--unregister-game-trigger") {
+        #[cfg(target_os = "windows")]
+        let _ = unregister_game_launch_trigger_internal(false);
+        #[cfg(not(target_os = "windows"))]
+        let _ = unregister_game_launch_trigger();
+        return;
+    }
+
+    let wait_for_game_mode = args.iter().any(|a| a == "--wait-for-game");
+
     // Force WebView2 onto lightweight 2D software compositing BEFORE Tauri initializes
     // so Chromium never contends with The Division 2's DirectX 12 GPU queue or DWM frame pacing.
     if std::env::var_os("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").is_none() {
@@ -1627,14 +2266,25 @@ pub fn run() {
         );
     }
 
+    let initial_state = OverlayState::default();
+    initial_state
+        .wait_for_game_mode
+        .store(wait_for_game_mode, Ordering::SeqCst);
+    if wait_for_game_mode {
+        initial_state.overlay_visible.store(false, Ordering::SeqCst);
+    }
+
     let mut builder = tauri::Builder::default();
 
     // Register single-instance FIRST so Windows deep-link callbacks (lootwatch://auth-callback?code=...)
     // route directly into the already-running Tauri window holding the PKCE code_verifier
-    // instead of spawning a second process.
+    // instead of spawning a second process. Ignore focus-popping if triggered via --wait-for-game.
     #[cfg(desktop)]
     {
-        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            if argv.iter().any(|a| a == "--wait-for-game") {
+                return;
+            }
             if let Some(window) = app.get_webview_window("main") {
                 show_main_window_with_focus(app, &window);
             }
@@ -1642,7 +2292,7 @@ pub fn run() {
     }
 
     builder = builder
-        .manage(OverlayState::default())
+        .manage(initial_state)
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_process::init());
@@ -1704,21 +2354,25 @@ pub fn run() {
                         let state = window.state::<OverlayState>();
                         if state.minimize_to_tray_on_close.load(Ordering::SeqCst) {
                             api.prevent_close();
+                            close_secondary_popout_windows(window.app_handle());
+                            state.focus_blur_generation.fetch_add(1, Ordering::SeqCst);
                             state.overlay_visible.store(false, Ordering::SeqCst);
                             let _ = window.hide();
                             let _ = window.emit("overlay-visibility-changed", false);
-                            sync_screen_dimmer(window.app_handle());
                             refocus_division2_window(window.app_handle());
+                        } else {
+                            close_secondary_popout_windows(window.app_handle());
                         }
                     }
                     WindowEvent::Focused(true) => {
                         let state = window.state::<OverlayState>();
+                        // Cancel any pending debounced blur-hide so rapid focus shifts never loop
+                        state.focus_blur_generation.fetch_add(1, Ordering::SeqCst);
                         if state.overlay_visible.load(Ordering::SeqCst)
                             && window.is_visible().unwrap_or(false)
                             && !window.is_minimized().unwrap_or(false)
                         {
                             let _ = window.emit("overlay-visibility-changed", true);
-                            sync_screen_dimmer(window.app_handle());
                         }
                     }
                     WindowEvent::Focused(false) => {
@@ -1728,11 +2382,17 @@ pub fn run() {
                             && !state.click_through.load(Ordering::SeqCst)
                             && state.overlay_visible.load(Ordering::SeqCst)
                         {
+                            let blur_gen =
+                                state.focus_blur_generation.fetch_add(1, Ordering::SeqCst) + 1;
                             let app_handle = window.app_handle().clone();
                             tauri::async_runtime::spawn(async move {
-                                // Short debounce lets Windows complete focus handoff to child windows or The Division 2
-                                tokio::time::sleep(Duration::from_millis(90)).await;
+                                // 250ms debounce prevents rapid focus/blur storms and lets Windows
+                                // settle focus on secondary LootWatch windows or The Division 2.
+                                tokio::time::sleep(Duration::from_millis(250)).await;
                                 let state = app_handle.state::<OverlayState>();
+                                if state.focus_blur_generation.load(Ordering::SeqCst) != blur_gen {
+                                    return;
+                                }
                                 if !state.auto_hide_on_game_focus.load(Ordering::SeqCst)
                                     || state.is_pinned.load(Ordering::SeqCst)
                                     || state.click_through.load(Ordering::SeqCst)
@@ -1740,17 +2400,33 @@ pub fn run() {
                                 {
                                     return;
                                 }
-                                let Some(main_win) = app_handle.get_webview_window("main") else {
-                                    return;
-                                };
-                                if main_win.is_focused().unwrap_or(false) {
-                                    return;
-                                }
-                                if is_lootwatch_child_window_focused(&app_handle) {
+                                // Never hide when focus stays inside ANY LootWatch window
+                                // (main, walkthrough-guide, build-breakdown, toasts, etc.)
+                                if is_any_lootwatch_window_focused(&app_handle) {
                                     return;
                                 }
+                                // Only hide when OS focus has genuinely moved to The Division 2
                                 if is_foreground_window_division2(&app_handle) {
-                                    hide_main_window_on_focus_loss(&app_handle, &main_win);
+                                    let main_handle = app_handle.clone();
+                                    let _ = app_handle.run_on_main_thread(move || {
+                                        let st = main_handle.state::<OverlayState>();
+                                        if st.focus_blur_generation.load(Ordering::SeqCst)
+                                            != blur_gen
+                                            || st.is_pinned.load(Ordering::SeqCst)
+                                            || st.click_through.load(Ordering::SeqCst)
+                                            || !st.overlay_visible.load(Ordering::SeqCst)
+                                        {
+                                            return;
+                                        }
+                                        if is_any_lootwatch_window_focused(&main_handle) {
+                                            return;
+                                        }
+                                        if let Some(main_win) =
+                                            main_handle.get_webview_window("main")
+                                        {
+                                            hide_main_window_on_focus_loss(&main_handle, &main_win);
+                                        }
+                                    });
                                 }
                             });
                         }
@@ -1758,11 +2434,6 @@ pub fn run() {
                     _ => {}
                 }
             } else if window.label() == "arcade-invite-toast" {
-                if let WindowEvent::CloseRequested { api, .. } = event {
-                    api.prevent_close();
-                    let _ = window.hide();
-                }
-            } else if window.label() == "screen-dimmer" {
                 if let WindowEvent::CloseRequested { api, .. } = event {
                     api.prevent_close();
                     let _ = window.hide();
@@ -1861,36 +2532,62 @@ pub fn run() {
                     })
                     .build(app)?;
 
-                // 3. Lightweight passive background watcher for TheDivision2.exe (starts immediately on boot, polls every 2.5s)
-                // Uses System::new() + RefreshKind::nothing().with_processes(ProcessRefreshKind::nothing())
-                // so CPU cores, disks, and memory metrics are NEVER scanned while gaming.
+                // 3. Ensure zero-Admin HKCU Run LootWatchWatcher.vbs WMI watcher is active on first run
+                // (unless the user explicitly disabled Auto-Launch in Settings).
+                #[cfg(target_os = "windows")]
+                {
+                    std::thread::spawn(|| {
+                        ensure_game_launch_watcher_on_startup();
+                    });
+                }
+
+                // 4. Unconditional background watcher for The Division 2 (Steam & Ubisoft Connect)
+                // Runs whenever LootWatch is open (manual launch OR --wait-for-game), polling every
+                // 2.5 seconds via `refresh_processes_specifics(..., true, ...)` so sysinfo always
+                // prunes dead processes when TheDivision2.exe / TheDivision2_DX12.exe closes.
+                // Transitions game_was_detected: false -> true on launch, and true -> false ->
+                // 2-second verify -> clear Discord RPC -> app.exit(0) (or hide to tray) on exit.
                 let watcher_handle = app.handle().clone();
                 std::thread::spawn(move || {
                     let mut sys = System::new();
-                    let process_only_refresh =
-                        RefreshKind::nothing().with_processes(ProcessRefreshKind::nothing());
-                    let mut was_running = false;
+                    let mut game_was_detected = false;
 
-                    // Brief settle so main window & tray finish mounting before the initial scan
-                    std::thread::sleep(Duration::from_millis(400));
+                    let scan_division2 = |sys_ref: &mut System| -> (bool, Vec<u32>) {
+                        sys_ref.refresh_processes_specifics(
+                            ProcessesToUpdate::All,
+                            true,
+                            ProcessRefreshKind::nothing(),
+                        );
 
-                    loop {
-                        sys.refresh_specifics(process_only_refresh);
-
-                        let matched_pids: Vec<u32> = sys
+                        let mut matched_pids: Vec<u32> = sys_ref
                             .processes()
                             .iter()
                             .filter_map(|(pid, proc_info)| {
                                 let name_lower = proc_info.name().to_string_lossy().to_lowercase();
-                                if name_lower == "thedivision2.exe" || name_lower == "thedivision2"
-                                {
+                                if is_division2_process_name(&name_lower) {
                                     Some(pid.as_u32())
                                 } else {
                                     None
                                 }
                             })
                             .collect();
-                        let is_running = !matched_pids.is_empty();
+
+                        let visible_game_win_pid = find_division2_visible_window_pid();
+                        if let Some(win_pid) = visible_game_win_pid {
+                            if win_pid != 0 && !matched_pids.contains(&win_pid) {
+                                matched_pids.push(win_pid);
+                            }
+                        }
+
+                        let running = !matched_pids.is_empty() || visible_game_win_pid.is_some();
+                        (running, matched_pids)
+                    };
+
+                    // Brief settle so main window & tray finish mounting before the initial scan
+                    std::thread::sleep(Duration::from_millis(400));
+
+                    loop {
+                        let (is_running, matched_pids) = scan_division2(&mut sys);
 
                         let state = watcher_handle.state::<OverlayState>();
                         state.division2_running.store(is_running, Ordering::SeqCst);
@@ -1898,76 +2595,132 @@ pub fn run() {
                             *pid_guard = matched_pids;
                         }
 
-                        if !was_running && is_running {
+                        if !game_was_detected && is_running {
+                            game_was_detected = true;
                             state
                                 .discord_session_start
                                 .store(current_unix_secs(), Ordering::SeqCst);
-                            sync_discord_rich_presence(&watcher_handle);
+                            sync_discord_rich_presence(&watcher_handle, false);
                             let _ = watcher_handle.emit("division2-process-status", true);
+
+                            let in_wait_mode = state.wait_for_game_mode.load(Ordering::SeqCst);
                             let should_auto_open =
                                 state.auto_open_on_game_start.load(Ordering::SeqCst);
                             let app_main = watcher_handle.clone();
                             let _ = watcher_handle.run_on_main_thread(move || {
-                                if should_auto_open {
+                                // In --wait-for-game mode, show the top-left "LootWatch is Online" toast
+                                // and keep the main overlay hidden in the background ready for F9.
+                                if !in_wait_mode && should_auto_open {
                                     if let Some(window) = app_main.get_webview_window("main") {
                                         let st = app_main.state::<OverlayState>();
+                                        st.focus_blur_generation.fetch_add(1, Ordering::SeqCst);
                                         st.overlay_visible.store(true, Ordering::SeqCst);
                                         apply_saved_bounds_to_main(&app_main, &window);
                                         let _ = window.unminimize();
                                         let _ = window.show();
                                         let _ = window.set_always_on_top(true);
                                         let _ = window.emit("overlay-visibility-changed", true);
-                                        sync_screen_dimmer(&app_main);
                                     }
                                 }
                                 let _ = spawn_boot_status_toast(&app_main);
                             });
-                        } else if was_running && !is_running {
+                        } else if game_was_detected && !is_running {
+                            // Wait 2 seconds and confirm TheDivision2.exe is still gone before exiting
+                            std::thread::sleep(Duration::from_millis(2000));
+                            let (still_running, still_pids) = scan_division2(&mut sys);
+                            state.division2_running.store(still_running, Ordering::SeqCst);
+                            if let Ok(mut pid_guard) = state.division2_pids.lock() {
+                                *pid_guard = still_pids;
+                            }
+
+                            if still_running {
+                                game_was_detected = true;
+                                std::thread::sleep(Duration::from_millis(2500));
+                                continue;
+                            }
+
+                            game_was_detected = false;
                             state.discord_session_start.store(0, Ordering::SeqCst);
-                            sync_discord_rich_presence(&watcher_handle);
+                            if let Ok(mut guard) = state.discord_activity_state.lock() {
+                                *guard = "In Free Roam".to_string();
+                            }
+                            if let Ok(mut guard) = state.discord_activity_detail.lock() {
+                                guard.clear();
+                            }
+                            clear_discord_rich_presence_blocking(&watcher_handle);
                             let _ = watcher_handle.emit("division2-process-status", false);
+
                             let exit_action = state
                                 .game_exit_action
                                 .lock()
                                 .map(|g| g.clone())
-                                .unwrap_or_else(|_| "hide".to_string());
+                                .unwrap_or_else(|_| "close".to_string());
 
-                            if exit_action.eq_ignore_ascii_case("exit") {
+                            if exit_action.eq_ignore_ascii_case("tray")
+                                || exit_action.eq_ignore_ascii_case("hide")
+                            {
                                 let app_main = watcher_handle.clone();
                                 let _ = watcher_handle.run_on_main_thread(move || {
-                                    app_main.exit(0);
-                                });
-                                break;
-                            } else {
-                                let app_main = watcher_handle.clone();
-                                let _ = watcher_handle.run_on_main_thread(move || {
+                                    close_secondary_popout_windows(&app_main);
                                     if let Some(window) = app_main.get_webview_window("main") {
                                         capture_and_save_main_bounds(&app_main, &window);
                                         let st = app_main.state::<OverlayState>();
+                                        st.focus_blur_generation.fetch_add(1, Ordering::SeqCst);
                                         st.overlay_visible.store(false, Ordering::SeqCst);
                                         let _ = window.emit("overlay-visibility-changed", false);
                                         let _ = window.hide();
-                                        sync_screen_dimmer(&app_main);
                                     }
                                 });
+                            } else {
+                                let app_main = watcher_handle.clone();
+                                let _ = watcher_handle.run_on_main_thread(move || {
+                                    close_secondary_popout_windows(&app_main);
+                                    if let Some(window) = app_main.get_webview_window("main") {
+                                        capture_and_save_main_bounds(&app_main, &window);
+                                    }
+                                    app_main.exit(0);
+                                });
+                                // Safety fallback so WebView2 COM never stalls automatic shutdown
+                                std::thread::spawn(|| {
+                                    std::thread::sleep(Duration::from_millis(600));
+                                    std::process::exit(0);
+                                });
+                                break;
                             }
-                        } else if is_running && state.discord_rpc_enabled.load(Ordering::SeqCst) {
-                            // If Discord Desktop was opened after The Division 2 launched, attach lazily
-                            let needs_connect = state
-                                .discord_rpc_client
-                                .try_lock()
-                                .map(|g| g.is_none())
-                                .unwrap_or(false);
-                            if needs_connect {
-                                sync_discord_rich_presence(&watcher_handle);
+                        } else if is_running {
+
+                            // If Discord Desktop wasn't open yet, retry cleanly every 15 seconds while TheDivision2.exe runs
+                            if state.discord_rpc_enabled.load(Ordering::SeqCst) {
+                                let needs_connect = state
+                                    .discord_rpc_client
+                                    .try_lock()
+                                    .map(|g| g.is_none())
+                                    .unwrap_or(false);
+                                if needs_connect {
+                                    let due = state
+                                        .discord_rpc_last_attempt
+                                        .try_lock()
+                                        .map(|g| match *g {
+                                            Some(prev) => {
+                                                prev.elapsed() >= Duration::from_secs(15)
+                                            }
+                                            None => true,
+                                        })
+                                        .unwrap_or(false);
+                                    if due {
+                                        sync_discord_rich_presence(&watcher_handle, false);
+                                    }
+                                }
                             }
                         }
 
-                        was_running = is_running;
                         std::thread::sleep(Duration::from_millis(2500));
                     }
                 });
             }
+
+            // Close any leftover secondary pop-out windows on startup so none stay stuck above gameplay.
+            close_secondary_popout_windows(app.handle());
 
             if let Some(persisted) = load_persisted_window_bounds(app.handle()) {
                 if let Ok(mut guard) = app.state::<OverlayState>().saved_window_bounds.lock() {
@@ -1979,7 +2732,18 @@ pub fn run() {
                 apply_saved_bounds_to_main(app.handle(), &window);
                 let _ = window.set_always_on_top(true);
                 let _ = apply_native_window_opacity(&window, 0.88);
-                sync_screen_dimmer(app.handle());
+                let in_wait_mode = app
+                    .state::<OverlayState>()
+                    .wait_for_game_mode
+                    .load(Ordering::SeqCst);
+                if in_wait_mode {
+                    let _ = window.hide();
+                    let _ = window.emit("overlay-visibility-changed", false);
+                } else {
+                    let _ = window.show();
+                    let _ = window.set_focus();
+                    let _ = window.emit("overlay-visibility-changed", true);
+                }
             }
 
             Ok(())
@@ -1997,13 +2761,18 @@ pub fn run() {
             get_click_through,
             rebind_overlay_hotkey,
             update_watcher_settings,
+            set_game_exit_behavior,
             get_division2_running,
+            get_overlay_visible,
+            get_game_launch_trigger_enabled,
+            set_game_launch_trigger_enabled,
+            set_discord_rpc_config,
+            get_discord_rpc_status,
             set_discord_rpc_enabled,
             set_discord_rpc_activity,
             toggle_overlay_visibility,
             minimize_overlay,
             close_overlay,
-            open_walkthrough_window,
             show_arcade_invite_toast,
             hide_arcade_invite_toast,
             accept_arcade_invite_and_show_main,

@@ -44,7 +44,7 @@ Designed to sit cleanly above *The Division 2* in **Borderless Windowed** mode, 
 
 ### Zero-FPS-Impact Windows Overlay Architecture
 - **GPU-Free WebView2 Rendering**: Launches WebView2 with `--disable-gpu --disable-gpu-compositing --disable-gpu-vsync` so the overlay runs in lightweight 2D software compositing and never competes with *The Division 2*'s DirectX 12 GPU queue.
-- **Native Win32 DWM Opacity & Screen Dimmer**: Smooth window opacity slider (`40%–100%`) plus an optional fullscreen translucent backdrop dimmer with fade transitions (automatically disabled when Pinned or Click-Through locked).
+- **Native Win32 DWM Opacity & SHD Border Glow**: Smooth window opacity slider (`40%–100%`) with a crisp `#FF6B00` SHD orange border highlight directly on the main overlay container—zero extra dimmer windows and zero FPS impact.
 - **Persistent Window Bounds & System Tray**: Remembers exact window size and monitor position across launches, minimizes cleanly to the Windows System Tray, and supports optional **Start with Windows** (`tauri-plugin-autostart`).
 - **Automatic Game Detection**: Watches for `TheDivision2.exe` in the background and shows a non-intrusive `"LootWatch is Online"` top-left toast when your game starts.
 - **Built-In Auto-Updater**: Silent startup checks and a manual **Check for Updates** card in Settings powered by `tauri-plugin-updater` and GitHub Releases.

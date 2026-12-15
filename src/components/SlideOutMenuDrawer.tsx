@@ -16,24 +16,87 @@ import {
   ChevronRight,
   ArrowLeft,
   Radio,
+  Shield,
+  Zap,
+  Heart,
+  Search,
 } from 'lucide-react';
-import { FAVORITE_ACTIVITY_OPTIONS } from '../data';
+import { FULL_DIVISION2_CATALOG } from '../data';
+import { isArmorItem, isWeaponItem } from '../data/itemDetailEnricher';
 import { DiscordUnlinkedCard } from './DiscordUnlinkedCard';
 import { Division2AutoIcon } from './Division2AutoIcon';
 
 const DISCORD_ACTIVITY_PRESETS = [
-  'In Free Roam — Washington D.C.',
-  'Farming Countdown',
-  'Running Incursion / Raid',
-  'Dark Zone Patrol',
-  'Legendary Stronghold',
-  'Inspecting Builds in LootWatch',
+  'In Free Roam',
+  'In A Escalation',
+  'Summitting',
+  'In Incursion',
+  'Countdown',
+  'Dark Zone Sweat',
+  'Low Manning a Raid',
 ] as const;
+
+const ROLE_OPTIONS: Array<{
+  id: 'Tank' | 'DPS' | 'Support' | 'Healer';
+  label: string;
+  activeClass: string;
+  badgeClass: string;
+}> = [
+  {
+    id: 'Tank',
+    label: 'Tank',
+    activeClass: 'bg-sky-500 text-[#090D16] border-sky-300 font-semibold',
+    badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-400/40',
+  },
+  {
+    id: 'DPS',
+    label: 'DPS',
+    activeClass: 'bg-rose-500 text-white border-rose-300 font-semibold',
+    badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-400/40',
+  },
+  {
+    id: 'Support',
+    label: 'Support',
+    activeClass: 'bg-amber-400 text-[#090D16] border-amber-200 font-semibold',
+    badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-400/40',
+  },
+  {
+    id: 'Healer',
+    label: 'Healer',
+    activeClass: 'bg-emerald-400 text-[#090D16] border-emerald-200 font-semibold',
+    badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40',
+  },
+];
+
+function RoleIcon({ role, className = 'w-3 h-3' }: { role: string; className?: string }) {
+  switch (role) {
+    case 'Tank':
+      return <Shield className={className} aria-hidden="true" />;
+    case 'DPS':
+      return <Crosshair className={className} aria-hidden="true" />;
+    case 'Support':
+      return <Zap className={className} aria-hidden="true" />;
+    case 'Healer':
+      return <Heart className={className} aria-hidden="true" />;
+    default:
+      return <Crosshair className={className} aria-hidden="true" />;
+  }
+}
+
+function formatFriendLiveActivity(friend: FriendRecord): string | null {
+  if (!friend.is_playing_division_2) return null;
+  const raw = friend.current_activity?.trim();
+  if (!raw) return 'Playing The Division 2';
+  return `Playing The Division 2 • ${raw}`;
+}
+
 import type {
   AgentProfile,
   ArcadeGameType,
   ArcadeRecord,
   BuildRecord,
+  DivisionCatalogItem,
+  FavoriteRole,
   FeaturedProfileItem,
   FriendRecord,
   SharedBuildRecord,
@@ -68,6 +131,7 @@ interface SlideOutMenuDrawerProps {
   onChallengeFriend: (friend: FriendRecord, gameType: ArcadeGameType) => void;
   discordRichPresenceEnabled: boolean;
   discordActivityStatus: string;
+  discordActivityDetail?: string;
   onChangeDiscordActivity: (status: string) => void;
 }
 
@@ -95,6 +159,7 @@ export function SlideOutMenuDrawer({
   onChallengeFriend,
   discordRichPresenceEnabled,
   discordActivityStatus,
+  discordActivityDetail,
   onChangeDiscordActivity,
 }: SlideOutMenuDrawerProps) {
   const [accountTab, setAccountTab] = useState<'friends' | 'customize'>('friends');
@@ -107,6 +172,54 @@ export function SlideOutMenuDrawer({
   const [shareNote, setShareNote] = useState('');
   const [shareToast, setShareToast] = useState<string | null>(null);
   const [selectedFriendId, setSelectedFriendId] = useState<string | null>(null);
+  const [weaponQuery, setWeaponQuery] = useState('');
+  const [gearQuery, setGearQuery] = useState('');
+  const [weaponPickerOpen, setWeaponPickerOpen] = useState(false);
+  const [gearPickerOpen, setGearPickerOpen] = useState(false);
+
+  const catalogByName = useMemo(() => {
+    const map = new Map<string, DivisionCatalogItem>();
+    for (const item of FULL_DIVISION2_CATALOG) {
+      map.set(item.name.toLowerCase(), item);
+    }
+    return map;
+  }, []);
+
+  const weaponCatalog = useMemo(
+    () => FULL_DIVISION2_CATALOG.filter(isWeaponItem),
+    []
+  );
+  const gearCatalog = useMemo(
+    () => FULL_DIVISION2_CATALOG.filter(isArmorItem),
+    []
+  );
+
+  const filteredWeapons = useMemo(() => {
+    const q = weaponQuery.trim().toLowerCase();
+    const list = q
+      ? weaponCatalog.filter(
+          (w) =>
+            w.name.toLowerCase().includes(q) ||
+            w.subtype.toLowerCase().includes(q) ||
+            w.rarity.toLowerCase().includes(q)
+        )
+      : weaponCatalog;
+    return list.slice(0, 24);
+  }, [weaponCatalog, weaponQuery]);
+
+  const filteredGear = useMemo(() => {
+    const q = gearQuery.trim().toLowerCase();
+    const list = q
+      ? gearCatalog.filter(
+          (g) =>
+            g.name.toLowerCase().includes(q) ||
+            g.subtype.toLowerCase().includes(q) ||
+            (g.slot?.toLowerCase().includes(q) ?? false) ||
+            g.rarity.toLowerCase().includes(q)
+        )
+      : gearCatalog;
+    return list.slice(0, 24);
+  }, [gearCatalog, gearQuery]);
 
   React.useEffect(() => {
     if (isOpen && preselectedShareBuild) {
@@ -412,46 +525,78 @@ export function SlideOutMenuDrawer({
                     const tttL = rec?.tictactoe_losses ?? 0;
                     const poolW = rec?.pool_wins ?? 0;
                     const poolL = rec?.pool_losses ?? 0;
-                    const totalW = bsW + tttW + poolW;
-                    const totalL = bsL + tttL + poolL;
+                    const tetrisW = rec?.tetris_wins ?? 0;
+                    const tetrisL = rec?.tetris_losses ?? 0;
+                    const c4W = rec?.connect4_wins ?? 0;
+                    const c4L = rec?.connect4_losses ?? 0;
+                    const totalW = bsW + tttW + poolW + tetrisW + c4W;
+                    const totalL = bsL + tttL + poolL + tetrisL + c4L;
+
+                    const liveActivity = formatFriendLiveActivity(selectedFriend);
+                    const roleMeta = ROLE_OPTIONS.find(
+                      (r) => r.id === selectedFriend.favorite_role
+                    );
+                    const weaponMeta = selectedFriend.favorite_weapon
+                      ? catalogByName.get(selectedFriend.favorite_weapon.toLowerCase())
+                      : undefined;
+                    const gearMeta = selectedFriend.favorite_gear
+                      ? catalogByName.get(selectedFriend.favorite_gear.toLowerCase())
+                      : undefined;
 
                     return (
                       <>
-                        <div className="p-3 rounded bg-[#141824] border border-white/12 space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              {selectedFriend.avatar_url ? (
-                                <img
-                                  src={selectedFriend.avatar_url}
-                                  alt={selectedFriend.display_name}
-                                  referrerPolicy="no-referrer"
-                                  className="w-9 h-9 rounded object-cover border border-white/15 shrink-0"
-                                />
-                              ) : (
-                                <div className="w-9 h-9 rounded bg-white/[0.08] border border-white/15 flex items-center justify-center text-xs font-bold text-white shrink-0">
-                                  {selectedFriend.display_name.slice(0, 1).toUpperCase()}
-                                </div>
-                              )}
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-1.5">
-                                  <span
-                                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                      selectedFriend.is_playing_division_2
-                                        ? 'bg-emerald-400'
-                                        : 'bg-slate-600'
-                                    }`}
+                        <div className="p-3 rounded bg-[#141824] border border-white/12 space-y-2.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-start gap-2.5 min-w-0">
+                              <div className="relative shrink-0">
+                                {selectedFriend.avatar_url ? (
+                                  <img
+                                    src={selectedFriend.avatar_url}
+                                    alt={selectedFriend.display_name}
+                                    referrerPolicy="no-referrer"
+                                    className="w-10 h-10 rounded object-cover border border-white/15"
                                   />
+                                ) : (
+                                  <div className="w-10 h-10 rounded bg-white/[0.08] border border-white/15 flex items-center justify-center text-sm font-bold text-white">
+                                    {selectedFriend.display_name.slice(0, 1).toUpperCase()}
+                                  </div>
+                                )}
+                                <span
+                                  className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#141824] ${
+                                    selectedFriend.is_playing_division_2
+                                      ? 'bg-emerald-400'
+                                      : 'bg-slate-600'
+                                  }`}
+                                />
+                              </div>
+
+                              <div className="min-w-0 space-y-1">
+                                <div className="flex items-center gap-1.5 flex-wrap">
                                   <span className="text-xs font-bold text-white truncate">
                                     {selectedFriend.display_name}
                                   </span>
+                                  {roleMeta && (
+                                    <span
+                                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9.5px] font-semibold ${roleMeta.badgeClass}`}
+                                    >
+                                      <RoleIcon role={roleMeta.id} className="w-2.5 h-2.5" />
+                                      <span>{roleMeta.label}</span>
+                                    </span>
+                                  )}
                                 </div>
-                                <div className="text-[10px] text-slate-400 truncate">
-                                  {selectedFriend.friend_code
-                                    ? `#${selectedFriend.friend_code}`
-                                    : `@${selectedFriend.username}`}
-                                  {selectedFriend.favorite_activity &&
-                                    ` · ${selectedFriend.favorite_activity}`}
-                                </div>
+
+                                {liveActivity ? (
+                                  <div className="text-[10.5px] text-emerald-300 font-medium truncate">
+                                    {liveActivity}
+                                  </div>
+                                ) : (
+                                  <div className="text-[10px] text-slate-400 truncate">
+                                    {selectedFriend.friend_code
+                                      ? `#${selectedFriend.friend_code}`
+                                      : `@${selectedFriend.username}`}{' '}
+                                    · Offline
+                                  </div>
+                                )}
                               </div>
                             </div>
 
@@ -461,6 +606,54 @@ export function SlideOutMenuDrawer({
                               <span className="text-amber-400">{totalL}L</span>
                             </div>
                           </div>
+
+                          {/* Favorite Weapon & Favorite Gear Showcase directly under friend's name */}
+                          {(selectedFriend.favorite_weapon || selectedFriend.favorite_gear) && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1.5 border-t border-white/[0.07]">
+                              {selectedFriend.favorite_weapon && (
+                                <div className="px-2 py-1.5 rounded bg-[#0C101A] border border-white/10 flex items-center gap-2 min-w-0">
+                                  <Division2AutoIcon
+                                    name={selectedFriend.favorite_weapon}
+                                    category={weaponMeta?.category ?? 'weapon'}
+                                    slot={weaponMeta?.slot}
+                                    rarity={weaponMeta?.rarity}
+                                    remoteUrl={weaponMeta?.iconUrl}
+                                    size="xs"
+                                    className="shrink-0"
+                                  />
+                                  <div className="min-w-0">
+                                    <div className="text-[8.5px] uppercase tracking-wider text-slate-400">
+                                      Favorite Weapon
+                                    </div>
+                                    <div className="text-[10.5px] font-semibold text-white truncate">
+                                      {selectedFriend.favorite_weapon}
+                                    </div>
+                                  </div>
+                                </div>
+                              )}
+                              {selectedFriend.favorite_gear && (
+                                <div className="px-2 py-1.5 rounded bg-[#0C101A] border border-white/10 flex items-center gap-2 min-w-0">
+                                  <Division2AutoIcon
+                                    name={selectedFriend.favorite_gear}
+                                    category={gearMeta?.category ?? 'brand'}
+                                    slot={gearMeta?.slot}
+                                    rarity={gearMeta?.rarity}
+                                    remoteUrl={gearMeta?.iconUrl}
+                                    size="xs"
+                                    className="shrink-0"
+                                  />
+                                  <div className="min-w-0">
+                                    <div className="text-[8.5px] uppercase tracking-wider text-slate-400">
+                                      Favorite Gear
+                                    </div>
+                                    <div className="text-[10.5px] font-semibold text-white truncate">
+                                      {selectedFriend.favorite_gear}
+                                    </div>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
 
                           {selectedFriend.active_build_name && (
                             <div className="text-[10.5px] text-slate-300 pt-1 border-t border-white/[0.07]">
@@ -472,7 +665,7 @@ export function SlideOutMenuDrawer({
                           )}
 
                           {activeShareBuild && selectedFriend.status === 'accepted' && (
-                            <div className="pt-1">
+                            <div className="pt-0.5">
                               <button
                                 type="button"
                                 onClick={() => void handleSendBuild(selectedFriend)}
@@ -501,7 +694,59 @@ export function SlideOutMenuDrawer({
                           </div>
 
                           <div className="space-y-1.5">
-                            {/* 8-Bit Battleship (SHD Naval Command) */}
+                            {/* 8-Bit Tetris VS */}
+                            <div className="px-2.5 py-2 rounded bg-[#0B0E16] border border-white/10 flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-white">
+                                  <Gamepad2 className="w-3 h-3 text-purple-400 shrink-0" />
+                                  <span className="truncate">8-Bit Tetris VS</span>
+                                </div>
+                                <div className="text-[10px] font-mono tabular-nums mt-0.5">
+                                  <span className="text-slate-400 mr-1.5">2–4P VS</span>
+                                  <span className="text-emerald-400 font-bold">{tetrisW}W</span>
+                                  <span className="text-slate-500"> - </span>
+                                  <span className="text-rose-400 font-bold">{tetrisL}L</span>
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onClose();
+                                  onChallengeFriend(selectedFriend, 'tetris');
+                                }}
+                                className="shrink-0 px-2.5 py-1 rounded text-[10px] font-bold bg-purple-500/20 hover:bg-purple-400 text-purple-200 hover:text-[#0F1117] border border-purple-400/45 transition-colors"
+                              >
+                                Challenge
+                              </button>
+                            </div>
+
+                            {/* 8-Bit Connect 4 */}
+                            <div className="px-2.5 py-2 rounded bg-[#0B0E16] border border-white/10 flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-white">
+                                  <Gamepad2 className="w-3 h-3 text-amber-400 shrink-0" />
+                                  <span className="truncate">8-Bit Connect 4</span>
+                                </div>
+                                <div className="text-[10px] font-mono tabular-nums mt-0.5">
+                                  <span className="text-slate-400 mr-1.5">7×6 Drop</span>
+                                  <span className="text-emerald-400 font-bold">{c4W}W</span>
+                                  <span className="text-slate-500"> - </span>
+                                  <span className="text-rose-400 font-bold">{c4L}L</span>
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onClose();
+                                  onChallengeFriend(selectedFriend, 'connect4');
+                                }}
+                                className="shrink-0 px-2.5 py-1 rounded text-[10px] font-bold bg-amber-500/20 hover:bg-amber-400 text-amber-200 hover:text-[#0F1117] border border-amber-400/45 transition-colors"
+                              >
+                                Challenge
+                              </button>
+                            </div>
+
+                            {/* 8-Bit Battleship */}
                             <div className="px-2.5 py-2 rounded bg-[#0B0E16] border border-white/10 flex items-center justify-between gap-2">
                               <div className="min-w-0">
                                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-white">
@@ -527,7 +772,7 @@ export function SlideOutMenuDrawer({
                               </button>
                             </div>
 
-                            {/* 8-Bit Tic-Tac-Toe (ISAC Grid) */}
+                            {/* 8-Bit Tic-Tac-Toe */}
                             <div className="px-2.5 py-2 rounded bg-[#0B0E16] border border-white/10 flex items-center justify-between gap-2">
                               <div className="min-w-0">
                                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-white">
@@ -553,7 +798,7 @@ export function SlideOutMenuDrawer({
                               </button>
                             </div>
 
-                            {/* 3D Pixel 8-Ball Pool (SHD Billiards) */}
+                            {/* 3D Pixel 8-Ball Pool */}
                             <div className="px-2.5 py-2 rounded bg-[#0B0E16] border border-white/10 flex items-center justify-between gap-2">
                               <div className="min-w-0">
                                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-white">
@@ -632,7 +877,7 @@ export function SlideOutMenuDrawer({
                         SHD Squadmates
                       </h3>
                       <span className="text-[9.5px] text-slate-500">
-                        Tap friend for profile &amp; Arcade
+                        Tap friend for loadout &amp; Arcade
                       </span>
                     </div>
                     {friends.map((friend) => {
@@ -640,61 +885,89 @@ export function SlideOutMenuDrawer({
                       const totalWins =
                         (rec?.battleship_wins ?? 0) +
                         (rec?.tictactoe_wins ?? 0) +
-                        (rec?.pool_wins ?? 0);
+                        (rec?.pool_wins ?? 0) +
+                        (rec?.tetris_wins ?? 0) +
+                        (rec?.connect4_wins ?? 0);
                       const totalLosses =
                         (rec?.battleship_losses ?? 0) +
                         (rec?.tictactoe_losses ?? 0) +
-                        (rec?.pool_losses ?? 0);
+                        (rec?.pool_losses ?? 0) +
+                        (rec?.tetris_losses ?? 0) +
+                        (rec?.connect4_losses ?? 0);
+                      const liveActivity = formatFriendLiveActivity(friend);
 
                       return (
                         <div
                           key={friend.id}
-                          className="p-2.5 rounded bg-[#141720] border border-white/10 hover:border-white/20 transition-colors flex items-center justify-between gap-2"
+                          className="px-2.5 py-2 rounded bg-[#141720] border border-white/10 hover:border-white/25 transition-colors flex items-center justify-between gap-2"
                         >
                           <button
                             type="button"
                             onClick={() => setSelectedFriendId(friend.id)}
-                            className="flex-1 min-w-0 text-left group"
+                            className="flex-1 min-w-0 flex items-center gap-2 text-left group"
                           >
-                            <div className="flex items-center gap-1.5">
+                            {/* Discord Avatar + Online Status Dot */}
+                            <div className="relative shrink-0">
+                              {friend.avatar_url ? (
+                                <img
+                                  src={friend.avatar_url}
+                                  alt={friend.display_name}
+                                  referrerPolicy="no-referrer"
+                                  className="w-8 h-8 rounded object-cover border border-white/15"
+                                />
+                              ) : (
+                                <div className="w-8 h-8 rounded bg-[#5865F2]/20 border border-white/15 flex items-center justify-center text-xs font-bold text-slate-100">
+                                  {friend.display_name.slice(0, 1).toUpperCase()}
+                                </div>
+                              )}
                               <span
-                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#141720] ${
                                   friend.is_playing_division_2
                                     ? 'bg-emerald-400'
                                     : 'bg-slate-600'
                                 }`}
                                 title={
                                   friend.is_playing_division_2
-                                    ? 'Online in Division 2'
+                                    ? 'Playing The Division 2'
                                     : 'Offline'
                                 }
                               />
-                              <span className="text-xs font-semibold text-white group-hover:text-[#FF8C3A] transition-colors truncate">
-                                {friend.display_name}
-                              </span>
-                              {/* Crisp SHD Tactical Head-to-Head W-L Badge */}
-                              <span
-                                title={`Queue Arcade Record vs ${friend.display_name}: ${totalWins} Wins, ${totalLosses} Losses`}
-                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#0B0E16] border border-white/12 font-mono tabular-nums text-[9.5px] font-bold shrink-0"
-                              >
-                                <span className="text-emerald-400">{totalWins}W</span>
-                                <span className="text-slate-500">-</span>
-                                <span className="text-amber-400">{totalLosses}L</span>
-                              </span>
-                              {friend.status === 'pending' && (
-                                <span className="text-[9px] font-mono text-amber-300 shrink-0">
-                                  {friend.is_incoming ? 'Incoming' : 'Pending'}
-                                </span>
-                              )}
                             </div>
-                            <div className="text-[10px] text-slate-400 truncate flex items-center gap-1 mt-0.5">
-                              <span className="truncate">
-                                {friend.friend_code
-                                  ? `#${friend.friend_code}`
-                                  : `@${friend.username}`}
-                                {friend.favorite_activity && ` · ${friend.favorite_activity}`}
-                              </span>
-                              <ChevronRight className="w-3 h-3 text-slate-600 group-hover:text-slate-300 shrink-0" />
+
+                            {/* Name + Live Division 2 Activity + Arcade W-L */}
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-xs font-semibold text-white group-hover:text-[#FF8C3A] transition-colors truncate">
+                                  {friend.display_name}
+                                </span>
+                                <span
+                                  title={`Queue Arcade Record vs ${friend.display_name}: ${totalWins} Wins, ${totalLosses} Losses`}
+                                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#0B0E16] border border-white/12 font-mono tabular-nums text-[9px] font-bold shrink-0"
+                                >
+                                  <span className="text-emerald-400">{totalWins}W</span>
+                                  <span className="text-slate-500">-</span>
+                                  <span className="text-amber-400">{totalLosses}L</span>
+                                </span>
+                                {friend.status === 'pending' && (
+                                  <span className="text-[9px] font-mono text-amber-300 shrink-0">
+                                    {friend.is_incoming ? 'Incoming' : 'Pending'}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-[10px] truncate flex items-center gap-1 mt-0.5">
+                                <span
+                                  className={`truncate ${
+                                    liveActivity ? 'text-emerald-300/90' : 'text-slate-500'
+                                  }`}
+                                >
+                                  {liveActivity
+                                    ? liveActivity
+                                    : friend.friend_code
+                                      ? `#${friend.friend_code} · Offline`
+                                      : `@${friend.username} · Offline`}
+                                </span>
+                                <ChevronRight className="w-3 h-3 text-slate-600 group-hover:text-slate-300 shrink-0" />
+                              </div>
                             </div>
                           </button>
 
@@ -716,15 +989,27 @@ export function SlideOutMenuDrawer({
                               </button>
                             </div>
                           ) : (
-                            <button
-                              type="button"
-                              disabled={!activeShareBuild || friend.status === 'pending'}
-                              onClick={() => void handleSendBuild(friend)}
-                              className="shrink-0 flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold bg-white/[0.08] text-white hover:bg-[var(--accent-color)] hover:text-[#0F1117] disabled:opacity-40"
-                            >
-                              <Share2 className="w-3 h-3" />
-                              <span>Send</span>
-                            </button>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                disabled={friend.status === 'pending'}
+                                onClick={() => setSelectedFriendId(friend.id)}
+                                title={`Challenge ${friend.display_name} in Queue Arcade`}
+                                className="flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold bg-[#FF6B00]/15 text-[#FF8C3A] border border-[#FF6B00]/40 hover:bg-[#FF6B00] hover:text-[#0F1117] transition-colors disabled:opacity-40"
+                              >
+                                <Gamepad2 className="w-3 h-3" />
+                                <span>Play</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={!activeShareBuild || friend.status === 'pending'}
+                                onClick={() => void handleSendBuild(friend)}
+                                title="Share active build"
+                                className="p-1.5 rounded bg-white/[0.07] text-slate-200 hover:bg-[var(--accent-color)] hover:text-[#0F1117] disabled:opacity-40"
+                              >
+                                <Share2 className="w-3 h-3" />
+                              </button>
+                            </div>
                           )}
                         </div>
                       );
@@ -779,7 +1064,7 @@ export function SlideOutMenuDrawer({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
                     <Radio className="w-3.5 h-3.5 text-indigo-400 shrink-0" aria-hidden="true" />
-                    <span>Discord Rich Presence Status</span>
+                    <span>1-Click Objective Quick-Selector</span>
                   </div>
                   <span
                     className={`px-1.5 py-0.5 rounded font-mono text-[9px] font-bold uppercase ${
@@ -792,7 +1077,7 @@ export function SlideOutMenuDrawer({
                   </span>
                 </div>
                 <p className="text-[10px] text-slate-400 leading-snug">
-                  Shown under <span className="text-slate-200 font-medium">Playing The Division 2</span> in Discord while the game is running.
+                  Synced to Discord &amp; friends{discordActivityDetail?.trim() ? `: ${discordActivityStatus} — ${discordActivityDetail.trim()}` : `: ${discordActivityStatus}`}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {DISCORD_ACTIVITY_PRESETS.map((status) => {
@@ -815,34 +1100,282 @@ export function SlideOutMenuDrawer({
                 </div>
               </section>
 
+              {/* Favorite Role Pill Selector */}
               <section className="space-y-1.5">
                 <h3 className="text-xs font-semibold text-white">
-                  Favorite Activity Tag
+                  Favorite Role
                 </h3>
-                <div className="flex flex-wrap gap-1.5">
-                  {FAVORITE_ACTIVITY_OPTIONS.map((activity) => {
-                    const active = profile.favorite_activity === activity;
+                <div className="grid grid-cols-4 gap-1.5">
+                  {ROLE_OPTIONS.map((role) => {
+                    const active = profile.favorite_role === role.id;
                     return (
                       <button
-                        key={activity}
+                        key={role.id}
                         type="button"
                         onClick={() =>
                           void onUpdateProfile({
                             ...profile,
-                            favorite_activity: activity,
+                            favorite_role: active ? undefined : (role.id as FavoriteRole),
                           })
                         }
-                        className={`px-2 py-1 rounded text-[10.5px] font-medium transition-colors border ${
+                        className={`px-2 py-1.5 rounded text-[10.5px] flex items-center justify-center gap-1 transition-colors border ${
                           active
-                            ? 'bg-[var(--accent-color)] text-[#0F1117] border-[var(--accent-color)] font-semibold'
+                            ? role.activeClass
                             : 'bg-white/[0.04] text-slate-300 border-white/10 hover:text-white'
                         }`}
                       >
-                        {activity}
+                        <RoleIcon role={role.id} className="w-3 h-3 shrink-0" />
+                        <span>{role.label}</span>
                       </button>
                     );
                   })}
                 </div>
+              </section>
+
+              {/* Favorite Weapon Searchable Quick-Picker */}
+              <section className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-semibold text-white">
+                    Favorite Weapon
+                  </h3>
+                  {profile.favorite_weapon && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void onUpdateProfile({ ...profile, favorite_weapon: undefined });
+                      }}
+                      className="text-[10px] text-slate-400 hover:text-white"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+
+                {(() => {
+                  const selectedMeta = profile.favorite_weapon
+                    ? catalogByName.get(profile.favorite_weapon.toLowerCase())
+                    : undefined;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWeaponPickerOpen((v) => !v);
+                        setGearPickerOpen(false);
+                      }}
+                      className="w-full px-2.5 py-2 rounded bg-[#141824] border border-white/12 hover:border-[var(--accent-color)]/60 flex items-center justify-between gap-2 text-left transition-colors"
+                    >
+                      {profile.favorite_weapon ? (
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Division2AutoIcon
+                            name={profile.favorite_weapon}
+                            category={selectedMeta?.category ?? 'weapon'}
+                            slot={selectedMeta?.slot}
+                            rarity={selectedMeta?.rarity}
+                            remoteUrl={selectedMeta?.iconUrl}
+                            size="xs"
+                            className="shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-white truncate">
+                              {profile.favorite_weapon}
+                            </div>
+                            <div className="text-[9.5px] text-slate-400 truncate">
+                              {selectedMeta
+                                ? `${selectedMeta.rarity} · ${selectedMeta.subtype}`
+                                : 'Custom Weapon'}
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-400">
+                          Choose favorite weapon...
+                        </span>
+                      )}
+                      <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    </button>
+                  );
+                })()}
+
+                {weaponPickerOpen && (
+                  <div className="p-2 rounded bg-[#0D111B] border border-white/15 space-y-1.5">
+                    <input
+                      type="text"
+                      value={weaponQuery}
+                      onChange={(e) => setWeaponQuery(e.target.value)}
+                      placeholder="Search weapons (St. Elmo's, Ouroboros, Scorpio...)"
+                      className="w-full px-2 py-1.5 text-[11px] bg-[#141824] border border-white/12 rounded text-white placeholder:text-slate-500 focus:outline-none focus:border-[var(--accent-color)]"
+                    />
+                    <div className="max-h-[150px] overflow-y-auto hud-scroll space-y-1">
+                      {filteredWeapons.map((item) => {
+                        const isPicked = profile.favorite_weapon === item.name;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              void onUpdateProfile({
+                                ...profile,
+                                favorite_weapon: item.name,
+                              });
+                              setWeaponPickerOpen(false);
+                            }}
+                            className={`w-full px-2 py-1.5 rounded border flex items-center justify-between gap-2 text-left transition-colors ${
+                              isPicked
+                                ? 'bg-[var(--accent-color)]/15 border-[var(--accent-color)]/60'
+                                : 'bg-[#131826] hover:bg-[#192136] border-white/10'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <Division2AutoIcon
+                                name={item.name}
+                                category={item.category}
+                                slot={item.slot}
+                                rarity={item.rarity}
+                                remoteUrl={item.iconUrl}
+                                size="xs"
+                                className="shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <div className="text-[11px] font-semibold text-white truncate">
+                                  {item.name}
+                                </div>
+                                <div className="text-[9.5px] text-slate-400 truncate">
+                                  {item.rarity} · {item.subtype}
+                                </div>
+                              </div>
+                            </div>
+                            {isPicked && (
+                              <Check className="w-3.5 h-3.5 text-[var(--accent-color)] shrink-0" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              {/* Favorite Gear Searchable Quick-Picker */}
+              <section className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-semibold text-white">
+                    Favorite Gear
+                  </h3>
+                  {profile.favorite_gear && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void onUpdateProfile({ ...profile, favorite_gear: undefined });
+                      }}
+                      className="text-[10px] text-slate-400 hover:text-white"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+
+                {(() => {
+                  const selectedMeta = profile.favorite_gear
+                    ? catalogByName.get(profile.favorite_gear.toLowerCase())
+                    : undefined;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGearPickerOpen((v) => !v);
+                        setWeaponPickerOpen(false);
+                      }}
+                      className="w-full px-2.5 py-2 rounded bg-[#141824] border border-white/12 hover:border-[var(--accent-color)]/60 flex items-center justify-between gap-2 text-left transition-colors"
+                    >
+                      {profile.favorite_gear ? (
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Division2AutoIcon
+                            name={profile.favorite_gear}
+                            category={selectedMeta?.category ?? 'brand'}
+                            slot={selectedMeta?.slot}
+                            rarity={selectedMeta?.rarity}
+                            remoteUrl={selectedMeta?.iconUrl}
+                            size="xs"
+                            className="shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-white truncate">
+                              {profile.favorite_gear}
+                            </div>
+                            <div className="text-[9.5px] text-slate-400 truncate">
+                              {selectedMeta
+                                ? `${selectedMeta.rarity} · ${selectedMeta.slot || selectedMeta.subtype}`
+                                : 'Custom Gear'}
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-400">
+                          Choose favorite gear or exotic armor...
+                        </span>
+                      )}
+                      <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    </button>
+                  );
+                })()}
+
+                {gearPickerOpen && (
+                  <div className="p-2 rounded bg-[#0D111B] border border-white/15 space-y-1.5">
+                    <input
+                      type="text"
+                      value={gearQuery}
+                      onChange={(e) => setGearQuery(e.target.value)}
+                      placeholder="Search armor, exotics, sets (Striker's, Memento...)"
+                      className="w-full px-2 py-1.5 text-[11px] bg-[#141824] border border-white/12 rounded text-white placeholder:text-slate-500 focus:outline-none focus:border-[var(--accent-color)]"
+                    />
+                    <div className="max-h-[150px] overflow-y-auto hud-scroll space-y-1">
+                      {filteredGear.map((item) => {
+                        const isPicked = profile.favorite_gear === item.name;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              void onUpdateProfile({
+                                ...profile,
+                                favorite_gear: item.name,
+                              });
+                              setGearPickerOpen(false);
+                            }}
+                            className={`w-full px-2 py-1.5 rounded border flex items-center justify-between gap-2 text-left transition-colors ${
+                              isPicked
+                                ? 'bg-[var(--accent-color)]/15 border-[var(--accent-color)]/60'
+                                : 'bg-[#131826] hover:bg-[#192136] border-white/10'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <Division2AutoIcon
+                                name={item.name}
+                                category={item.category}
+                                slot={item.slot}
+                                rarity={item.rarity}
+                                remoteUrl={item.iconUrl}
+                                size="xs"
+                                className="shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <div className="text-[11px] font-semibold text-white truncate">
+                                  {item.name}
+                                </div>
+                                <div className="text-[9.5px] text-slate-400 truncate">
+                                  {item.rarity} · {item.slot || item.subtype}
+                                </div>
+                              </div>
+                            </div>
+                            {isPicked && (
+                              <Check className="w-3.5 h-3.5 text-[var(--accent-color)] shrink-0" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </section>
 
               <section className="space-y-1.5">

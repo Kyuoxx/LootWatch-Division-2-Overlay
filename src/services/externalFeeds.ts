@@ -24,6 +24,7 @@ export interface DivGamingPayload {
   news: DivGamingNewsArticle[];
   vendors: VendorEntry[];
   vendorUsedFallback: boolean;
+  vendorsUpdatedAt: string;
   status: FeedSyncStatus;
 }
 
@@ -40,6 +41,11 @@ const DIVGAMING_NEWS_ENDPOINTS = [
   'https://divgaming.com/feed/',
   'https://divgaming.com/rss',
 ];
+const STEAM_API_BASE_URL = 'https://api.steampowered.com';
+const STEAM_COMM_BASE_URL = 'https://steamcommunity.com';
+const STEAM_NEWS_ENDPOINT =
+  'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=2221490&count=15&maxlength=450';
+const STEAM_RSS_ENDPOINT = 'https://steamcommunity.com/games/2221490/rss';
 const DIVGAMING_BUILDS_ENDPOINTS = [
   'https://divgaming.com/api/v1/builds?limit=50',
   'https://divgaming.com/api/v1/builds',
@@ -49,6 +55,7 @@ const RUBEN_VENDOR_ENDPOINTS = {
   weapons: 'https://rubenalamina.mx/division/weapons.json',
   gear: 'https://rubenalamina.mx/division/gear.json',
   mods: 'https://rubenalamina.mx/division/mods.json',
+  page: 'https://rubenalamina.mx/the-division-weekly-vendor-reset/',
 } as const;
 
 // Faction lookup used ONLY when a live scraped mission row omits a faction icon alt attribute
@@ -245,6 +252,10 @@ async function fetchLiveText(url: string, apiKey?: string): Promise<string> {
     proxyUrl = `/__proxy/divgaming${url.slice(DIVGAMING_BASE_URL.length)}`;
   } else if (url.startsWith(RUBEN_BASE_URL)) {
     proxyUrl = `/__proxy/rubenalamina${url.slice(RUBEN_BASE_URL.length)}`;
+  } else if (url.startsWith(STEAM_API_BASE_URL)) {
+    proxyUrl = `/__proxy/steamapi${url.slice(STEAM_API_BASE_URL.length)}`;
+  } else if (url.startsWith(STEAM_COMM_BASE_URL)) {
+    proxyUrl = `/__proxy/steam${url.slice(STEAM_COMM_BASE_URL.length)}`;
   }
 
   const target = proxyUrl ?? url;
@@ -707,10 +718,17 @@ function inferNewsCategory(
   if (
     combined.includes('patch') ||
     combined.includes('title update') ||
+    /\btu\s?\d+(?:\.\d+)?\b/i.test(combined) ||
     combined.includes('maintenance') ||
     combined.includes('hotfix') ||
     combined.includes('bug fix') ||
-    combined.includes('known issue')
+    combined.includes('known issue') ||
+    combined.includes('balance') ||
+    combined.includes('pts') ||
+    combined.includes('changelog') ||
+    combined.includes('release notes') ||
+    combined.includes('server restart') ||
+    combined.includes('downtime')
   ) {
     return 'Patch Notes';
   }
@@ -935,13 +953,103 @@ function parseDivGamingNewsJson(raw: string): DivGamingNewsArticle[] {
   }
 }
 
+function cleanSteamSummaryText(raw: string): string {
+  return raw
+    .replace(/\[img\][\s\S]*?\[\/img\]/gi, ' ')
+    .replace(/\[url=[^\]]*\]/gi, '')
+    .replace(/\[\/?url\]/gi, '')
+    .replace(/\[\/?[a-z0-9*_= -]+\]/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 240);
+}
+
+function parseSteamNewsJson(raw: string): DivGamingNewsArticle[] {
+  try {
+    const parsed = JSON.parse(raw) as {
+      appnews?: {
+        newsitems?: Array<{
+          gid?: string;
+          title?: string;
+          url?: string;
+          author?: string;
+          contents?: string;
+          feedlabel?: string;
+          date?: number;
+        }>;
+      };
+    };
+    const items = parsed?.appnews?.newsitems;
+    if (!Array.isArray(items) || items.length === 0) return [];
+
+    return items
+      .filter((item) => Boolean(item?.title?.trim()))
+      .map((item, idx) => {
+        const title = item.title!.replace(/\s+/g, ' ').trim();
+        const summary = cleanSteamSummaryText(item.contents ?? '');
+        const publishedAtMs =
+          typeof item.date === 'number' && Number.isFinite(item.date)
+            ? item.date * 1000
+            : undefined;
+        const sourceLabel =
+          item.feedlabel?.trim() || item.author?.trim() || 'Ubisoft / Steam';
+        return {
+          id: `steam-news-${item.gid ?? idx}`,
+          title,
+          date: formatRelativeNewsDate(publishedAtMs),
+          publishedAtMs,
+          sourceName:
+            sourceLabel.toLowerCase().includes('steam') ||
+            sourceLabel.toLowerCase().includes('ubisoft')
+              ? sourceLabel
+              : `Official (${sourceLabel})`,
+          category: inferNewsCategory(title, summary, 'official'),
+          summary: summary || 'Official Tom Clancy’s The Division 2 announcement.',
+          url: item.url?.trim() || 'https://steamcommunity.com/app/2221490/allnews/',
+        };
+      });
+  } catch {
+    return [];
+  }
+}
+
+async function fetchOfficialDivisionNews(): Promise<DivGamingNewsArticle[]> {
+  try {
+    const rawJson = await fetchLiveText(STEAM_NEWS_ENDPOINT);
+    const items = parseSteamNewsJson(rawJson);
+    if (items.length > 0) return items;
+  } catch {
+    // fall through to RSS
+  }
+
+  try {
+    const rssXml = await fetchLiveText(STEAM_RSS_ENDPOINT);
+    return parseDivGamingRss(rssXml).map((item) => ({
+      ...item,
+      sourceName: 'Official Steam Wire',
+      category: inferNewsCategory(item.title, item.summary, 'official'),
+    }));
+  } catch {
+    return [];
+  }
+}
+
 function sortAndDedupeNews(articles: DivGamingNewsArticle[]): DivGamingNewsArticle[] {
   const deduped: DivGamingNewsArticle[] = [];
-  const seen = new Set<string>();
+  const seenTitleUrl = new Set<string>();
+  const seenNormalizedTitle = new Set<string>();
   for (const a of articles) {
-    const key = `${a.title.toLowerCase()}::${(a.url ?? '').toLowerCase()}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
+    const urlKey = `${a.title.toLowerCase()}::${(a.url ?? '').toLowerCase()}`;
+    const normTitle = a.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    if (seenTitleUrl.has(urlKey) || (normTitle && seenNormalizedTitle.has(normTitle))) {
+      continue;
+    }
+    seenTitleUrl.add(urlKey);
+    if (normTitle) seenNormalizedTitle.add(normTitle);
     deduped.push(a);
   }
   return deduped.sort((a, b) => (b.publishedAtMs ?? 0) - (a.publishedAtMs ?? 0));
@@ -1045,27 +1153,34 @@ export async function fetchDivGamingFeeds(
   let newsRawSnippet = '';
   let newsError = '';
 
-  for (const endpoint of DIVGAMING_NEWS_ENDPOINTS) {
-    try {
-      const text = await fetchLiveText(endpoint, apiKey);
-      newsRawSnippet = buildDiagnosticSnippet(text);
-      const articles =
-        parseDivGamingNewsHtml(text).length > 0
-          ? parseDivGamingNewsHtml(text)
-          : parseDivGamingRss(text).length > 0
-            ? parseDivGamingRss(text)
-            : parseDivGamingNewsJson(text);
+  const [divGamingArticles, officialNewsArticles] = await Promise.all([
+    (async () => {
+      for (const endpoint of DIVGAMING_NEWS_ENDPOINTS) {
+        try {
+          const text = await fetchLiveText(endpoint, apiKey);
+          newsRawSnippet = buildDiagnosticSnippet(text);
+          const articles =
+            parseDivGamingNewsHtml(text).length > 0
+              ? parseDivGamingNewsHtml(text)
+              : parseDivGamingRss(text).length > 0
+                ? parseDivGamingRss(text)
+                : parseDivGamingNewsJson(text);
 
-      if (articles.length > 0) {
-        parsedNews = sortAndDedupeNews(articles);
-        newsSourceUrl = endpoint;
-        break;
+          if (articles.length > 0) {
+            newsSourceUrl = endpoint;
+            return articles;
+          }
+          newsError = `Fetched ${text.length.toLocaleString()} bytes from ${endpoint}, but found 0 news articles.`;
+        } catch (err) {
+          newsError = err instanceof Error ? err.message : String(err);
+        }
       }
-      newsError = `Fetched ${text.length.toLocaleString()} bytes from ${endpoint}, but found 0 news articles.`;
-    } catch (err) {
-      newsError = err instanceof Error ? err.message : String(err);
-    }
-  }
+      return [] as DivGamingNewsArticle[];
+    })(),
+    fetchOfficialDivisionNews(),
+  ]);
+
+  parsedNews = sortAndDedupeNews([...divGamingArticles, ...officialNewsArticles]);
 
   // Fetch live popular seasonal Community Builds from DivGaming API (`divgaming.com/api/v1/builds`)
   let communityBuilds: DivGamingCommunityBuild[] = FALLBACK_COMMUNITY_BUILDS;
@@ -1084,14 +1199,16 @@ export async function fetchDivGamingFeeds(
     }
   }
 
-  // Live Weekly Vendors & Cassie Mendoza inventory (live JSON feeds with safe bundled fallback)
+  // Live Weekly Vendors & Cassie Mendoza inventory (live JSON feeds + page modified_time with safe fallback)
   let vendorUsedFallback = true;
   let vendors: VendorEntry[] = BUNDLED_WEEKLY_VENDORS;
+  let vendorsUpdatedAt = 'Offline Weekly Catalog';
   try {
-    const liveVendors = await fetchLiveWeeklyVendors();
-    if (liveVendors.length > 0) {
-      vendors = liveVendors;
+    const liveVendorResult = await fetchLiveWeeklyVendors();
+    if (liveVendorResult.vendors.length > 0) {
+      vendors = liveVendorResult.vendors;
       vendorUsedFallback = false;
+      vendorsUpdatedAt = liveVendorResult.updatedAtText;
     }
   } catch {
     vendorUsedFallback = true;
@@ -1107,11 +1224,12 @@ export async function fetchDivGamingFeeds(
     news: parsedNews,
     vendors,
     vendorUsedFallback,
+    vendorsUpdatedAt,
     status: {
       source: 'divgaming',
       live: liveNewsOk || liveBuildsCount > 0,
       label: liveNewsOk
-        ? `Updated from divgaming.com at ${hhmm}`
+        ? `Updated live at ${hhmm}`
         : liveBuildsCount > 0
           ? `Community Builds synced at ${hhmm}`
           : 'divgaming.com • News Sync Failed',
@@ -1119,8 +1237,8 @@ export async function fetchDivGamingFeeds(
       sourceUrl: newsSourceUrl,
       rawSnippet: newsRawSnippet || undefined,
       detail: liveNewsOk
-        ? `Loaded ${parsedNews.length} live Division 2 news stories and ${liveBuildsCount || communityBuilds.length} seasonal community builds from divgaming.com.`
-        : newsError || 'Could not load live Division 2 news from divgaming.com.',
+        ? `Loaded ${parsedNews.length} live Division 2 stories (${divGamingArticles.length} DivGaming + ${officialNewsArticles.length} Official) & ${liveBuildsCount || communityBuilds.length} builds.`
+        : newsError || 'Could not load live Division 2 news.',
     },
   };
 }
@@ -1689,11 +1807,62 @@ function resolveVendorMeta(rawVendor: string): RubenVendorMeta {
   };
 }
 
-async function fetchLiveWeeklyVendors(): Promise<VendorEntry[]> {
-  const [weaponsRes, gearRes, modsRes] = await Promise.allSettled([
+function computeCurrentWeeklyResetLabel(): string {
+  const now = new Date();
+  const day = now.getUTCDay();
+  const daysSinceTue = (day - 2 + 7) % 7;
+  const candidate = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - daysSinceTue, 8, 0, 0)
+  );
+  if (candidate.getTime() > now.getTime()) {
+    candidate.setUTCDate(candidate.getUTCDate() - 7);
+  }
+  return candidate.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }) + ' · 08:00 UTC';
+}
+
+function extractVendorUpdatedTimestamp(pageHtml?: string): string {
+  if (pageHtml) {
+    const metaMatch = pageHtml.match(
+      /<meta[^>]+property=["']article:modified_time["'][^>]+content=["']([^"']+)["']/i
+    );
+    const iso = metaMatch?.[1]?.trim();
+    if (iso) {
+      const parsedMs = Date.parse(iso);
+      if (Number.isFinite(parsedMs)) {
+        const d = new Date(parsedMs);
+        const datePart = d.toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+        });
+        const timePart = d.toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+        return `${datePart} · ${timePart}`;
+      }
+    }
+
+    const lastUpdatedMatch = pageHtml.match(/Last updated:\s*([^<\n]+)/i);
+    if (lastUpdatedMatch?.[1]) {
+      return lastUpdatedMatch[1].replace(/\s+/g, ' ').trim();
+    }
+  }
+  return `Tue Reset (${computeCurrentWeeklyResetLabel()})`;
+}
+
+async function fetchLiveWeeklyVendors(): Promise<{
+  vendors: VendorEntry[];
+  updatedAtText: string;
+}> {
+  const [weaponsRes, gearRes, modsRes, pageRes] = await Promise.allSettled([
     fetchLiveText(RUBEN_VENDOR_ENDPOINTS.weapons),
     fetchLiveText(RUBEN_VENDOR_ENDPOINTS.gear),
     fetchLiveText(RUBEN_VENDOR_ENDPOINTS.mods),
+    fetchLiveText(RUBEN_VENDOR_ENDPOINTS.page),
   ]);
 
   const parseArray = (res: PromiseSettledResult<string>): Record<string, unknown>[] => {
@@ -1711,10 +1880,13 @@ async function fetchLiveWeeklyVendors(): Promise<VendorEntry[]> {
   const weapons = parseArray(weaponsRes);
   const gear = parseArray(gearRes);
   const mods = parseArray(modsRes);
+  const pageHtml = pageRes.status === 'fulfilled' ? pageRes.value : undefined;
 
   if (weapons.length === 0 && gear.length === 0 && mods.length === 0) {
-    return [];
+    return { vendors: [], updatedAtText: 'Offline Weekly Catalog' };
   }
+
+  const updatedAtText = extractVendorUpdatedTimestamp(pageHtml);
 
   const byVendor = new Map<string, { meta: RubenVendorMeta; entry: VendorEntry }>();
   const ensureVendor = (rawVendor: string): VendorEntry => {
@@ -1845,5 +2017,8 @@ async function fetchLiveWeeklyVendors(): Promise<VendorEntry[]> {
     }
   }
 
-  return ordered;
+  return {
+    vendors: ordered,
+    updatedAtText,
+  };
 }

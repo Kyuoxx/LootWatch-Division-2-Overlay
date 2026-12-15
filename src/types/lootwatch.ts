@@ -9,7 +9,16 @@ export type HudTab =
 
 export type GameId = 'division2' | 'destiny2' | 'diablo4';
 
-export type ThemeAccentId = 'shd-orange' | 'rogue-crimson' | 'hunter-cyan' | 'eclipse-emerald';
+export type ThemeAccentId =
+  | 'shd-orange'
+  | 'rogue-crimson'
+  | 'hunter-cyan'
+  | 'black-tusk'
+  | 'hyenas'
+  | 'outcasts'
+  | 'true-sons'
+  | 'cleaners'
+  | 'custom';
 
 export type DensityMode = 'standard' | 'compact';
 
@@ -191,6 +200,8 @@ export interface FeaturedProfileItem {
   subtitle: string;
 }
 
+export type FavoriteRole = 'Tank' | 'DPS' | 'Support' | 'Healer';
+
 export interface AgentProfile {
   id: string;
   discord_id?: string;
@@ -202,7 +213,10 @@ export interface AgentProfile {
   last_played_at?: string;
   current_activity?: string;
   active_build_name?: string;
-  favorite_activity: string;
+  favorite_activity?: string;
+  favorite_role?: FavoriteRole;
+  favorite_weapon?: string;
+  favorite_gear?: string;
   showcased_build_ids: string[];
   featured_items: FeaturedProfileItem[];
   updated_at?: string;
@@ -276,6 +290,9 @@ export interface FriendRecord {
   current_activity?: string;
   active_build_name?: string;
   favorite_activity?: string;
+  favorite_role?: FavoriteRole;
+  favorite_weapon?: string;
+  favorite_gear?: string;
   status: 'accepted' | 'pending';
   is_incoming?: boolean;
 }
@@ -292,7 +309,12 @@ export interface SharedBuildRecord {
   created_at: string;
 }
 
-export type ArcadeGameType = 'battleship' | 'tictactoe' | 'pool';
+export type ArcadeGameType =
+  | 'battleship'
+  | 'tictactoe'
+  | 'pool'
+  | 'tetris'
+  | 'connect4';
 
 export interface ArcadeRecord {
   id: string;
@@ -304,6 +326,10 @@ export interface ArcadeRecord {
   tictactoe_losses: number;
   pool_wins?: number;
   pool_losses?: number;
+  tetris_wins?: number;
+  tetris_losses?: number;
+  connect4_wins?: number;
+  connect4_losses?: number;
   updated_at?: string;
 }
 
@@ -316,6 +342,7 @@ export interface ArcadeChallengeInvite {
   fromUsername?: string;
   toUserId: string;
   toDisplayName: string;
+  maxPlayers?: number;
   createdAt: string;
 }
 
@@ -332,7 +359,10 @@ export interface ArcadeChallengeResponse {
 export type GameExitAction = 'hide' | 'exit';
 
 export interface OverlaySettings {
+  settingsVersion?: number;
   themeAccent: ThemeAccentId;
+  customThemeColor?: string;
+  festiveTheme?: boolean;
   opacity: number;
   uiScale: number;
   windowPreset: WindowSizePreset;
@@ -343,10 +373,13 @@ export interface OverlaySettings {
   divGamingApiKeyOverride: string;
   toggleHotkey: string;
   startWithWindows: boolean;
+  autoLaunchWithGame: boolean;
   autoOpenOnGameStart: boolean;
   autoHideOnGameFocus: boolean;
   onGameExitAction: GameExitAction;
   minimizeToTrayOnClose: boolean;
   discordRichPresenceEnabled: boolean;
+  discordClientId: string;
   discordActivityStatus: string;
+  discordActivityDetail?: string;
 }

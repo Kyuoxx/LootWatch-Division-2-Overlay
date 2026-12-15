@@ -207,6 +207,7 @@ export function ItemDetailSidePanel({
           <div className="flex items-start gap-3">
             <Division2AutoIcon
               name={item.name}
+              itemId={item.id}
               category={item.category}
               slot={item.subtype}
               rarity={item.rarity}

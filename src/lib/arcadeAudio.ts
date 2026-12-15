@@ -492,3 +492,170 @@ export function playPoolScratch(): void {
   });
 }
 
+// =========================================================================
+// 8-BIT TETRIS VS & CONNECT 4 SOUND EFFECTS
+// =========================================================================
+
+/** 8-Bit Tetris: Crisp subtle lateral tick when shifting a tetromino */
+export function playTetrisMove(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  scheduleTone(ctx, {
+    type: 'square',
+    freqStart: 320,
+    freqEnd: 360,
+    startTime: now,
+    duration: 0.025,
+    gainPeak: 0.045,
+  });
+}
+
+/** 8-Bit Tetris: Quick pitch blip when rotating or holding a tetromino */
+export function playTetrisRotate(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  scheduleTone(ctx, {
+    type: 'triangle',
+    freqStart: 540,
+    freqEnd: 740,
+    startTime: now,
+    duration: 0.042,
+    gainPeak: 0.07,
+  });
+}
+
+/** 8-Bit Tetris: Punchy arcade thud on hard drop */
+export function playTetrisHardDrop(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  scheduleTone(ctx, {
+    type: 'triangle',
+    freqStart: 280,
+    freqEnd: 82,
+    startTime: now,
+    duration: 0.075,
+    gainPeak: 0.13,
+  });
+  scheduleTone(ctx, {
+    type: 'square',
+    freqStart: 165,
+    freqEnd: 95,
+    startTime: now,
+    duration: 0.04,
+    gainPeak: 0.06,
+  });
+}
+
+/** 8-Bit Tetris: Ascending line-clear chime (special 4-note arpeggio for a 4-line Tetris) */
+export function playTetrisLineClear(lines: number): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  if (lines >= 4) {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      scheduleTone(ctx, {
+        type: 'square',
+        freqStart: freq,
+        startTime: now + idx * 0.055,
+        duration: idx === notes.length - 1 ? 0.22 : 0.07,
+        gainPeak: 0.1,
+      });
+    });
+    return;
+  }
+
+  const count = Math.max(1, Math.min(3, lines));
+  const baseFreqs = [493.88, 659.25, 783.99];
+  for (let i = 0; i < count; i += 1) {
+    scheduleTone(ctx, {
+      type: 'square',
+      freqStart: baseFreqs[i],
+      startTime: now + i * 0.05,
+      duration: 0.09,
+      gainPeak: 0.09,
+    });
+  }
+}
+
+/** 8-Bit Tetris: Urgent two-tone pulse when sending or receiving garbage lines */
+export function playTetrisGarbageAttack(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  scheduleTone(ctx, {
+    type: 'sawtooth',
+    freqStart: 220,
+    freqEnd: 150,
+    startTime: now,
+    duration: 0.08,
+    gainPeak: 0.09,
+  });
+  scheduleTone(ctx, {
+    type: 'sawtooth',
+    freqStart: 310,
+    freqEnd: 195,
+    startTime: now + 0.085,
+    duration: 0.1,
+    gainPeak: 0.095,
+  });
+}
+
+/** 8-Bit Tetris: Descending glitch when topped out / eliminated */
+export function playTetrisEliminated(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  [392, 330, 262, 165].forEach((freq, idx) => {
+    scheduleTone(ctx, {
+      type: 'sawtooth',
+      freqStart: freq,
+      freqEnd: freq * 0.85,
+      startTime: now + idx * 0.08,
+      duration: 0.11,
+      gainPeak: 0.09,
+    });
+  });
+}
+
+/** 8-Bit Connect 4: Subtle hover tick when moving over columns */
+export function playConnect4ColumnTick(): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  scheduleTone(ctx, {
+    type: 'square',
+    freqStart: 620,
+    startTime: now,
+    duration: 0.018,
+    gainPeak: 0.035,
+  });
+}
+
+/** 8-Bit Connect 4: Falling whistle sweep + solid plastic slot clink */
+export function playConnect4DiscDrop(isPrimaryPlayer = true): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  scheduleTone(ctx, {
+    type: 'triangle',
+    freqStart: isPrimaryPlayer ? 660 : 560,
+    freqEnd: isPrimaryPlayer ? 240 : 210,
+    startTime: now,
+    duration: 0.08,
+    gainPeak: 0.08,
+  });
+  scheduleTone(ctx, {
+    type: 'square',
+    freqStart: isPrimaryPlayer ? 440 : 392,
+    freqEnd: 190,
+    startTime: now + 0.075,
+    duration: 0.055,
+    gainPeak: 0.11,
+  });
+}
+
+

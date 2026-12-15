@@ -60,7 +60,13 @@ export function ArcadeInviteToastWindow({
       ? '8-Bit Battleship'
       : invite.gameType === 'pool'
         ? '3D Pixel 8-Ball Pool'
-        : '8-Bit Tic-Tac-Toe';
+        : invite.gameType === 'tetris'
+          ? invite.maxPlayers && invite.maxPlayers > 2
+            ? '8-Bit Tetris VS (4P)'
+            : '8-Bit Tetris VS'
+          : invite.gameType === 'connect4'
+            ? '8-Bit Connect 4'
+            : '8-Bit Tic-Tac-Toe';
   const pct = Math.max(0, Math.min(100, (secondsLeft / TOAST_LIFETIME_SEC) * 100));
 
   return (

@@ -27,21 +27,31 @@ import { SettingsTab } from './SettingsTab';
 import { BottomTimerTicker } from './BottomTimerTicker';
 import { ItemDetailSidePanel } from './ItemDetailSidePanel';
 import { ItemCompareSidePanel } from './ItemCompareSidePanel';
+import { BuildBreakdownWindow } from './BuildBreakdownWindow';
+import { FestiveEdgeLights, FestiveSnowLayer } from './FestiveOverlayEffects';
 import { SlideOutMenuDrawer } from './SlideOutMenuDrawer';
 import {
   QueueArcadeModal,
   type ActiveArcadeMatchConfig,
 } from './QueueArcadeModal';
+import { ArcadeGamePopoutWindow } from './ArcadeGamePopoutWindow';
+import { WalkthroughPopoutWindow } from './WalkthroughPopoutWindow';
 import { PixelGamepadIcon } from './ArcadePixelSprites';
 import { ChangelogModal } from './ChangelogModal';
 import { DiscordStartupPromptModal } from './DiscordUnlinkedCard';
 import { isArmorItem, isWeaponItem } from '../data/itemDetailEnricher';
+import {
+  resolveCatalogItemForCache,
+  resolveCatalogItemForTargetLoot,
+} from '../data';
 import type { WalkthroughGuide } from '../data/walkthroughsCatalog';
 import {
   getSavedWindowBounds,
   setOverlayExtension,
   setOverlaySize,
+  type DiscordRpcStatus,
 } from '../lib/tauriOverlay';
+import { resolveThemeAccent } from '../lib/themeAccents';
 import {
   WINDOW_SIZE_PRESETS,
   type AgentProfile,
@@ -58,21 +68,14 @@ import {
   type ProtoTrackCache,
   type ProtoTrackMission,
   type SharedBuildRecord,
-  type ThemeAccentId,
   type VendorEntry,
   type WindowSizePreset,
   type WishlistRecord,
 } from '../types/lootwatch';
 
-const ACCENT_HEX: Record<ThemeAccentId, string> = {
-  'shd-orange': '#FF6B00',
-  'rogue-crimson': '#EF4444',
-  'hunter-cyan': '#06B6D4',
-  'eclipse-emerald': '#10B981',
-};
-
 const DETAIL_PANEL_WIDTH = 340;
 const COMPARE_PANEL_WIDTH = 340;
+const BUILD_BREAKDOWN_PANEL_WIDTH = 480;
 
 interface LootWatchHudProps {
   fullViewport?: boolean;
@@ -86,11 +89,14 @@ interface LootWatchHudProps {
   onToggleStartWithWindows: (
     enabled: boolean
   ) => Promise<{ ok: boolean; enabled: boolean; error?: string }>;
+  onToggleAutoLaunchWithGame: (
+    enabled: boolean
+  ) => Promise<{ ok: boolean; enabled: boolean; error?: string }>;
   isClickThrough: boolean;
   isOverlayVisible?: boolean;
   isPinned: boolean;
   onTogglePin: () => void;
-  onMouseDownDrag?: (e: React.MouseEvent<HTMLDivElement>) => void;
+  onMouseDownDrag?: (e: React.MouseEvent<HTMLElement>) => void;
   // Live Feed Props
   protoMissions: ProtoTrackMission[];
   protoCaches: ProtoTrackCache[];
@@ -98,6 +104,7 @@ interface LootWatchHudProps {
   news: DivGamingNewsArticle[];
   vendors: VendorEntry[];
   vendorUsedFallback: boolean;
+  vendorsUpdatedAt?: string;
   syncStatuses: {
     prototrack: FeedSyncStatus;
     divgaming: FeedSyncStatus;
@@ -151,21 +158,32 @@ interface LootWatchHudProps {
   arcadeInviteFeedback: string | null;
   onOpenArcadeMenu: () => void;
   onCloseArcadeMenu: () => void;
+  onBackToArcadeMenu: () => void;
+  onLaunchArcadeGamePopout?: (matchConfig: ActiveArcadeMatchConfig) => Promise<boolean>;
   onSendArcadeFriendInvite: (
-    friend: FriendRecord,
+    friend: FriendRecord | FriendRecord[],
     gameType: ArcadeGameType
   ) => Promise<ActiveArcadeMatchConfig>;
+  onInviteFriendToExistingRoom?: (
+    friend: FriendRecord,
+    roomId: string,
+    gameType: ArcadeGameType
+  ) => Promise<{ ok: boolean; error?: string }>;
   onChallengeFriendFromDrawer: (
     friend: FriendRecord,
     gameType: ArcadeGameType
   ) => void;
-  // Pop-Out Windows, Setup Wizard & Walkthrough Progress
+  // In-App Expanded Walkthroughs, Setup Wizard & Build Breakdown
   onOpenSetupWizard: () => void;
   onOpenBuildBreakdown: (build: BuildRecord) => void;
+  expandedWalkthrough: WalkthroughGuide | null;
+  onCloseExpandedWalkthrough: () => void;
   onOpenWalkthroughPopout: (guide: WalkthroughGuide) => void;
+  onPreviewWalkthrough?: (guide: WalkthroughGuide) => void;
   walkthroughCompletedIds: Set<string>;
   onToggleWalkthroughCompleted: (id: string) => void;
-  // Auto-Updater (Tauri v2 GitHub Releases)
+  // Discord Rich Presence & Auto-Updater
+  discordRpcStatus: DiscordRpcStatus;
   updateState: AppUpdateState;
   onCheckForUpdates: () => void;
   onInstallUpdate: () => void;
@@ -179,6 +197,7 @@ export function LootWatchHud({
   onUpdateSettings,
   onRebindToggleHotkey,
   onToggleStartWithWindows,
+  onToggleAutoLaunchWithGame,
   isClickThrough,
   isOverlayVisible = true,
   isPinned,
@@ -190,6 +209,7 @@ export function LootWatchHud({
   news,
   vendors,
   vendorUsedFallback,
+  vendorsUpdatedAt,
   syncStatuses,
   isRefreshing,
   onForceRefresh,
@@ -228,13 +248,20 @@ export function LootWatchHud({
   arcadeInviteFeedback,
   onOpenArcadeMenu,
   onCloseArcadeMenu,
+  onBackToArcadeMenu,
+  onLaunchArcadeGamePopout,
   onSendArcadeFriendInvite,
+  onInviteFriendToExistingRoom,
   onChallengeFriendFromDrawer,
   onOpenSetupWizard,
   onOpenBuildBreakdown,
+  expandedWalkthrough,
+  onCloseExpandedWalkthrough,
   onOpenWalkthroughPopout,
+  onPreviewWalkthrough,
   walkthroughCompletedIds,
   onToggleWalkthroughCompleted,
+  discordRpcStatus,
   updateState,
   onCheckForUpdates,
   onInstallUpdate,
@@ -245,10 +272,14 @@ export function LootWatchHud({
     useState<BuildRecord | null>(null);
   const [selectedDetailItem, setSelectedDetailItem] =
     useState<DivisionCatalogItem | null>(null);
+  const [selectedBreakdownBuild, setSelectedBreakdownBuild] =
+    useState<BuildRecord | null>(null);
   const [selectedWishlistId, setSelectedWishlistId] = useState<string | null>(null);
-  const [detailSourceTab, setDetailSourceTab] = useState<'search' | 'wishlist' | null>(
-    null
-  );
+  const [selectedHappeningDetailId, setSelectedHappeningDetailId] =
+    useState<string | null>(null);
+  const [detailSourceTab, setDetailSourceTab] = useState<
+    'happening' | 'search' | 'wishlist' | 'workbench' | null
+  >(null);
   const [compareOpen, setCompareOpen] = useState(false);
   const [compareItem, setCompareItem] = useState<DivisionCatalogItem | null>(null);
   const [overlapStats, setOverlapStats] = useState(false);
@@ -276,27 +307,43 @@ export function LootWatchHud({
 
   const presetSpec =
     WINDOW_SIZE_PRESETS[settings.windowPreset] ?? WINDOW_SIZE_PRESETS.standard;
+  const isArcadeArenaExpanded = arcadeOpen && activeArcadeMatch !== null;
+  const isWalkthroughExpanded = expandedWalkthrough !== null;
+  const isExpandedPanelView = isArcadeArenaExpanded || isWalkthroughExpanded;
+
+  const isBuildBreakdownOpen =
+    !isExpandedPanelView &&
+    activeTab === 'workbench' &&
+    selectedBreakdownBuild !== null;
+
   const isDetailOpen =
+    !isExpandedPanelView &&
     selectedDetailItem !== null &&
-    ((activeTab === 'search' && detailSourceTab === 'search') ||
-      (activeTab === 'wishlist' && detailSourceTab === 'wishlist'));
+    ((activeTab === 'happening' && detailSourceTab === 'happening') ||
+      (activeTab === 'search' && detailSourceTab === 'search') ||
+      (activeTab === 'wishlist' && detailSourceTab === 'wishlist') ||
+      (activeTab === 'workbench' &&
+        detailSourceTab === 'workbench' &&
+        isBuildBreakdownOpen));
   const canCompareSelected =
     selectedDetailItem !== null &&
     (isWeaponItem(selectedDetailItem) || isArmorItem(selectedDetailItem));
   const isCompareOpen = isDetailOpen && canCompareSelected && compareOpen;
 
-  const extensionWidth =
-    (isDetailOpen ? DETAIL_PANEL_WIDTH : 0) +
-    (isCompareOpen ? COMPARE_PANEL_WIDTH : 0);
-
   // Lock the main overlay column width to the user's current width W so opening
-  // Item Detail or Compare NEVER shrinks, compresses, or reflows the primary column.
+  // Build Breakdown, Item Detail, or Compare NEVER shrinks or reflows the primary column.
   const [lockedBaseWidth, setLockedBaseWidth] = useState<number>(() => {
     if (fullViewport && typeof window !== 'undefined' && window.innerWidth >= 360) {
       return Math.min(820, Math.max(360, Math.round(window.innerWidth)));
     }
     return presetSpec.width;
   });
+
+  const extensionWidth = isExpandedPanelView
+    ? Math.max(0, Math.max(760, lockedBaseWidth) - lockedBaseWidth)
+    : (isBuildBreakdownOpen ? BUILD_BREAKDOWN_PANEL_WIDTH : 0) +
+      (isDetailOpen ? DETAIL_PANEL_WIDTH : 0) +
+      (isCompareOpen ? COMPARE_PANEL_WIDTH : 0);
 
   // Hydrate lockedBaseWidth from Rust's persisted window bounds on startup
   useEffect(() => {
@@ -312,13 +359,17 @@ export function LootWatchHud({
     };
   }, [fullViewport]);
 
-  // Track manual user window resizes when no right-side extension panel is open
+  const suppressResizeCaptureRef = React.useRef(false);
+  const suppressResizeTimerRef = React.useRef<number | null>(null);
+
+  // Track manual user window resizes when no right-side extension or expanded panel is open
   useEffect(() => {
     if (!fullViewport) {
       setLockedBaseWidth(presetSpec.width);
       return;
     }
     const handleResize = () => {
+      if (suppressResizeCaptureRef.current) return;
       if (extensionWidth === 0 && window.innerWidth >= 360) {
         setLockedBaseWidth(Math.min(820, Math.max(360, Math.round(window.innerWidth))));
       }
@@ -329,31 +380,64 @@ export function LootWatchHud({
 
   const baseHeight = presetSpec.height;
   const expandedWidth = lockedBaseWidth + extensionWidth;
+  const fallbackWidthRef = React.useRef(lockedBaseWidth);
+  const fallbackHeightRef = React.useRef(baseHeight);
+  fallbackWidthRef.current = lockedBaseWidth;
+  fallbackHeightRef.current = baseHeight;
 
-  // Close side-by-side detail & compare panels when switching away from the tab that opened them
+  // Close side-by-side detail, compare & build breakdown panels when opening an expanded panel or switching tabs
   useEffect(() => {
     if (
+      selectedBreakdownBuild !== null &&
+      (isExpandedPanelView || activeTab !== 'workbench')
+    ) {
+      setSelectedBreakdownBuild(null);
+    }
+    if (
       selectedDetailItem !== null &&
-      detailSourceTab !== null &&
-      activeTab !== detailSourceTab
+      (isExpandedPanelView ||
+        (detailSourceTab !== null && activeTab !== detailSourceTab))
     ) {
       setSelectedDetailItem(null);
       setSelectedWishlistId(null);
+      setSelectedHappeningDetailId(null);
       setDetailSourceTab(null);
       setCompareOpen(false);
       setCompareItem(null);
       setOverlapStats(false);
     }
-  }, [activeTab, detailSourceTab, selectedDetailItem]);
+  }, [
+    activeTab,
+    detailSourceTab,
+    isExpandedPanelView,
+    selectedBreakdownBuild,
+    selectedDetailItem,
+  ]);
 
-  // Expand/collapse the native Tauri window strictly outward to the right while anchoring (x, y) & base width W
+  // Expand/collapse the native Tauri window smoothly to 760px (or side detail width) and restore base width W
   useEffect(() => {
     let active = true;
-    void setOverlayExtension(extensionWidth).then((returnedBase) => {
-      if (active && typeof returnedBase === 'number' && returnedBase >= 360) {
-        setLockedBaseWidth(Math.round(returnedBase));
-      }
-    });
+    suppressResizeCaptureRef.current = true;
+    if (suppressResizeTimerRef.current !== null) {
+      window.clearTimeout(suppressResizeTimerRef.current);
+      suppressResizeTimerRef.current = null;
+    }
+    void setOverlayExtension(
+      extensionWidth,
+      fallbackWidthRef.current,
+      fallbackHeightRef.current
+    )
+      .then((returnedBase) => {
+        if (active && typeof returnedBase === 'number' && returnedBase >= 360) {
+          setLockedBaseWidth(Math.round(returnedBase));
+        }
+      })
+      .finally(() => {
+        suppressResizeTimerRef.current = window.setTimeout(() => {
+          suppressResizeCaptureRef.current = false;
+          suppressResizeTimerRef.current = null;
+        }, 180);
+      });
     return () => {
       active = false;
     };
@@ -361,7 +445,10 @@ export function LootWatchHud({
 
   useEffect(() => {
     return () => {
-      void setOverlayExtension(0);
+      if (suppressResizeTimerRef.current !== null) {
+        window.clearTimeout(suppressResizeTimerRef.current);
+      }
+      void setOverlayExtension(0, fallbackWidthRef.current, fallbackHeightRef.current);
     };
   }, []);
 
@@ -373,8 +460,14 @@ export function LootWatchHud({
   };
 
   const activeWishlist = wishlist.filter((w) => !w.acquired);
-  const accentColor = ACCENT_HEX[settings.themeAccent] ?? '#FF6B00';
-  const compact = settings.density === 'compact';
+  const isFestive = Boolean(settings.festiveTheme);
+  const resolvedTheme = resolveThemeAccent(
+    settings.themeAccent,
+    settings.customThemeColor,
+    isFestive
+  );
+  const accentColor = resolvedTheme.hex;
+  const compact = false;
   const uiScale = Math.min(1.25, Math.max(0.8, settings.uiScale ?? 1));
 
   const handleOpenFriendsDrawer = () => {
@@ -394,6 +487,7 @@ export function LootWatchHud({
     }
 
     setSelectedWishlistId(null);
+    setSelectedHappeningDetailId(null);
     setSelectedDetailItem((prev) => {
       if (prev?.id === item.id && detailSourceTab === 'search') {
         setDetailSourceTab(null);
@@ -423,6 +517,7 @@ export function LootWatchHud({
     if (selectedWishlistId === wishlistItem.id && detailSourceTab === 'wishlist') {
       setSelectedDetailItem(null);
       setSelectedWishlistId(null);
+      setSelectedHappeningDetailId(null);
       setDetailSourceTab(null);
       setCompareOpen(false);
       setCompareItem(null);
@@ -439,14 +534,54 @@ export function LootWatchHud({
       setOverlapStats(false);
     }
 
+    setSelectedHappeningDetailId(null);
     setSelectedWishlistId(wishlistItem.id);
     setDetailSourceTab('wishlist');
     setSelectedDetailItem(catalogItem);
   };
 
+  const openHappeningDetail = (
+    targetId: string,
+    catalogItem: DivisionCatalogItem
+  ) => {
+    if (selectedHappeningDetailId === targetId && detailSourceTab === 'happening') {
+      setSelectedDetailItem(null);
+      setSelectedWishlistId(null);
+      setSelectedHappeningDetailId(null);
+      setDetailSourceTab(null);
+      setCompareOpen(false);
+      setCompareItem(null);
+      setOverlapStats(false);
+      return;
+    }
+
+    if (
+      compareItem &&
+      (isWeaponItem(catalogItem) !== isWeaponItem(compareItem) ||
+        compareItem.id === catalogItem.id)
+    ) {
+      setCompareItem(null);
+      setOverlapStats(false);
+    }
+
+    setSelectedWishlistId(null);
+    setSelectedHappeningDetailId(targetId);
+    setDetailSourceTab('happening');
+    setSelectedDetailItem(catalogItem);
+  };
+
+  const handleSelectHappeningMission = (mission: ProtoTrackMission) => {
+    openHappeningDetail(mission.id, resolveCatalogItemForTargetLoot(mission));
+  };
+
+  const handleSelectHappeningCache = (cache: ProtoTrackCache) => {
+    openHappeningDetail(cache.id, resolveCatalogItemForCache(cache));
+  };
+
   const handleCloseDetail = () => {
     setSelectedDetailItem(null);
     setSelectedWishlistId(null);
+    setSelectedHappeningDetailId(null);
     setDetailSourceTab(null);
     setCompareOpen(false);
     setCompareItem(null);
@@ -457,6 +592,41 @@ export function LootWatchHud({
     setCompareOpen(false);
     setCompareItem(null);
     setOverlapStats(false);
+  };
+
+  const handleToggleBuildBreakdown = (build: BuildRecord) => {
+    onOpenBuildBreakdown(build);
+    setSelectedWishlistId(null);
+    setSelectedHappeningDetailId(null);
+    setSelectedBreakdownBuild((prev) => {
+      if (prev?.id === build.id) {
+        if (detailSourceTab === 'workbench') {
+          handleCloseDetail();
+        }
+        return null;
+      }
+      if (detailSourceTab === 'workbench') {
+        handleCloseDetail();
+      }
+      return build;
+    });
+  };
+
+  const handleCloseBuildBreakdown = () => {
+    setSelectedBreakdownBuild(null);
+    if (detailSourceTab === 'workbench') {
+      handleCloseDetail();
+    }
+  };
+
+  const handleInspectBuildItemSideDetail = (item: DivisionCatalogItem) => {
+    setSelectedWishlistId(null);
+    setSelectedHappeningDetailId(null);
+    setDetailSourceTab('workbench');
+    setCompareOpen(false);
+    setCompareItem(null);
+    setOverlapStats(false);
+    setSelectedDetailItem(item);
   };
 
   const railTabs: Array<{
@@ -480,12 +650,16 @@ export function LootWatchHud({
 
   const outerPreviewStyle: React.CSSProperties = fullViewport
     ? ({
-        '--accent-color': accentColor,
+        ...resolvedTheme.cssVars,
+        borderColor: resolvedTheme.borderColor,
+        boxShadow: `0 25px 50px -12px rgba(0, 0, 0, 0.72), ${resolvedTheme.glowShadow}, inset 0 0 0 1px ${resolvedTheme.ringColor}`,
         // Native Windows builds use solid #0D0F14 + Win32 SetLayeredWindowAttributes opacity (zero per-pixel alpha / blur overhead)
         backgroundColor: '#0D0F14',
       } as React.CSSProperties)
     : ({
-        '--accent-color': accentColor,
+        ...resolvedTheme.cssVars,
+        borderColor: resolvedTheme.borderColor,
+        boxShadow: `0 25px 50px -12px rgba(0, 0, 0, 0.72), ${resolvedTheme.glowShadow}, inset 0 0 0 1px ${resolvedTheme.ringColor}`,
         backgroundColor: `rgba(13, 15, 20, ${settings.opacity})`,
         width: `${expandedWidth}px`,
         maxWidth: 'calc(100vw - 32px)',
@@ -497,12 +671,10 @@ export function LootWatchHud({
 
   return (
     <div
-      className={`relative overflow-hidden border transition-[opacity,transform,border-color] duration-[180ms] ease-out ${
-        fullViewport ? 'w-screen h-screen rounded-md' : 'rounded-md shadow-2xl'
+      className={`relative overflow-hidden border transition-[opacity,transform,width,border-color,box-shadow] duration-[180ms] ease-out shadow-2xl ${
+        fullViewport ? 'w-screen h-screen rounded-md' : 'rounded-md'
       } ${
-        isClickThrough
-          ? 'border-[var(--accent-color)]/75 pointer-events-none select-none'
-          : 'border-white/12'
+        isClickThrough ? 'pointer-events-none select-none' : ''
       } ${
         isOverlayVisible
           ? 'opacity-100 scale-100'
@@ -510,11 +682,75 @@ export function LootWatchHud({
       }`}
       style={outerPreviewStyle}
     >
+      {/* Limited Christmas Theme: Falling Snow Background & Top/Bottom Holiday Edge Lights (paused when hidden) */}
+      <FestiveSnowLayer active={isFestive} isPaused={!isOverlayVisible} />
+      <FestiveEdgeLights
+        active={isFestive}
+        isPaused={!isOverlayVisible}
+        edge="top"
+      />
+      <FestiveEdgeLights
+        active={isFestive}
+        isPaused={!isOverlayVisible}
+        edge="bottom"
+      />
+
       {/* Root Scaled HUD Shell (80%–125% smooth zoom across text, icons, cards, rail & side panel) */}
       <div
-        className="flex flex-row w-full h-full min-h-0 min-w-0 overflow-hidden"
+        className="relative z-10 flex flex-row w-full h-full min-h-0 min-w-0 overflow-hidden"
         style={{ zoom: uiScale }}
       >
+        {isArcadeArenaExpanded && activeArcadeMatch ? (
+          <div className="relative flex flex-col w-full h-full min-w-0 min-h-0 overflow-hidden">
+            <div
+              className="h-[2px] w-full shrink-0"
+              style={{ backgroundColor: accentColor }}
+            />
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <ArcadeGamePopoutWindow
+                embedded
+                match={activeArcadeMatch}
+                profile={profile}
+                friends={friends}
+                arcadeRecords={arcadeRecords}
+                isLoggedIn={isLoggedIn}
+                inviteFeedback={arcadeInviteFeedback}
+                initialOpacity={settings.opacity}
+                themeAccent={settings.themeAccent}
+                customThemeColor={settings.customThemeColor}
+                onInviteFriendToRoom={onInviteFriendToExistingRoom}
+                onMatchComplete={onRecordArcadeMatch}
+                onBack={onBackToArcadeMenu}
+                onClose={onCloseArcadeMenu}
+                onMouseDownDrag={onMouseDownDrag}
+              />
+            </div>
+          </div>
+        ) : isWalkthroughExpanded && expandedWalkthrough ? (
+          <div className="relative flex flex-col w-full h-full min-w-0 min-h-0 overflow-hidden">
+            <div
+              className="h-[2px] w-full shrink-0"
+              style={{ backgroundColor: accentColor }}
+            />
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <WalkthroughPopoutWindow
+                embedded
+                guide={expandedWalkthrough}
+                completedIds={walkthroughCompletedIds}
+                onToggleCompleted={onToggleWalkthroughCompleted}
+                initialOpacity={settings.opacity}
+                themeAccent={settings.themeAccent}
+                customThemeColor={settings.customThemeColor}
+                isPinnedOverride={isPinned}
+                onTogglePinOverride={onTogglePin}
+                onOpacityChange={(nextOp) => onUpdateSettings({ opacity: nextOp })}
+                onClose={onCloseExpandedWalkthrough}
+                onMouseDownDrag={onMouseDownDrag}
+              />
+            </div>
+          </div>
+        ) : (
+        <>
         {/* Primary LootWatch Overlay Column — width strictly locked when side extensions open */}
         <div
           className={`relative flex flex-col min-w-0 h-full overflow-hidden ${
@@ -538,6 +774,7 @@ export function LootWatchHud({
             isLoggedIn={isLoggedIn}
             isOverlayVisible={isOverlayVisible}
             isPinned={isPinned}
+            festiveTheme={isFestive}
             onTogglePin={onTogglePin}
             onMouseDownDrag={onMouseDownDrag}
           />
@@ -728,13 +965,19 @@ export function LootWatchHud({
                   caches={protoCaches}
                   vendors={vendors}
                   vendorUsedFallback={vendorUsedFallback}
+                  vendorsUpdatedAt={vendorsUpdatedAt}
                   protoStatus={syncStatuses.prototrack}
                   wishlistedNames={wishlistedNames}
+                  selectedDetailId={
+                    detailSourceTab === 'happening' ? selectedHappeningDetailId : null
+                  }
                   isRefreshing={isRefreshing}
                   compact={compact}
                   isOverlayVisible={isOverlayVisible}
                   onRefreshLive={onForceRefresh}
                   onTrackMission={onTrackMission}
+                  onSelectMissionDetail={handleSelectHappeningMission}
+                  onSelectCacheDetail={handleSelectHappeningCache}
                 />
               )}
 
@@ -783,7 +1026,7 @@ export function LootWatchHud({
                   onSaveBuild={onSaveBuild}
                   onDeleteBuild={onDeleteBuild}
                   onOpenShareBuild={handleOpenShareFromWorkbench}
-                  onOpenBuildBreakdown={onOpenBuildBreakdown}
+                  onOpenBuildBreakdown={handleToggleBuildBreakdown}
                 />
               )}
 
@@ -792,6 +1035,7 @@ export function LootWatchHud({
                   completedIds={walkthroughCompletedIds}
                   onToggleCompleted={onToggleWalkthroughCompleted}
                   onOpenWalkthroughPopout={onOpenWalkthroughPopout}
+                  onPreviewWalkthrough={onPreviewWalkthrough}
                   isLoggedIn={isLoggedIn}
                 />
               )}
@@ -812,7 +1056,7 @@ export function LootWatchHud({
                   onUpdateSettings={onUpdateSettings}
                   onSelectWindowPreset={handleSelectWindowPreset}
                   onRebindToggleHotkey={onRebindToggleHotkey}
-                  onToggleStartWithWindows={onToggleStartWithWindows}
+                  onToggleAutoLaunchWithGame={onToggleAutoLaunchWithGame}
                   onForceRefresh={onForceRefresh}
                   isRefreshing={isRefreshing}
                   onResetDiscordPrompt={onResetDiscordPrompt}
@@ -820,6 +1064,7 @@ export function LootWatchHud({
                   onClearCache={onClearCache}
                   onOpenChangelog={() => setChangelogOpen(true)}
                   syncStatuses={syncStatuses}
+                  discordRpcStatus={discordRpcStatus}
                   updateState={updateState}
                   onCheckForUpdates={onCheckForUpdates}
                   onInstallUpdate={onInstallUpdate}
@@ -864,8 +1109,12 @@ export function LootWatchHud({
             }}
             discordRichPresenceEnabled={settings.discordRichPresenceEnabled}
             discordActivityStatus={settings.discordActivityStatus}
+            discordActivityDetail={settings.discordActivityDetail}
             onChangeDiscordActivity={(status) =>
-              onUpdateSettings({ discordActivityStatus: status })
+              onUpdateSettings({
+                discordActivityStatus: status,
+                discordActivityDetail: '',
+              })
             }
           />
 
@@ -878,7 +1127,9 @@ export function LootWatchHud({
               arcadeRecords={arcadeRecords}
               isLoggedIn={isLoggedIn}
               inviteFeedback={arcadeInviteFeedback}
+              onLaunchGamePopout={onLaunchArcadeGamePopout}
               onSendFriendInvite={onSendArcadeFriendInvite}
+              onInviteFriendToRoom={onInviteFriendToExistingRoom}
               onMatchComplete={onRecordArcadeMatch}
               onClose={onCloseArcadeMenu}
             />
@@ -899,6 +1150,21 @@ export function LootWatchHud({
             />
           )}
         </div>
+
+        {/* Attached Side-by-Side Build Breakdown Extension (+480px right, matching Search pop-out) */}
+        {isBuildBreakdownOpen && selectedBreakdownBuild && (
+          <BuildBreakdownWindow
+            embedded
+            build={selectedBreakdownBuild}
+            opacity={Math.max(0.94, settings.opacity)}
+            themeAccent={settings.themeAccent}
+            customThemeColor={settings.customThemeColor}
+            festiveTheme={isFestive}
+            widthPx={Math.round(BUILD_BREAKDOWN_PANEL_WIDTH / uiScale)}
+            onInspectSideDetail={handleInspectBuildItemSideDetail}
+            onClose={handleCloseBuildBreakdown}
+          />
+        )}
 
         {/* Attached Side-by-Side Item Detail & Stat Graph Extension (+340px right) */}
         {isDetailOpen && selectedDetailItem && (
@@ -939,6 +1205,8 @@ export function LootWatchHud({
             onAddToWishlist={onAddCatalogItemToWishlist}
             onClose={handleCloseCompare}
           />
+        )}
+        </>
         )}
       </div>
     </div>

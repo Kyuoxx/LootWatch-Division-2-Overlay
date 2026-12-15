@@ -38,6 +38,7 @@ const DEFAULT_LOCAL_OAUTH_REDIRECT_URL = 'http://localhost:1420';
 const supabaseUrl = (
   sanitizeEnv(import.meta.env.VITE_SUPABASE_URL) || DEFAULT_SUPABASE_URL
 ).replace(/\/+$/, '');
+export const SUPABASE_URL = supabaseUrl;
 const supabaseAnonKey =
   sanitizeEnv(import.meta.env.VITE_SUPABASE_ANON_KEY) || DEFAULT_SUPABASE_ANON_KEY;
 
@@ -816,7 +817,9 @@ const DEFAULT_PROFILE: AgentProfile = {
   username: 'shd_agent',
   display_name: 'Local SHD Agent',
   friend_code: 'SHD420',
-  favorite_activity: 'Countdown',
+  favorite_role: 'DPS',
+  favorite_weapon: "St. Elmo's Engine",
+  favorite_gear: "Striker's Battlegear",
   showcased_build_ids: ['local-b-1'],
   featured_items: [
     {
@@ -836,7 +839,11 @@ const DEFAULT_FRIENDS: FriendRecord[] = [
     username: 'Kyuox',
     display_name: 'Kyuox',
     friend_code: 'KYU0XX',
-    favorite_activity: 'Incursion / Raid',
+    is_playing_division_2: true,
+    current_activity: 'Countdown',
+    favorite_role: 'DPS',
+    favorite_weapon: 'Ouroboros',
+    favorite_gear: 'Memento',
     status: 'accepted',
   },
 ];
@@ -974,6 +981,11 @@ export function mapAuthUserToProfile(user: User): AgentProfile {
         'Agent'
     ).trim();
 
+  const loadoutMeta =
+    meta.lootwatch_loadout && typeof meta.lootwatch_loadout === 'object'
+      ? (meta.lootwatch_loadout as Record<string, unknown>)
+      : {};
+
   return {
     id: user.id,
     discord_id: meta.provider_id
@@ -988,7 +1000,13 @@ export function mapAuthUserToProfile(user: User): AgentProfile {
       : meta.picture
       ? String(meta.picture)
       : undefined,
-    favorite_activity: 'Countdown',
+    favorite_role: normalizeFavoriteRole(loadoutMeta.favorite_role),
+    favorite_weapon: loadoutMeta.favorite_weapon
+      ? String(loadoutMeta.favorite_weapon)
+      : undefined,
+    favorite_gear: loadoutMeta.favorite_gear
+      ? String(loadoutMeta.favorite_gear)
+      : undefined,
     showcased_build_ids: [],
     featured_items: [],
   };
@@ -1146,10 +1164,63 @@ function hydrateFeaturedItems(ids: string[]): FeaturedProfileItem[] {
   });
 }
 
+const LOADOUT_PREFIX = 'LW_LOADOUT:';
+
+function normalizeFavoriteRole(raw: unknown): AgentProfile['favorite_role'] {
+  if (raw === 'Tank' || raw === 'DPS' || raw === 'Support' || raw === 'Healer') {
+    return raw;
+  }
+  return undefined;
+}
+
+function extractLoadoutFromProfileRow(row: Record<string, unknown> | null | undefined): {
+  favorite_role?: AgentProfile['favorite_role'];
+  favorite_weapon?: string;
+  favorite_gear?: string;
+} {
+  if (!row) return {};
+  const directRole = normalizeFavoriteRole(row.favorite_role);
+  const directWeapon = row.favorite_weapon ? String(row.favorite_weapon).trim() : undefined;
+  const directGear = row.favorite_gear ? String(row.favorite_gear).trim() : undefined;
+
+  if (directRole || directWeapon || directGear) {
+    return {
+      favorite_role: directRole,
+      favorite_weapon: directWeapon || undefined,
+      favorite_gear: directGear || undefined,
+    };
+  }
+
+  const rawLegacy = row.favorite_activity ? String(row.favorite_activity) : '';
+  if (rawLegacy.startsWith(LOADOUT_PREFIX)) {
+    try {
+      const parsed = JSON.parse(rawLegacy.slice(LOADOUT_PREFIX.length)) as Record<string, unknown>;
+      return {
+        favorite_role: normalizeFavoriteRole(parsed.r),
+        favorite_weapon: parsed.w ? String(parsed.w).trim() : undefined,
+        favorite_gear: parsed.g ? String(parsed.g).trim() : undefined,
+      };
+    } catch {
+      return {};
+    }
+  }
+  return {};
+}
+
+function encodeLoadoutFallback(profile: AgentProfile): string | null {
+  if (!profile.favorite_role && !profile.favorite_weapon && !profile.favorite_gear) {
+    return null;
+  }
+  return `${LOADOUT_PREFIX}${JSON.stringify({
+    r: profile.favorite_role ?? '',
+    w: profile.favorite_weapon ?? '',
+    g: profile.favorite_gear ?? '',
+  })}`;
+}
+
 /**
- * Ensures & fetches the signed-in user's row in `public.profiles` using exact Android columns:
- * id, discord_id, username, avatar_url, friend_code, is_playing_division_2, last_played_at,
- * current_activity, active_build_name, favorite_activity, showcased_build_ids, featured_item_ids
+ * Ensures & fetches the signed-in user's row in `public.profiles` using exact Android columns
+ * plus optional LootWatch loadout showcase fields (`favorite_role`, `favorite_weapon`, `favorite_gear`).
  */
 export async function fetchProfile(
   userId: string,
@@ -1200,6 +1271,7 @@ export async function fetchProfile(
 
   const finalRow = (upserted as Record<string, unknown> | null) ?? row ?? ensurePayload;
   const featuredIds = parseStringList(finalRow.featured_item_ids);
+  const loadout = extractLoadoutFromProfileRow(finalRow);
 
   return {
     id: userId,
@@ -1216,7 +1288,9 @@ export async function fetchProfile(
     active_build_name: finalRow.active_build_name
       ? String(finalRow.active_build_name)
       : undefined,
-    favorite_activity: String(finalRow.favorite_activity ?? fallback.favorite_activity ?? 'Countdown'),
+    favorite_role: loadout.favorite_role ?? fallback.favorite_role,
+    favorite_weapon: loadout.favorite_weapon ?? fallback.favorite_weapon,
+    favorite_gear: loadout.favorite_gear ?? fallback.favorite_gear,
     showcased_build_ids: parseStringList(finalRow.showcased_build_ids),
     featured_items: hydrateFeaturedItems(featuredIds),
   };
@@ -1239,12 +1313,14 @@ export async function updatePresence(
 }
 
 /**
- * Updates `public.profiles` showcase columns identically to Android `updateProfileShowcase`:
- * `favorite_activity`, `showcased_build_ids`, `featured_item_ids` (up to 4 IDs).
+ * Updates `public.profiles` showcase columns (`favorite_role`, `favorite_weapon`,
+ * `favorite_gear`, `showcased_build_ids`, `featured_item_ids`), gracefully encoding
+ * loadout fields into `favorite_activity` if the remote table doesn't yet have the
+ * dedicated loadout columns so friends always sync across devices.
  */
 export async function upsertProfile(profile: AgentProfile): Promise<{ error?: string }> {
+  saveLocalProfile(profile);
   if (!supabase || profile.id === 'local-agent') {
-    saveLocalProfile(profile);
     return {};
   }
 
@@ -1253,24 +1329,55 @@ export async function upsertProfile(profile: AgentProfile): Promise<{ error?: st
     .map((f) => f.id)
     .filter(Boolean);
 
-  const payload: Record<string, unknown> = {
+  const basePayload: Record<string, unknown> = {
     id: profile.id,
     username: profile.username,
     friend_code: profile.friend_code || generateFriendCode(),
-    favorite_activity: profile.favorite_activity || null,
     showcased_build_ids: profile.showcased_build_ids,
     featured_item_ids: featuredItemIds,
     is_playing_division_2: true,
     last_played_at: new Date().toISOString(),
   };
-  if (profile.discord_id) payload.discord_id = profile.discord_id;
-  if (profile.avatar_url) payload.avatar_url = profile.avatar_url;
+  if (profile.discord_id) basePayload.discord_id = profile.discord_id;
+  if (profile.avatar_url) basePayload.avatar_url = profile.avatar_url;
 
-  const { error } = await supabase
+  const fullPayload: Record<string, unknown> = {
+    ...basePayload,
+    favorite_role: profile.favorite_role ?? null,
+    favorite_weapon: profile.favorite_weapon?.trim() || null,
+    favorite_gear: profile.favorite_gear?.trim() || null,
+  };
+
+  void supabase.auth
+    .updateUser({
+      data: {
+        lootwatch_loadout: {
+          favorite_role: profile.favorite_role ?? null,
+          favorite_weapon: profile.favorite_weapon?.trim() || null,
+          favorite_gear: profile.favorite_gear?.trim() || null,
+        },
+      },
+    })
+    .catch(() => {});
+
+  const primary = await supabase
     .from('profiles')
-    .upsert(payload, { onConflict: 'id' });
+    .upsert(fullPayload, { onConflict: 'id' });
 
-  return error ? { error: error.message } : {};
+  if (!primary.error) {
+    return {};
+  }
+
+  // Fallback for schemas with only original Android columns: store compact loadout JSON in favorite_activity
+  const fallbackPayload: Record<string, unknown> = {
+    ...basePayload,
+    favorite_activity: encodeLoadoutFallback(profile),
+  };
+  const fallbackRes = await supabase
+    .from('profiles')
+    .upsert(fallbackPayload, { onConflict: 'id' });
+
+  return fallbackRes.error ? { error: fallbackRes.error.message } : {};
 }
 
 // ---------------- public.user_wishlist (Exact Android Columns) ----------------
@@ -1514,6 +1621,7 @@ export async function fetchFriendships(userId: string): Promise<FriendRecord[]> 
     const username = otherProfile?.username
       ? String(otherProfile.username)
       : otherId.slice(0, 10);
+    const loadout = extractLoadoutFromProfileRow(otherProfile);
 
     return {
       id: String(row.id),
@@ -1532,9 +1640,9 @@ export async function fetchFriendships(userId: string): Promise<FriendRecord[]> 
       active_build_name: otherProfile?.active_build_name
         ? String(otherProfile.active_build_name)
         : undefined,
-      favorite_activity: otherProfile?.favorite_activity
-        ? String(otherProfile.favorite_activity)
-        : undefined,
+      favorite_role: loadout.favorite_role,
+      favorite_weapon: loadout.favorite_weapon,
+      favorite_gear: loadout.favorite_gear,
       status: row.status === 'pending' ? 'pending' : 'accepted',
       is_incoming: !isRequester && row.status === 'pending',
     };
@@ -1558,7 +1666,9 @@ export async function sendFriendRequest(
       friend_user_id: `agent-${query.toLowerCase().replace(/\s+/g, '')}`,
       username: query,
       display_name: query,
-      favorite_activity: 'Countdown',
+      is_playing_division_2: true,
+      current_activity: 'Free Roam',
+      favorite_role: 'DPS',
       status: 'accepted',
     };
     const next = [localFriend, ...loadLocalFriends()];
@@ -1602,6 +1712,8 @@ export async function sendFriendRequest(
     };
   }
 
+  const targetLoadout = extractLoadoutFromProfileRow(target);
+
   return {
     friend: {
       id: String((inserted as Record<string, unknown>).id),
@@ -1611,9 +1723,12 @@ export async function sendFriendRequest(
       avatar_url: target.avatar_url ? String(target.avatar_url) : undefined,
       friend_code: target.friend_code ? String(target.friend_code) : undefined,
       is_playing_division_2: Boolean(target.is_playing_division_2),
-      favorite_activity: target.favorite_activity
-        ? String(target.favorite_activity)
+      current_activity: target.current_activity
+        ? String(target.current_activity)
         : undefined,
+      favorite_role: targetLoadout.favorite_role,
+      favorite_weapon: targetLoadout.favorite_weapon,
+      favorite_gear: targetLoadout.favorite_gear,
       status: 'pending',
       is_incoming: false,
     },
@@ -1752,8 +1867,33 @@ function mapArcadeRecordRow(row: Record<string, unknown>): ArcadeRecord {
     tictactoe_losses: sanitizeCount(row.tictactoe_losses ?? row.pong_losses),
     pool_wins: sanitizeCount(row.pool_wins),
     pool_losses: sanitizeCount(row.pool_losses),
+    tetris_wins: sanitizeCount(row.tetris_wins),
+    tetris_losses: sanitizeCount(row.tetris_losses),
+    connect4_wins: sanitizeCount(row.connect4_wins),
+    connect4_losses: sanitizeCount(row.connect4_losses),
     updated_at: row.updated_at ? String(row.updated_at) : undefined,
   };
+}
+
+function mergeExtendedArcadeColumns(
+  mapped: ArcadeRecord,
+  rawRow: Record<string, unknown>,
+  fallbackRec?: ArcadeRecord
+): ArcadeRecord {
+  if (!fallbackRec) return mapped;
+  if (!('pool_wins' in rawRow)) {
+    mapped.pool_wins = fallbackRec.pool_wins ?? 0;
+    mapped.pool_losses = fallbackRec.pool_losses ?? 0;
+  }
+  if (!('tetris_wins' in rawRow)) {
+    mapped.tetris_wins = fallbackRec.tetris_wins ?? 0;
+    mapped.tetris_losses = fallbackRec.tetris_losses ?? 0;
+  }
+  if (!('connect4_wins' in rawRow)) {
+    mapped.connect4_wins = fallbackRec.connect4_wins ?? 0;
+    mapped.connect4_losses = fallbackRec.connect4_losses ?? 0;
+  }
+  return mapped;
 }
 
 function applyLocalArcadeDelta(
@@ -1779,6 +1919,10 @@ function applyLocalArcadeDelta(
         tictactoe_losses: 0,
         pool_wins: 0,
         pool_losses: 0,
+        tetris_wins: 0,
+        tetris_losses: 0,
+        connect4_wins: 0,
+        connect4_losses: 0,
       };
 
   const updated: ArcadeRecord = {
@@ -1793,6 +1937,12 @@ function applyLocalArcadeDelta(
       base.tictactoe_losses + (gameType === 'tictactoe' && !didWin ? 1 : 0),
     pool_wins: (base.pool_wins ?? 0) + (gameType === 'pool' && didWin ? 1 : 0),
     pool_losses: (base.pool_losses ?? 0) + (gameType === 'pool' && !didWin ? 1 : 0),
+    tetris_wins: (base.tetris_wins ?? 0) + (gameType === 'tetris' && didWin ? 1 : 0),
+    tetris_losses: (base.tetris_losses ?? 0) + (gameType === 'tetris' && !didWin ? 1 : 0),
+    connect4_wins:
+      (base.connect4_wins ?? 0) + (gameType === 'connect4' && didWin ? 1 : 0),
+    connect4_losses:
+      (base.connect4_losses ?? 0) + (gameType === 'connect4' && !didWin ? 1 : 0),
     updated_at: new Date().toISOString(),
   };
 
@@ -1829,14 +1979,10 @@ export async function fetchArcadeRecords(userId: string): Promise<ArcadeRecord[]
 
   const localByFriend = new Map(localRecords.map((r) => [r.friend_id, r]));
   const mapped = data.map((row) => {
-    const rec = mapArcadeRecordRow(row as Record<string, unknown>);
+    const rawRow = row as Record<string, unknown>;
+    const rec = mapArcadeRecordRow(rawRow);
     const localRec = localByFriend.get(rec.friend_id);
-    // Preserve locally tracked pool W/L if remote arcade_records table does not yet have pool_* columns
-    if (localRec && !('pool_wins' in (row as Record<string, unknown>))) {
-      rec.pool_wins = localRec.pool_wins ?? 0;
-      rec.pool_losses = localRec.pool_losses ?? 0;
-    }
-    return rec;
+    return mergeExtendedArcadeColumns(rec, rawRow, localRec);
   });
   saveLocalArcadeRecords(mapped);
   return mapped;
@@ -1844,10 +1990,7 @@ export async function fetchArcadeRecords(userId: string): Promise<ArcadeRecord[]
 
 /**
  * Records a completed Queue Arcade match ONCE at match finish (zero per-turn writes).
- * - When online with Supabase: attempts the atomic `record_arcade_match_result` RPC so both
- *   the winner's wins and loser's losses increment together, falling back to a direct RLS-safe
- *   upsert on the caller's `(user_id, friend_id)` row if the RPC is not yet installed.
- * - Offline / non-UUID local friends: persists cleanly to localStorage.
+ * Supports Battleship, Tic-Tac-Toe, 8-Ball Pool, Tetris VS, and Connect 4.
  */
 export async function recordArcadeMatchResult(params: {
   userId: string;
@@ -1857,7 +2000,13 @@ export async function recordArcadeMatchResult(params: {
   updateBothViaRpc?: boolean;
 }): Promise<{ data: ArcadeRecord; syncedToCloud: boolean; error?: string }> {
   const { userId, friendId, gameType, didWin, updateBothViaRpc = true } = params;
-  if (gameType !== 'battleship' && gameType !== 'tictactoe' && gameType !== 'pool') {
+  if (
+    gameType !== 'battleship' &&
+    gameType !== 'tictactoe' &&
+    gameType !== 'pool' &&
+    gameType !== 'tetris' &&
+    gameType !== 'connect4'
+  ) {
     throw new Error('Invalid arcade game type');
   }
   if (!userId || !friendId || userId === friendId) {
@@ -1896,11 +2045,12 @@ export async function recordArcadeMatchResult(params: {
         .maybeSingle();
 
       if (refreshed) {
-        const mapped = mapArcadeRecordRow(refreshed as Record<string, unknown>);
-        if (!('pool_wins' in (refreshed as Record<string, unknown>))) {
-          mapped.pool_wins = localUpdated.pool_wins ?? 0;
-          mapped.pool_losses = localUpdated.pool_losses ?? 0;
-        }
+        const rawRefreshed = refreshed as Record<string, unknown>;
+        const mapped = mergeExtendedArcadeColumns(
+          mapArcadeRecordRow(rawRefreshed),
+          rawRefreshed,
+          localUpdated
+        );
         const allLocal = loadLocalArcadeRecords();
         const merged = allLocal.some(
           (r) => r.user_id === userId && r.friend_id === friendId
@@ -1942,23 +2092,37 @@ export async function recordArcadeMatchResult(params: {
     updated_at: new Date().toISOString(),
   };
 
-  const payloadWithPool: Record<string, unknown> =
+  const extendedPayload: Record<string, unknown> =
     gameType === 'pool'
       ? {
           ...basePayload,
           pool_wins: (cur?.pool_wins ?? 0) + (didWin ? 1 : 0),
           pool_losses: (cur?.pool_losses ?? 0) + (!didWin ? 1 : 0),
         }
-      : basePayload;
+      : gameType === 'tetris'
+        ? {
+            ...basePayload,
+            tetris_wins: (cur?.tetris_wins ?? 0) + (didWin ? 1 : 0),
+            tetris_losses: (cur?.tetris_losses ?? 0) + (!didWin ? 1 : 0),
+          }
+        : gameType === 'connect4'
+          ? {
+              ...basePayload,
+              connect4_wins: (cur?.connect4_wins ?? 0) + (didWin ? 1 : 0),
+              connect4_losses: (cur?.connect4_losses ?? 0) + (!didWin ? 1 : 0),
+            }
+          : basePayload;
 
-  let upsertRes = await supabase
+  const upsertRes = await supabase
     .from('arcade_records')
-    .upsert(payloadWithPool, { onConflict: 'user_id,friend_id' })
+    .upsert(extendedPayload, { onConflict: 'user_id,friend_id' })
     .select('*')
     .single();
 
-  // If remote schema does not yet include pool_wins/pool_losses columns, keep localUpdated cleanly
-  if (upsertRes.error && gameType === 'pool') {
+  if (
+    upsertRes.error &&
+    (gameType === 'pool' || gameType === 'tetris' || gameType === 'connect4')
+  ) {
     return {
       data: localUpdated,
       syncedToCloud: false,
@@ -1974,11 +2138,12 @@ export async function recordArcadeMatchResult(params: {
     };
   }
 
-  const mapped = mapArcadeRecordRow(upsertRes.data as Record<string, unknown>);
-  if (!('pool_wins' in (upsertRes.data as Record<string, unknown>))) {
-    mapped.pool_wins = localUpdated.pool_wins ?? 0;
-    mapped.pool_losses = localUpdated.pool_losses ?? 0;
-  }
+  const rawUpserted = upsertRes.data as Record<string, unknown>;
+  const mapped = mergeExtendedArcadeColumns(
+    mapArcadeRecordRow(rawUpserted),
+    rawUpserted,
+    localUpdated
+  );
   return { data: mapped, syncedToCloud: true };
 }
 
@@ -2180,7 +2345,8 @@ export function subscribeTwoWayRealtime(
     return () => {};
   }
 
-  const channel = supabase
+  const client = supabase;
+  const channel = client
     .channel(`lootwatch-realtime-${userId}`)
     .on(
       'postgres_changes',
@@ -2208,9 +2374,20 @@ export function subscribeTwoWayRealtime(
         event: '*',
         schema: 'public',
         table: 'profiles',
-        filter: `id=eq.${userId}`,
       },
-      () => callbacks.onProfileChange()
+      (payload) => {
+        const changedId = String(
+          (payload.new as Record<string, unknown> | null)?.id ??
+            (payload.old as Record<string, unknown> | null)?.id ??
+            ''
+        );
+        if (changedId === userId) {
+          callbacks.onProfileChange();
+        } else {
+          // Refresh friend list live presence & loadout showcase when a friend updates their profile
+          callbacks.onFriendshipsChange?.();
+        }
+      }
     )
     .on(
       'postgres_changes',
@@ -2261,6 +2438,6 @@ export function subscribeTwoWayRealtime(
     });
 
   return () => {
-    void supabase.removeChannel(channel);
+    void client.removeChannel(channel);
   };
 }

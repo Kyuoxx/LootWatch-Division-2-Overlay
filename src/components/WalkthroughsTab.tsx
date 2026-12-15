@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  ExternalLink,
+  Maximize2,
   CheckSquare,
   Square,
   Clock,
@@ -27,6 +27,7 @@ interface WalkthroughsTabProps {
   completedIds: Set<string>;
   onToggleCompleted: (id: string) => void;
   onOpenWalkthroughPopout: (guide: WalkthroughGuide) => void;
+  onPreviewWalkthrough?: (guide: WalkthroughGuide) => void;
   isLoggedIn: boolean;
 }
 
@@ -52,6 +53,7 @@ export function WalkthroughsTab({
   completedIds,
   onToggleCompleted,
   onOpenWalkthroughPopout,
+  onPreviewWalkthrough,
   isLoggedIn,
 }: WalkthroughsTabProps) {
   const [category, setCategory] = useState<WalkthroughCategory>('incursion');
@@ -140,11 +142,29 @@ export function WalkthroughsTab({
             : 'bg-[#13161F] border-white/[0.09] hover:border-white/20'
         }`}
       >
-        {/* Clickable Header opens Detachable Pinned Pop-Out Window */}
-        <button
-          type="button"
-          onClick={() => onOpenWalkthroughPopout(guide)}
-          className={`w-full text-left px-3 pt-2.5 ${isHunter ? 'pb-2' : 'pb-2.5'} space-y-1.5 group`}
+        {/* Clickable Header expands encounter mechanics inline */}
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => {
+            const expanding = expandedGuideId !== guide.id;
+            setExpandedGuideId(expanding ? guide.id : null);
+            if (expanding) {
+              onPreviewWalkthrough?.(guide);
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              const expanding = expandedGuideId !== guide.id;
+              setExpandedGuideId(expanding ? guide.id : null);
+              if (expanding) {
+                onPreviewWalkthrough?.(guide);
+              }
+            }
+          }}
+          aria-expanded={isExpanded}
+          className={`w-full text-left px-3 pt-2.5 ${isHunter ? 'pb-2' : 'pb-2.5'} space-y-1.5 group cursor-pointer`}
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
@@ -165,12 +185,18 @@ export function WalkthroughsTab({
                   {guide.sections.length} Enc.
                 </span>
               )}
-              <span
-                title="Open in Detachable Pinned Guide Window"
-                className="p-1 rounded bg-white/[0.05] group-hover:bg-[var(--accent-color)]/20 text-slate-300 group-hover:text-[var(--accent-color)] transition-colors"
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenWalkthroughPopout(guide);
+                }}
+                title="Open Full 760px Expanded Walkthrough Guide"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[var(--accent-color)]/15 hover:bg-[var(--accent-color)]/25 border border-[var(--accent-color)]/45 text-[10px] font-semibold text-[var(--accent-color)] whitespace-nowrap transition-colors"
               >
-                <ExternalLink className="w-3 h-3" aria-hidden="true" />
-              </span>
+                <Maximize2 className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                <span>Open Guide</span>
+              </button>
             </div>
           </div>
 
@@ -218,7 +244,7 @@ export function WalkthroughsTab({
               </div>
             </>
           )}
-        </button>
+        </div>
 
         {/* Direct Mask/Key Checkboxes — Secret Hunters ONLY */}
         {isHunter && guide.checklistItems.length > 0 && (
@@ -469,7 +495,7 @@ export function WalkthroughsTab({
             Tactical Walkthroughs
           </h2>
           <p className="text-[10.5px] text-slate-400">
-            Click any card header to detach a pinned guide window over gameplay
+            Click any card to preview inline, or Open Guide for the full 760px tactical view
           </p>
         </div>
         <span className="inline-flex items-center gap-1 text-[10px] text-slate-400 shrink-0 pt-0.5">

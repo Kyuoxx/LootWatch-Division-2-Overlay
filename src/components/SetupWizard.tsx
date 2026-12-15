@@ -12,16 +12,10 @@ import {
   X,
 } from 'lucide-react';
 import { getInstallPath, startWindowDragging } from '../lib/tauriOverlay';
-import type { AgentProfile, OverlaySettings, ThemeAccentId } from '../types/lootwatch';
+import { resolveThemeAccent } from '../lib/themeAccents';
+import type { AgentProfile, OverlaySettings } from '../types/lootwatch';
 
 export const SETUP_COMPLETED_STORAGE_KEY = 'lootwatch_setup_completed';
-
-const ACCENT_HEX: Record<ThemeAccentId, string> = {
-  'shd-orange': '#FF6B00',
-  'rogue-crimson': '#EF4444',
-  'hunter-cyan': '#06B6D4',
-  'eclipse-emerald': '#10B981',
-};
 
 interface SetupWizardProps {
   fullViewport?: boolean;
@@ -118,17 +112,21 @@ export function SetupWizard({
     }
   };
 
-  const accentColor = ACCENT_HEX[settings.themeAccent] ?? '#FF6B00';
+  const resolvedTheme = resolveThemeAccent(
+    settings.themeAccent,
+    settings.customThemeColor
+  );
+  const accentColor = resolvedTheme.hex;
   const discordLabel =
     profile.display_name || profile.username || 'Discord Agent';
 
   const outerStyle: React.CSSProperties = fullViewport
     ? ({
-        '--accent-color': accentColor,
+        ...resolvedTheme.cssVars,
         backgroundColor: '#0D0F14',
       } as React.CSSProperties)
     : ({
-        '--accent-color': accentColor,
+        ...resolvedTheme.cssVars,
         backgroundColor: '#0D0F14',
         width: '440px',
         maxWidth: 'calc(100vw - 32px)',
@@ -326,13 +324,16 @@ export function SetupWizard({
                   <p className="text-[10.5px] text-slate-400 leading-snug">
                     Detects{' '}
                     <span className="font-mono text-slate-300">
-                      TheDivision2.exe
+                      TheDivision2
                     </span>{' '}
-                    and surfaces the overlay automatically. Press{' '}
+                    via Steam &amp; Ubisoft Connect and surfaces the overlay automatically. Press{' '}
                     <span className="font-mono text-slate-200">
                       {settings.toggleHotkey}
                     </span>{' '}
                     anytime to toggle.
+                  </p>
+                  <p className="text-[10px] text-amber-300/90 leading-snug pt-0.5">
+                    Out of the box, LootWatch uses zero RAM until Steam or Ubisoft Connect starts The Division 2, then exits automatically 3s after you quit.
                   </p>
                 </div>
               </div>

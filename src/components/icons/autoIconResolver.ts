@@ -12,6 +12,7 @@ import {
   WEAPON_HINTS,
 } from './autoIconHintsData';
 import type { ModAttributeColor } from '../../types/lootwatch';
+import { supabase } from '../../services/supabase';
 
 export type DivisionIconTier =
   | 'GEAR_SET'
@@ -148,39 +149,8 @@ function resolveModIcon(
   allText: string,
   explicitModColor?: ModAttributeColor
 ): AutoDivision2IconResolution {
-  const isWeaponMod =
-    lowerCat.includes('weapon_mod') ||
-    lowerCat.includes('weapon mod') ||
-    lowerRarity.includes('weapon mod') ||
-    lowerSlot.includes('optic') ||
-    lowerSlot.includes('muzzle') ||
-    lowerSlot.includes('magazine') ||
-    lowerSlot.includes('underbarrel') ||
-    /scope|sight|optic|reflex|holo|acog|suppressor|silencer|muzzle|compensator|flash hider|brake|magazine|mag|pouch|laser|grip|underbarrel/.test(
-      lowerTitle
-    );
-
-  if (isWeaponMod) {
-    let kind: AutoDivision2IconKind = 'MOD_WEAPON_MUZZLE';
-    if (/optic|scope|sight|reflex|holo|acog|red dot|c79|vx1|digital/.test(allText)) {
-      kind = 'MOD_WEAPON_OPTIC';
-    } else if (/mag|pouch|belt|drum|clip|shell/.test(allText)) {
-      kind = 'MOD_WEAPON_MAGAZINE';
-    } else if (/underbarrel|grip|laser|bipod|angled|vertical|pointer|handstop/.test(allText)) {
-      kind = 'MOD_WEAPON_UNDERBARREL';
-    }
-    return {
-      kind,
-      tier: 'HIGH_END',
-      accentColor: TD2_COLORS.modWeaponOrange,
-      isPerfect: false,
-      isPrototype: false,
-      isExotic: false,
-      isNamed: false,
-    };
-  }
-
   const isSkillMod =
+    lowerCat === 'skill_mod' ||
     lowerCat.includes('skill_mod') ||
     lowerCat.includes('skill mod') ||
     lowerRarity.includes('skill mod');
@@ -189,6 +159,45 @@ function resolveModIcon(
       kind: 'MOD_SKILL_GENERIC',
       tier: 'SHD',
       accentColor: TD2_COLORS.amber,
+      isPerfect: false,
+      isPrototype: false,
+      isExotic: false,
+      isNamed: false,
+    };
+  }
+
+  const isExplicitGearMod =
+    lowerCat === 'gear_mod' ||
+    lowerCat === 'gear mod' ||
+    lowerRarity === 'gear mod' ||
+    Boolean(explicitModColor);
+
+  const isWeaponMod =
+    !isExplicitGearMod &&
+    (lowerCat.includes('weapon_mod') ||
+      lowerCat.includes('weapon mod') ||
+      lowerRarity.includes('weapon mod') ||
+      lowerSlot.includes('optic') ||
+      lowerSlot.includes('muzzle') ||
+      lowerSlot.includes('magazine') ||
+      lowerSlot.includes('underbarrel') ||
+      /\b(?:scope|sight|optic|reflex|holo|acog|suppressor|silencer|muzzle|compensator|flash hider|brake|magazine|mag|pouch|laser|grip|underbarrel)\b/.test(
+        lowerTitle
+      ));
+
+  if (isWeaponMod) {
+    let kind: AutoDivision2IconKind = 'MOD_WEAPON_MUZZLE';
+    if (/\b(?:optic|optics|scope|sight|reflex|holo|acog|red dot|c79|vx1|digital)\b/.test(allText)) {
+      kind = 'MOD_WEAPON_OPTIC';
+    } else if (/\b(?:magazine|mags|mag|pouch|belt|drum|clip|shell|shells)\b/.test(allText)) {
+      kind = 'MOD_WEAPON_MAGAZINE';
+    } else if (/\b(?:underbarrel|grip|laser|bipod|angled|vertical|pointer|handstop)\b/.test(allText)) {
+      kind = 'MOD_WEAPON_UNDERBARREL';
+    }
+    return {
+      kind,
+      tier: 'HIGH_END',
+      accentColor: TD2_COLORS.modWeaponOrange,
       isPerfect: false,
       isPrototype: false,
       isExotic: false,
@@ -354,9 +363,9 @@ function resolveSkillIcon(lowerTitle: string, allText: string): AutoDivision2Ico
   else if (s.includes('burster')) pair = ['SKILL_FIREFLY_BURSTER', TD2_COLORS.exoticCoral];
   else if (s.includes('demolisher')) pair = ['SKILL_FIREFLY_DEMOLISHER', TD2_COLORS.amber];
   else if (s.includes('firefly')) pair = ['SKILL_FIREFLY', TD2_COLORS.lightGold];
-  else if (s.includes('sticky') && s.includes('emp')) pair = ['SKILL_STICKY_EMP', TD2_COLORS.isacCyan];
-  else if (s.includes('sticky') && s.includes('burn')) pair = ['SKILL_STICKY_BURN', TD2_COLORS.exoticCoral];
-  else if (s.includes('sticky')) pair = ['SKILL_STICKY', TD2_COLORS.amber];
+  else if (lowerTitle.includes('sticky') && lowerTitle.includes('emp')) pair = ['SKILL_STICKY_EMP', TD2_COLORS.isacCyan];
+  else if (lowerTitle.includes('sticky') && lowerTitle.includes('burn')) pair = ['SKILL_STICKY_BURN', TD2_COLORS.exoticCoral];
+  else if (containsWord(lowerTitle, 'sticky') || lowerTitle.includes('sticky bomb')) pair = ['SKILL_STICKY', TD2_COLORS.amber];
   else if (containsWord(lowerTitle, 'decoy')) pair = ['SKILL_DECOY', TD2_COLORS.isacCyan];
   else if (s.includes('shock trap')) pair = ['SKILL_TRAP_SHOCK', TD2_COLORS.isacCyan];
   else if (s.includes('repair trap')) pair = ['SKILL_TRAP_REPAIR', TD2_COLORS.gearSetEmerald];
@@ -702,3 +711,388 @@ export function resolveAutoDivision2Icon(params: {
     isNamed: false,
   };
 }
+
+const STORAGE_ICON_EXTENSIONS = ['png', 'webp', 'svg'] as const;
+
+export function slugifyIconName(raw: string, separator: '-' | '_'): string {
+  const cleaned = raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/['’`]/g, '')
+    .replace(/[^a-z0-9]+/g, separator);
+
+  const edgeRegex = separator === '-' ? /^-+|-+$/g : /^_+|_+$/g;
+  return cleaned.replace(edgeRegex, '');
+}
+
+export function extractIconBasename(rawUrl?: string): string | undefined {
+  if (!rawUrl) return undefined;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return undefined;
+  const noQuery = trimmed.split(/[?#]/)[0] ?? '';
+  const segments = noQuery.split('/').filter(Boolean);
+  const last = segments[segments.length - 1]?.trim();
+  if (!last) return undefined;
+  return last;
+}
+
+export function isUsableExternalIconUrl(rawUrl?: string): string | undefined {
+  if (!rawUrl) return undefined;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return undefined;
+  if (/^https?:\/\/prototrack\.gg\/icons\//i.test(trimmed)) {
+    return undefined;
+  }
+  if (!/^https?:\/\//i.test(trimmed)) {
+    return undefined;
+  }
+  return trimmed;
+}
+
+/**
+ * Constructs prioritized public Supabase Storage icon candidate URLs (`${SUPABASE_URL}/storage/v1/object/public/icons/...`)
+ * using explicit iconUrl basenames plus hyphenated and underscored lowercase slugs of the item name & ID.
+ */
+export function buildSupabaseIconCandidates(params: {
+  name: string;
+  itemId?: string;
+  iconUrl?: string;
+  supabaseUrl: string;
+}): string[] {
+  const cleanSupabase = params.supabaseUrl.trim().replace(/\/+$/, '');
+  const baseBucketUrl = cleanSupabase
+    ? `${cleanSupabase}/storage/v1/object/public/icons/`
+    : '';
+
+  const seen = new Set<string>();
+  const addUrl = (url?: string) => {
+    if (!url) return;
+    if (!seen.has(url)) {
+      seen.add(url);
+    }
+  };
+
+  if (baseBucketUrl) {
+    // 1. Explicit iconUrl filename (either already pointing at Supabase Storage or basename extraction)
+    if (params.iconUrl) {
+      const trimmedIcon = params.iconUrl.trim();
+      if (trimmedIcon.startsWith(baseBucketUrl)) {
+        addUrl(trimmedIcon);
+      }
+      const basename = extractIconBasename(trimmedIcon);
+      if (basename) {
+        if (/\.(png|webp|svg|jpe?g)$/i.test(basename)) {
+          addUrl(`${baseBucketUrl}${encodeURIComponent(basename)}`);
+        } else {
+          for (const ext of STORAGE_ICON_EXTENSIONS) {
+            addUrl(`${baseBucketUrl}${encodeURIComponent(basename)}.${ext}`);
+          }
+        }
+      }
+    }
+
+    // 2. Slugified item name (full name, plus base name without parenthetical talent suffix if present)
+    const nameVariants: string[] = [];
+    const trimmedName = params.name.trim();
+    if (trimmedName) {
+      nameVariants.push(trimmedName);
+      const parenMatch = trimmedName.match(/^(.+?)\s*\([^)]+\)\s*$/);
+      if (parenMatch?.[1]?.trim()) {
+        nameVariants.push(parenMatch[1].trim());
+      }
+    }
+
+    const nameSlugs: string[] = [];
+    for (const variant of nameVariants) {
+      const hyphen = slugifyIconName(variant, '-');
+      const underscore = slugifyIconName(variant, '_');
+      if (hyphen && !nameSlugs.includes(hyphen)) nameSlugs.push(hyphen);
+      if (underscore && !nameSlugs.includes(underscore)) nameSlugs.push(underscore);
+    }
+
+    for (const ext of STORAGE_ICON_EXTENSIONS) {
+      for (const slug of nameSlugs) {
+        addUrl(`${baseBucketUrl}${slug}.${ext}`);
+      }
+    }
+
+    // 3. Slugified item ID (if provided)
+    if (params.itemId?.trim()) {
+      const rawId = params.itemId.trim();
+      const idSlugs: string[] = [];
+      const idHyphen = slugifyIconName(rawId, '-');
+      const idUnderscore = slugifyIconName(rawId, '_');
+      if (idHyphen && !idSlugs.includes(idHyphen)) idSlugs.push(idHyphen);
+      if (idUnderscore && !idSlugs.includes(idUnderscore)) idSlugs.push(idUnderscore);
+
+      for (const ext of STORAGE_ICON_EXTENSIONS) {
+        for (const slug of idSlugs) {
+          addUrl(`${baseBucketUrl}${slug}.${ext}`);
+        }
+      }
+    }
+  }
+
+  // 4. Optional usable external remote URL fallback (excluding dead legacy prototrack.gg/icons/)
+  const externalFallback = isUsableExternalIconUrl(params.iconUrl);
+  if (externalFallback) {
+    addUrl(externalFallback);
+  }
+
+  return Array.from(seen);
+}
+
+// =========================================================================
+// SUPABASE STORAGE (`icons` BUCKET) STARTUP INDEX & NORMALIZED MATCHING
+// =========================================================================
+
+export type SupabaseIconBucketState = 'idle' | 'loading' | 'ready' | 'blocked';
+
+const IMAGE_FILE_EXT_RE = /\.(png|webp|svg|jpe?g)$/i;
+
+export function normalizeAlnumIconKey(raw: string): string {
+  return raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+}
+
+let bucketIndexState: SupabaseIconBucketState = 'idle';
+let bucketIndexPromise: Promise<SupabaseIconBucketState> | null = null;
+const bucketIconUrlMap = new Map<string, string>();
+const bucketIndexListeners = new Set<() => void>();
+
+function notifyBucketIndexListeners(): void {
+  for (const listener of bucketIndexListeners) {
+    try {
+      listener();
+    } catch {
+      // ignore listener error
+    }
+  }
+}
+
+export function getSupabaseIconBucketState(): SupabaseIconBucketState {
+  return bucketIndexState;
+}
+
+export function getSupabaseIconBucketCount(): number {
+  return bucketIconUrlMap.size;
+}
+
+export function subscribeSupabaseIconIndex(listener: () => void): () => void {
+  bucketIndexListeners.add(listener);
+  return () => {
+    bucketIndexListeners.delete(listener);
+  };
+}
+
+function registerBucketFile(exactPath: string, fileName: string): void {
+  if (!supabase) return;
+  const { data } = supabase.storage.from('icons').getPublicUrl(exactPath);
+  const publicUrl = data?.publicUrl;
+  if (!publicUrl) return;
+
+  const isPng = /\.png$/i.test(fileName);
+  const baseNoExt = fileName.replace(IMAGE_FILE_EXT_RE, '');
+  const baseKey = normalizeAlnumIconKey(baseNoExt);
+  if (baseKey) {
+    const existing = bucketIconUrlMap.get(baseKey);
+    if (!existing || (isPng && !/\.png$/i.test(existing))) {
+      bucketIconUrlMap.set(baseKey, publicUrl);
+    }
+  }
+
+  const fullPathNoExt = exactPath.replace(IMAGE_FILE_EXT_RE, '');
+  const fullPathKey = normalizeAlnumIconKey(fullPathNoExt);
+  if (fullPathKey && fullPathKey !== baseKey && !bucketIconUrlMap.has(fullPathKey)) {
+    bucketIconUrlMap.set(fullPathKey, publicUrl);
+  }
+}
+
+async function listBucketFolderRecursive(
+  prefix: string,
+  depth: number
+): Promise<{ hadError: boolean }> {
+  if (!supabase) return { hadError: true };
+
+  const subfolders: string[] = [];
+  let offset = 0;
+  const pageSize = 1000;
+
+  for (let page = 0; page < 5; page += 1) {
+    const { data, error } = await supabase.storage
+      .from('icons')
+      .list(prefix, { limit: pageSize, offset });
+
+    if (error) {
+      return { hadError: true };
+    }
+    if (!data || data.length === 0) {
+      break;
+    }
+
+    for (const entry of data) {
+      const name = entry.name?.trim();
+      if (!name || name === '.emptyFolderPlaceholder') continue;
+      const exactPath = prefix ? `${prefix}/${name}` : name;
+      const hasImageExt = IMAGE_FILE_EXT_RE.test(name);
+      const isFolder =
+        !hasImageExt && (entry.id === null || entry.metadata === null);
+
+      if (isFolder) {
+        if (depth < 2) {
+          subfolders.push(exactPath);
+        }
+      } else if (hasImageExt || entry.id !== null) {
+        registerBucketFile(exactPath, name);
+      }
+    }
+
+    if (data.length < pageSize) {
+      break;
+    }
+    offset += pageSize;
+  }
+
+  if (subfolders.length > 0) {
+    await Promise.all(
+      subfolders.map((sub) => listBucketFolderRecursive(sub, depth + 1))
+    );
+  }
+
+  return { hadError: false };
+}
+
+/**
+ * Fetches the live file index from Supabase Storage (`icons` bucket + top-level subfolders)
+ * once on app startup. Falls back smoothly to direct public URL candidates if Storage RLS
+ * blocks `list()`.
+ */
+export function ensureSupabaseIconBucketIndex(): Promise<SupabaseIconBucketState> {
+  if (bucketIndexState === 'ready' || bucketIndexState === 'blocked') {
+    return Promise.resolve(bucketIndexState);
+  }
+  if (bucketIndexPromise) {
+    return bucketIndexPromise;
+  }
+
+  if (!supabase) {
+    bucketIndexState = 'blocked';
+    return Promise.resolve('blocked');
+  }
+
+  bucketIndexState = 'loading';
+  bucketIndexPromise = listBucketFolderRecursive('', 0)
+    .then(({ hadError }) => {
+      if (bucketIconUrlMap.size > 0) {
+        bucketIndexState = 'ready';
+      } else {
+        // If Storage RLS blocks anonymous `list()`, Supabase may return [] without an error.
+        // Treating empty index as 'blocked' ensures direct public URL candidate fallback still runs.
+        bucketIndexState = hadError || bucketIconUrlMap.size === 0 ? 'blocked' : 'ready';
+      }
+      notifyBucketIndexListeners();
+      return bucketIndexState;
+    })
+    .catch(() => {
+      bucketIndexState = bucketIconUrlMap.size > 0 ? 'ready' : 'blocked';
+      notifyBucketIndexListeners();
+      return bucketIndexState;
+    });
+
+  return bucketIndexPromise;
+}
+
+const CATALOG_ID_PREFIX_RE =
+  /^(?:exotic|weapon|namedgear|named|gearset|gear|brand|talent|skill|spec|specialization|gearmod|weaponmod|skillmod|mod|cache)[_-]+/i;
+
+function findBrandOrSetKeyHint(rawName: string): string[] {
+  const lower = normalizeIconText(rawName);
+  const hints: string[] = [];
+
+  for (const gs of KNOWN_GEAR_SET_HINTS) {
+    if (lower.includes(gs)) {
+      const k = normalizeAlnumIconKey(gs);
+      if (k && !hints.includes(k)) hints.push(k);
+    }
+  }
+  for (const br of KNOWN_BRAND_SET_HINTS) {
+    if (lower.includes(br)) {
+      const k = normalizeAlnumIconKey(br);
+      if (k && !hints.includes(k)) hints.push(k);
+    }
+  }
+  return hints;
+}
+
+/**
+ * Resolves a matching public Supabase Storage URL from the live `icons` bucket index
+ * by normalizing item name, ID, brand/gear set name, and explicit `iconUrl` basename.
+ */
+export function resolveIndexedSupabaseIconUrl(params: {
+  name: string;
+  itemId?: string;
+  iconUrl?: string;
+  failedUrls?: Set<string>;
+}): string | null {
+  if (bucketIconUrlMap.size === 0) return null;
+
+  const lookupKeys: string[] = [];
+  const pushKey = (raw?: string) => {
+    if (!raw) return;
+    const norm = normalizeAlnumIconKey(raw);
+    if (norm && !lookupKeys.includes(norm)) {
+      lookupKeys.push(norm);
+    }
+  };
+
+  // 1. Explicit iconUrl filename basename
+  if (params.iconUrl) {
+    const base = extractIconBasename(params.iconUrl);
+    if (base) {
+      pushKey(base.replace(IMAGE_FILE_EXT_RE, ''));
+    }
+  }
+
+  // 2. Item name (exact, stripped quantity like "4pc ", stripped "(Talent)", stripped leading "The ")
+  const strippedQty = params.name.replace(/^\s*\d+(?:x|pc)\s+/i, '').trim();
+  pushKey(strippedQty);
+  const parenMatch = strippedQty.match(/^(.+?)\s*\([^)]+\)\s*$/);
+  if (parenMatch?.[1]) {
+    pushKey(parenMatch[1]);
+  }
+  if (/^the\s+/i.test(strippedQty)) {
+    pushKey(strippedQty.replace(/^the\s+/i, ''));
+  }
+
+  // 3. Item ID (raw & without common catalog prefix)
+  if (params.itemId?.trim()) {
+    const cleanId = params.itemId.trim();
+    pushKey(cleanId);
+    const unprefixed = cleanId.replace(CATALOG_ID_PREFIX_RE, '');
+    if (unprefixed !== cleanId) {
+      pushKey(unprefixed);
+    }
+  }
+
+  // 4. Matched Brand or Gear Set name hint (e.g. "Striker's Holster" -> "striker")
+  for (const hintKey of findBrandOrSetKeyHint(strippedQty)) {
+    if (!lookupKeys.includes(hintKey)) {
+      lookupKeys.push(hintKey);
+    }
+  }
+
+  for (const key of lookupKeys) {
+    const url = bucketIconUrlMap.get(key);
+    if (url && !params.failedUrls?.has(url)) {
+      return url;
+    }
+  }
+
+  return null;
+}
+
+

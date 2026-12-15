@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import { Newspaper, ExternalLink, RefreshCw } from 'lucide-react';
 import { openExternalUrl } from '../lib/tauriOverlay';
 import type {
@@ -13,6 +14,8 @@ interface NewsTabProps {
   compact: boolean;
 }
 
+type NewsFilterMode = 'all' | 'patch_notes';
+
 export function NewsTab({
   news,
   divGamingStatus,
@@ -20,6 +23,20 @@ export function NewsTab({
   onRefreshLive,
   compact,
 }: NewsTabProps) {
+  const [filterMode, setFilterMode] = useState<NewsFilterMode>('all');
+
+  const patchNotesCount = useMemo(
+    () => news.filter((article) => article.category === 'Patch Notes').length,
+    [news]
+  );
+
+  const visibleArticles = useMemo(() => {
+    if (filterMode === 'patch_notes') {
+      return news.filter((article) => article.category === 'Patch Notes');
+    }
+    return news;
+  }, [filterMode, news]);
+
   return (
     <div className="space-y-3">
       {/* Header: Live SHD Wire & Patch Notes */}
@@ -34,7 +51,7 @@ export function NewsTab({
               SHD Wire &amp; Patch Notes
             </h2>
             <span className="text-[10px] font-mono tabular-nums text-slate-400 shrink-0">
-              · {news.length}
+              · {visibleArticles.length}
             </span>
           </div>
           {divGamingStatus && (
@@ -47,7 +64,7 @@ export function NewsTab({
                 {divGamingStatus.label}
               </span>
               <span className="text-slate-600">·</span>
-              <span className="text-slate-500">divgaming.com</span>
+              <span className="text-slate-500">divgaming.com + Official Wire</span>
             </div>
           )}
         </div>
@@ -66,18 +83,67 @@ export function NewsTab({
         )}
       </div>
 
+      {/* Filter Bar: All News vs Patch Notes */}
+      <div
+        role="tablist"
+        aria-label="Filter SHD Wire articles"
+        className="grid grid-cols-2 gap-1 p-1 rounded bg-[#0E1118] border border-white/10"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={filterMode === 'all'}
+          onClick={() => setFilterMode('all')}
+          className={`py-1 px-2 rounded text-[10.5px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
+            filterMode === 'all'
+              ? 'bg-[var(--accent-color)] text-[#0F1117]'
+              : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
+          }`}
+        >
+          <span>All News</span>
+          <span
+            className={`font-mono text-[9.5px] tabular-nums ${
+              filterMode === 'all' ? 'text-[#0F1117]/80' : 'text-slate-400'
+            }`}
+          >
+            {news.length}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={filterMode === 'patch_notes'}
+          onClick={() => setFilterMode('patch_notes')}
+          className={`py-1 px-2 rounded text-[10.5px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
+            filterMode === 'patch_notes'
+              ? 'bg-[var(--accent-color)] text-[#0F1117]'
+              : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
+          }`}
+        >
+          <span>Patch Notes</span>
+          <span
+            className={`font-mono text-[9.5px] tabular-nums ${
+              filterMode === 'patch_notes' ? 'text-[#0F1117]/80' : 'text-slate-400'
+            }`}
+          >
+            {patchNotesCount}
+          </span>
+        </button>
+      </div>
+
       {/* LIVE SHD WIRE NEWS & PATCH NOTES (Newest First — Zero Placeholder Articles) */}
       <div className="space-y-2">
         {news.length === 0 ? (
           <div className="p-3 rounded bg-[#13161F] border border-amber-500/30 space-y-1.5 text-[11px]">
             <div className="font-semibold text-amber-300">
               {isRefreshing
-                ? 'Fetching live Division 2 news from divgaming.com…'
+                ? 'Fetching live Division 2 news & patch notes…'
                 : 'Unable to load live Division 2 news'}
             </div>
             <p className="text-[10.5px] text-slate-300 leading-snug">
               {divGamingStatus?.detail ||
-                'Live DivGaming news could not be fetched. Check your connection and retry.'}
+                'Live Division 2 news could not be fetched. Check your connection and retry.'}
             </p>
             {onRefreshLive && (
               <button
@@ -91,8 +157,24 @@ export function NewsTab({
               </button>
             )}
           </div>
+        ) : visibleArticles.length === 0 ? (
+          <div className="p-3 rounded bg-[#13161F] border border-white/10 text-center space-y-1.5 text-[11px]">
+            <div className="font-semibold text-slate-200">
+              No Patch Notes in the current feed window
+            </div>
+            <p className="text-[10px] text-slate-400">
+              Switch back to All News or hit Sync to check for Title Updates and maintenance hotfixes.
+            </p>
+            <button
+              type="button"
+              onClick={() => setFilterMode('all')}
+              className="inline-flex items-center px-2.5 py-1 rounded bg-white/[0.06] hover:bg-white/[0.12] text-[10px] font-semibold text-white border border-white/10"
+            >
+              Show All News
+            </button>
+          </div>
         ) : (
-          news.map((article) => (
+          visibleArticles.map((article) => (
             <article
               key={article.id}
               className={`${
@@ -101,7 +183,13 @@ export function NewsTab({
             >
               <div className="flex items-center justify-between gap-2 text-[10px]">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="font-semibold text-[var(--accent-color)] shrink-0">
+                  <span
+                    className={`font-semibold shrink-0 ${
+                      article.category === 'Patch Notes'
+                        ? 'text-amber-300'
+                        : 'text-[var(--accent-color)]'
+                    }`}
+                  >
                     {article.category}
                   </span>
                   {article.sourceName && (

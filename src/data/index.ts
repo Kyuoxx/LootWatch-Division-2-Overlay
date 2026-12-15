@@ -6,6 +6,8 @@ import type {
   CatalogCategory,
   DivisionCatalogItem,
   ModAttributeColor,
+  ProtoTrackCache,
+  ProtoTrackMission,
 } from '../types/lootwatch';
 
 export const FULL_DIVISION2_CATALOG: DivisionCatalogItem[] = [
@@ -107,6 +109,255 @@ export function findCatalogItemByNameOrId(
     );
   }
   return undefined;
+}
+
+const TARGET_LOOT_ALIAS_MAP: Record<string, string> = {
+  'walker harris': 'Walker, Harris & Co.',
+  'ceska': 'Ceska Vyroba s.r.o.',
+  'grupo sombra': 'Grupo Sombra S.A.',
+  'grupo': 'Grupo Sombra S.A.',
+  'hana u': 'Hana-U Corporation',
+  'empress': 'Empress International',
+  'fenris': 'Fenris Group AB',
+  'sokolov': 'Sokolov Concern',
+  'badger tuff': 'Badger Tuff',
+  'overlord': 'Overlord Armaments',
+  'petrov': 'Petrov Defense Group',
+  'providence': 'Providence Defense',
+  'airaldi': 'Airaldi Holdings',
+  'alps': 'Alps Summit Armament',
+  'china light': 'China Light Industries',
+  'douglas harding': 'Douglas & Harding',
+  'gila': 'Gila Guard',
+  'golan': 'Golan Gear Ltd',
+  'murakami': 'Murakami Industries',
+  'richter kaiser': 'Richter & Kaiser GmbH',
+  'wyvern': 'Wyvern Wear',
+  'yaahl': 'Yaahl Gear',
+  'belstone': 'Belstone Armory',
+  'brazos': 'Brazos de Arcabuz',
+  'electrique': 'Electrique',
+  'habsburg': 'Habsburg Guard',
+  'lengmo': 'Lengmo',
+  'palisade': 'Palisade Steelworks',
+  'zwiadowka': 'Zwiadowka Sp. z o.o.',
+  'shiny monkey': 'Shiny Monkey Gear',
+  'uzina': 'Uzina Getica',
+  'striker': "Striker's Battlegear",
+  'strikers': "Striker's Battlegear",
+  'heartbreaker': 'Heartbreaker',
+  'hunters fury': "Hunter's Fury",
+  'negotiators dilemma': "Negotiator's Dilemma",
+  'true patriot': 'True Patriot',
+  'ongoing directive': 'Ongoing Directive',
+  'eclipse protocol': 'Eclipse Protocol',
+  'future initiative': 'Future Initiative',
+  'foundry bulwark': 'Foundry Bulwark',
+  'hard wired': 'Hard Wired',
+  'aces eights': 'Aces & Eights',
+  'tip of the spear': 'Tip of the Spear',
+  'rigger': 'Rigger',
+  'umbra initiative': 'Umbra Initiative',
+  'hotshot': 'Hotshot',
+  'cavalier': 'Cavalier',
+  'ortiz exuro': 'Ortiz: Exuro',
+  'aegis': 'Aegis',
+  'breaking point': 'Breaking Point',
+  'virtuoso': 'Virtuoso',
+  'refactor': 'Refactor',
+  'system corruption': 'System Corruption',
+};
+
+function inferRarityFromCategory(
+  category: CatalogCategory
+): DivisionCatalogItem['rarity'] {
+  switch (category) {
+    case 'exotic':
+      return 'Exotic';
+    case 'named_gear':
+      return 'Named';
+    case 'gear_set':
+      return 'Gear Set';
+    case 'gear_mod':
+      return 'Gear Mod';
+    case 'weapon_mod':
+      return 'Weapon Mod';
+    case 'skill_mod':
+      return 'Skill Mod';
+    case 'talent':
+      return 'Talent';
+    case 'cache':
+      return 'Prototype Cache';
+    default:
+      return 'High-End';
+  }
+}
+
+function findBestTargetLootCatalogMatch(
+  targetLoot: string
+): DivisionCatalogItem | undefined {
+  const norm = normalizeSearchText(targetLoot);
+  if (!norm) return undefined;
+
+  const exact = findCatalogItemByNameOrId(undefined, targetLoot);
+  if (exact) return exact;
+
+  const alias = TARGET_LOOT_ALIAS_MAP[norm];
+  if (alias) {
+    const byAlias = findCatalogItemByNameOrId(undefined, alias);
+    if (byAlias) return byAlias;
+  }
+
+  // Match prefix/containment on brand sets, gear sets, exotics, and named items
+  const armorOrSpecial = FULL_DIVISION2_CATALOG.filter(
+    (item) =>
+      item.category === 'gear_set' ||
+      item.category === 'brand' ||
+      item.category === 'exotic' ||
+      item.category === 'named_gear'
+  );
+  const byPartial = armorOrSpecial.find((item) => {
+    const itemNorm = normalizeSearchText(item.name);
+    return itemNorm.startsWith(norm) || norm.startsWith(itemNorm);
+  });
+  if (byPartial) return byPartial;
+
+  // Match generic weapon class (e.g. "Assault Rifles" -> representative AR if singularized)
+  const singular = norm.replace(/s$/, '');
+  const bySubtype = FULL_DIVISION2_CATALOG.find((item) => {
+    if (item.category !== 'weapon') return false;
+    const subNorm = normalizeSearchText(item.subtype);
+    return subNorm === norm || subNorm === singular;
+  });
+  if (bySubtype) return bySubtype;
+
+  return undefined;
+}
+
+export function resolveCatalogItemForTargetLoot(
+  mission: ProtoTrackMission
+): DivisionCatalogItem {
+  const cleanLastSeen = (mission.lastSeen || 'Current Rotation').replace(
+    /^last\s*seen\s*:?\s*/i,
+    ''
+  );
+  const missionLine = `Escalation Targeted Loot: ${mission.missionName} (${mission.faction}) · ${mission.difficulty}`;
+  const rotationLine = `Last Seen: ${cleanLastSeen}`;
+  const matched = findBestTargetLootCatalogMatch(mission.targetLoot);
+
+  if (matched) {
+    // If matched a specific gun for a generic class like "Assault Rifles", clarify title/subtype cleanly
+    const isGenericWeaponClass =
+      matched.category === 'weapon' &&
+      normalizeSearchText(matched.name) !== normalizeSearchText(mission.targetLoot);
+
+    if (!isGenericWeaponClass) {
+      return {
+        ...matched,
+        iconUrl: mission.iconUrl || matched.iconUrl,
+        obtainGuide: `${missionLine} · ${rotationLine}. ${matched.obtainGuide}`,
+        dropLocations: [
+          `${mission.missionName} — Escalation Targeted Loot (${cleanLastSeen})`,
+          ...matched.dropLocations.filter(
+            (loc) => !loc.toLowerCase().includes(mission.missionName.toLowerCase())
+          ),
+        ],
+      };
+    }
+  }
+
+  const rarity = inferRarityFromCategory(mission.targetCategory);
+  const category = mission.targetCategory;
+  const isWeaponClass = category === 'weapon';
+  const isArmorPool =
+    category === 'brand' || category === 'gear_set' || category === 'named_gear';
+
+  return {
+    id: `escalation-${mission.id}`,
+    name: mission.targetLoot,
+    category,
+    subtype: isWeaponClass
+      ? mission.targetLoot.replace(/s$/, '')
+      : isArmorPool
+        ? 'Targeted Armor Pool'
+        : 'Escalation Targeted Loot',
+    slot: isWeaponClass ? 'Weapon' : isArmorPool ? 'All 6 Gear Slots' : 'Targeted Pool',
+    rarity,
+    modColor: mission.modColor,
+    maxLv40Roll: isWeaponClass
+      ? 'Weapon Damage +15% · Core + Minor Attributes'
+      : isArmorPool
+        ? 'Core Attribute Max Roll · High-End / Brand Pool'
+        : 'Level 40 High-End Targeted Drop Pool',
+    stats: [
+      { label: 'Mission', value: mission.missionName },
+      { label: 'Faction', value: mission.faction },
+      { label: 'Difficulty', value: mission.difficulty },
+      { label: 'Last Seen', value: cleanLastSeen },
+    ],
+    description: `${mission.targetLoot} is currently the active Escalation Targeted Loot drop inside ${mission.missionName} (${mission.faction}). Farming elites, named bosses, and mission completion rewards significantly boosts drops in this pool.`,
+    obtainGuide: `${missionLine} · ${rotationLine}.`,
+    dropLocations: [
+      `${mission.missionName} (${mission.faction}) — Active Escalation Mission`,
+      'The Summit (Personal Targeted Loot Selection)',
+      'Countdown (Targeted Loot Selection)',
+    ],
+    iconUrl: mission.iconUrl,
+    tags: [
+      'escalation',
+      'targeted-loot',
+      mission.missionName.toLowerCase(),
+      mission.faction.toLowerCase(),
+    ],
+  };
+}
+
+export function resolveCatalogItemForCache(
+  cache: ProtoTrackCache
+): DivisionCatalogItem {
+  const cleanLastSeen = (cache.lastSeen || `${cache.resetCycle} Rotation`).replace(
+    /^last\s*seen\s*:?\s*/i,
+    ''
+  );
+  const matched = findCatalogItemByNameOrId(cache.id, cache.name);
+  if (matched) {
+    return {
+      ...matched,
+      iconUrl: cache.iconUrl || matched.iconUrl,
+      description: cache.contents || matched.description,
+      obtainGuide: `${cache.vendor} · ${cache.cost} · ${cache.resetCycle} Reset (${cleanLastSeen}).`,
+      dropLocations: [
+        `${cache.vendor} — ${cache.cost} (${cleanLastSeen})`,
+        ...matched.dropLocations,
+      ],
+    };
+  }
+
+  return {
+    id: `escalation-cache-${cache.id}`,
+    name: cache.name,
+    category: 'cache',
+    subtype: `${cache.resetCycle} Requisition Cache`,
+    slot: 'Cache / Vendor',
+    rarity: 'Prototype Cache',
+    maxLv40Roll: cache.cost,
+    stats: [
+      { label: 'Cost', value: cache.cost },
+      { label: 'Vendor', value: cache.vendor },
+      { label: 'Reset Cycle', value: cache.resetCycle },
+      { label: 'Last Seen', value: cleanLastSeen },
+    ],
+    description:
+      cache.contents ||
+      'Escalation Requisition Cache available from the active vendor rotation.',
+    obtainGuide: `Purchased from ${cache.vendor} for ${cache.cost} (${cache.resetCycle} rotation · Last Seen: ${cleanLastSeen}).`,
+    dropLocations: [
+      `${cache.vendor} (${cache.cost})`,
+      `Escalation Requisition Pool · ${cache.resetCycle} Reset`,
+    ],
+    iconUrl: cache.iconUrl,
+    tags: ['cache', 'escalation', cache.resetCycle.toLowerCase()],
+  };
 }
 
 export const FAVORITE_ACTIVITY_OPTIONS = [

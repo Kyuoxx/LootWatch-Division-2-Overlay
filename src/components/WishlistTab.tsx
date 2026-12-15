@@ -364,6 +364,7 @@ export function WishlistTab({
 
                   <Division2AutoIcon
                     name={item.item_name}
+                    itemId={item.item_id ?? matchedCatalog?.id}
                     category={matchedCatalog?.category ?? item.category}
                     slot={matchedCatalog?.slot ?? matchedCatalog?.subtype}
                     rarity={matchedCatalog?.rarity ?? item.rarity}

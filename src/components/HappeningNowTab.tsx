@@ -25,13 +25,17 @@ interface HappeningNowTabProps {
   caches: ProtoTrackCache[];
   vendors: VendorEntry[];
   vendorUsedFallback: boolean;
+  vendorsUpdatedAt?: string;
   protoStatus: FeedSyncStatus;
   wishlistedNames: Set<string>;
+  selectedDetailId?: string | null;
   isRefreshing: boolean;
   compact: boolean;
   isOverlayVisible?: boolean;
   onRefreshLive: () => void;
   onTrackMission: (mission: ProtoTrackMission) => void;
+  onSelectMissionDetail?: (mission: ProtoTrackMission) => void;
+  onSelectCacheDetail?: (cache: ProtoTrackCache) => void;
 }
 
 function formatCleanLastSeen(raw?: string, fallback?: string): string {
@@ -76,13 +80,17 @@ export function HappeningNowTab({
   caches,
   vendors,
   vendorUsedFallback,
+  vendorsUpdatedAt,
   protoStatus,
   wishlistedNames,
+  selectedDetailId = null,
   isRefreshing,
   compact,
   isOverlayVisible = true,
   onRefreshLive,
   onTrackMission,
+  onSelectMissionDetail,
+  onSelectCacheDetail,
 }: HappeningNowTabProps) {
   const pad = compact ? 'p-2' : 'p-2.5';
   const [expandedVendorIds, setExpandedVendorIds] = useState<Set<string>>(
@@ -157,6 +165,7 @@ export function HappeningNowTab({
           <div className="space-y-1.5">
             {missions.map((mission) => {
               const tracked = wishlistedNames.has(mission.targetLoot.toLowerCase());
+              const isSelected = selectedDetailId === mission.id;
               const lastSeenText = formatCleanLastSeen(
                 mission.lastSeen || mission.rewardNote,
                 'Current Rotation'
@@ -164,7 +173,24 @@ export function HappeningNowTab({
               return (
                 <article
                   key={mission.id}
-                  className={`${pad} rounded bg-gradient-to-r from-[#181730] to-[#12192B] border border-indigo-500/30 flex items-center justify-between gap-2`}
+                  role={onSelectMissionDetail ? 'button' : undefined}
+                  tabIndex={onSelectMissionDetail ? 0 : undefined}
+                  onClick={() => onSelectMissionDetail?.(mission)}
+                  onKeyDown={(e) => {
+                    if (!onSelectMissionDetail) return;
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectMissionDetail(mission);
+                    }
+                  }}
+                  title="Click to inspect Targeted Loot details & recommended build"
+                  className={`${pad} rounded bg-gradient-to-r from-[#181730] to-[#12192B] border flex items-center justify-between gap-2 transition-colors ${
+                    onSelectMissionDetail ? 'cursor-pointer' : ''
+                  } ${
+                    isSelected
+                      ? 'border-[var(--accent-color)] ring-1 ring-[var(--accent-color)]/45 bg-white/[0.06]'
+                      : 'border-indigo-500/30 hover:border-indigo-400/70'
+                  }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <Division2AutoIcon
@@ -195,7 +221,10 @@ export function HappeningNowTab({
 
                   <button
                     type="button"
-                    onClick={() => onTrackMission(mission)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onTrackMission(mission);
+                    }}
                     disabled={tracked}
                     className={`shrink-0 flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold whitespace-nowrap transition-colors ${
                       tracked
@@ -245,6 +274,7 @@ export function HappeningNowTab({
         ) : (
           <div className="space-y-1.5">
             {caches.map((cache) => {
+              const isSelected = selectedDetailId === cache.id;
               const lastSeenText = formatCleanLastSeen(
                 cache.lastSeen,
                 `${cache.resetCycle} Rotation`
@@ -252,7 +282,24 @@ export function HappeningNowTab({
               return (
                 <div
                   key={cache.id}
-                  className={`${pad} rounded bg-gradient-to-r from-[#1E142D] to-[#141726] border border-purple-500/30 flex items-start gap-2.5`}
+                  role={onSelectCacheDetail ? 'button' : undefined}
+                  tabIndex={onSelectCacheDetail ? 0 : undefined}
+                  onClick={() => onSelectCacheDetail?.(cache)}
+                  onKeyDown={(e) => {
+                    if (!onSelectCacheDetail) return;
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectCacheDetail(cache);
+                    }
+                  }}
+                  title="Click to inspect Escalation Cache contents & drop details"
+                  className={`${pad} rounded bg-gradient-to-r from-[#1E142D] to-[#141726] border flex items-start gap-2.5 transition-colors ${
+                    onSelectCacheDetail ? 'cursor-pointer' : ''
+                  } ${
+                    isSelected
+                      ? 'border-[var(--accent-color)] ring-1 ring-[var(--accent-color)]/45 bg-white/[0.06]'
+                      : 'border-purple-500/30 hover:border-purple-400/75'
+                  }`}
                 >
                   <Division2AutoIcon
                     name={cache.name}
@@ -292,24 +339,35 @@ export function HappeningNowTab({
 
       {/* Weekly Vendors (Live Tuesday 08:00 UTC Reset Inventory) */}
       <section aria-label="Weekly Vendors" className="space-y-2 pt-1">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
-            <Store className="w-3.5 h-3.5 text-[var(--accent-color)]" aria-hidden="true" />
-            <h2 className="text-xs font-semibold text-slate-200">
-              Weekly Vendors
-            </h2>
+        <div className="space-y-0.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <Store className="w-3.5 h-3.5 text-[var(--accent-color)]" aria-hidden="true" />
+              <h2 className="text-xs font-semibold text-slate-200">
+                Weekly Vendors
+              </h2>
+            </div>
+            <div className="flex items-center gap-1.5 text-[10px] font-mono tabular-nums">
+              <span
+                className={
+                  vendorUsedFallback ? 'text-amber-300/90' : 'text-emerald-300/95'
+                }
+              >
+                {vendorUsedFallback ? 'Offline Catalog' : 'Live Reset'}
+              </span>
+              <span className="text-slate-600">·</span>
+              <span className="text-slate-400">{vendors.length} Vendors</span>
+            </div>
           </div>
-          <div className="flex items-center gap-1.5 text-[10px] font-mono tabular-nums">
-            <span
-              className={
-                vendorUsedFallback ? 'text-amber-300/90' : 'text-emerald-300/95'
-              }
-            >
-              {vendorUsedFallback ? 'Offline Catalog' : 'Live Reset'}
-            </span>
-            <span className="text-slate-600">·</span>
-            <span className="text-slate-400">{vendors.length} Vendors</span>
-          </div>
+          {vendorsUpdatedAt && (
+            <div className="flex items-center gap-1 text-[10px] font-mono text-slate-400">
+              <Clock className="w-2.5 h-2.5 text-[var(--accent-color)] shrink-0" aria-hidden="true" />
+              <span>Vendors Updated:</span>
+              <span className="text-slate-200 font-semibold truncate">
+                {vendorsUpdatedAt}
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="space-y-2">

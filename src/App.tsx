@@ -6,49 +6,51 @@ import {
   SETUP_COMPLETED_STORAGE_KEY,
 } from './components/SetupWizard';
 import { BuildBreakdownWindow } from './components/BuildBreakdownWindow';
-import { WalkthroughPopoutWindow } from './components/WalkthroughPopoutWindow';
 import { ArcadeInviteToastWindow } from './components/ArcadeInviteToastWindow';
 import { BootStatusToastWindow } from './components/BootStatusToastWindow';
 import { PixelGamepadIcon } from './components/ArcadePixelSprites';
 import type { ActiveArcadeMatchConfig } from './components/QueueArcadeModal';
 import { WindowsSetupModal } from './components/WindowsSetupModal';
-import {
-  getWalkthroughById,
-  WALKTHROUGH_GUIDES,
-  type WalkthroughGuide,
-} from './data/walkthroughsCatalog';
+import type { WalkthroughGuide } from './data/walkthroughsCatalog';
 import {
   acceptArcadeInviteFromToast,
   closeOverlayWindow,
+  DEFAULT_DISCORD_CLIENT_ID,
   DEFAULT_OVERLAY_TOGGLE_HOTKEY,
   dismissArcadeInviteToast,
   emitWalkthroughProgressSync,
+  getDiscordRpcStatus,
+  getGameLaunchTriggerEnabled,
   getOverlayClickThrough,
+  getOverlayVisible,
   getStartWithWindowsEnabled,
   isTauriRuntime,
   loadBreakdownBuildPayload,
   loadPendingArcadeInvite,
-  loadWalkthroughGuideId,
   matchesShortcutEvent,
   minimizeOverlayWindow,
   openArcadeInviteToast,
-  openBuildBreakdownPopout,
-  openWalkthroughPopout,
   rebindOverlayHotkey,
-  setDiscordRpcActivity,
-  setDiscordRpcEnabled,
+  saveArcadeMatchPayload,
+  saveBreakdownBuildPayload,
+  saveWalkthroughGuideId,
+  setDiscordRpcConfig,
+  setGameExitBehavior,
+  setGameLaunchTriggerEnabled,
   setOverlayClickThrough,
   setOverlayPinned,
   setStartWithWindows,
   setWindowOpacity,
   subscribeArcadeInviteDecisions,
+  subscribeArcadeRecordsSync,
   subscribeArcadeToastPayload,
   subscribeBuildBreakdownSelect,
   subscribeDeepLinkAuth,
+  subscribeDiscordRpcStatus,
   subscribeTauriOverlayEvents,
   subscribeWalkthroughProgressSync,
-  subscribeWalkthroughSelect,
   syncWatcherSettingsToRust,
+  type DiscordRpcStatus,
 } from './lib/tauriOverlay';
 import {
   checkForAppUpdate,
@@ -63,6 +65,7 @@ import {
   fetchDivGamingFeeds,
   fetchProtoTrackFeed,
 } from './services/externalFeeds';
+import { ensureSupabaseIconBucketIndex } from './components/icons/autoIconResolver';
 import {
   acceptFriendRequest,
   clearAllLocalCaches,
@@ -103,11 +106,16 @@ import {
   subscribeTwoWayRealtime,
   supabase,
   syncWalkthroughProgressToSupabase,
+  updatePresence,
   updateUserWishlistAcquired,
   upsertProfile,
   upsertUserBuild,
 } from './services/supabase';
 import { BUNDLED_WEEKLY_VENDORS } from './data/modsVendors';
+import {
+  normalizeHexColor,
+  normalizeThemeAccentId,
+} from './lib/themeAccents';
 import type {
   AgentProfile,
   ArcadeChallengeInvite,
@@ -136,8 +144,13 @@ const DISCORD_PROMPT_DISMISSED_KEY = 'lootwatch_discord_prompt_dismissed_v1';
 const OVERLAY_PINNED_STORAGE_KEY = 'lootwatch_overlay_pinned_v1';
 const PREVIEW_HUD_OFFSET_STORAGE_KEY = 'lootwatch_preview_hud_offset_v1';
 
+const SETTINGS_SCHEMA_VERSION = 3;
+
 const DEFAULT_SETTINGS: OverlaySettings = {
+  settingsVersion: SETTINGS_SCHEMA_VERSION,
   themeAccent: 'shd-orange',
+  customThemeColor: '#FF6B00',
+  festiveTheme: false,
   opacity: 0.88,
   uiScale: 1,
   windowPreset: 'standard',
@@ -147,13 +160,16 @@ const DEFAULT_SETTINGS: OverlaySettings = {
   divGamingApiKeyOverride: '',
   toggleHotkey: DEFAULT_OVERLAY_TOGGLE_HOTKEY,
   startWithWindows: false,
+  autoLaunchWithGame: true,
   autoOpenOnGameStart: true,
   autoHideOnGameFocus: true,
-  onGameExitAction: 'hide',
+  onGameExitAction: 'exit',
   minimizeToTrayOnClose: true,
   staticTimerBar: false,
   discordRichPresenceEnabled: true,
-  discordActivityStatus: 'In Free Roam — Washington D.C.',
+  discordClientId: DEFAULT_DISCORD_CLIENT_ID,
+  discordActivityStatus: 'In Free Roam',
+  discordActivityDetail: '',
 };
 
 interface ClickPing {
@@ -162,11 +178,91 @@ interface ClickPing {
   y: number;
 }
 
+function resolveFallbackDiscordRpcStatus(s: OverlaySettings): DiscordRpcStatus {
+  const clientId = (s.discordClientId ?? '').trim();
+  if (!s.discordRichPresenceEnabled) {
+    return {
+      state: 'disabled',
+      message: 'Disabled',
+      clientId,
+      gameRunning: false,
+      activity: s.discordActivityStatus,
+    };
+  }
+  if (!/^\d{16,24}$/.test(clientId)) {
+    return {
+      state: 'missing_app_id',
+      message: 'Enter App ID',
+      clientId,
+      gameRunning: false,
+      activity: s.discordActivityStatus,
+    };
+  }
+  return {
+    state: 'waiting',
+    message: 'Waiting for Discord',
+    clientId,
+    gameRunning: false,
+    activity: s.discordActivityStatus,
+  };
+}
+
+function normalizeLegacyDiscordActivity(raw?: string): string {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed) return 'In Free Roam';
+  switch (trimmed) {
+    case 'In Free Roam — Washington D.C.':
+    case 'Legendary Stronghold':
+    case 'Inspecting Builds in LootWatch':
+      return 'In Free Roam';
+    case 'Farming Countdown':
+      return 'Countdown';
+    case 'Running Incursion / Raid':
+      return 'In Incursion';
+    case 'Dark Zone Patrol':
+      return 'Dark Zone Sweat';
+    default:
+      return trimmed;
+  }
+}
+
 function readStoredSettings(): OverlaySettings {
   try {
     const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
     if (raw) {
-      return { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<OverlaySettings>) };
+      const parsed = JSON.parse(raw) as Partial<OverlaySettings>;
+      const merged: OverlaySettings = {
+        ...DEFAULT_SETTINGS,
+        ...parsed,
+        discordClientId:
+          parsed.discordClientId !== undefined &&
+          parsed.discordClientId !== '541358340013195264' &&
+          parsed.discordClientId !== 'PASTE_YOUR_19_DIGIT_APP_ID'
+            ? String(parsed.discordClientId)
+            : DEFAULT_DISCORD_CLIENT_ID,
+        discordActivityStatus: normalizeLegacyDiscordActivity(
+          parsed.discordActivityStatus
+        ),
+        discordActivityDetail:
+          typeof parsed.discordActivityDetail === 'string'
+            ? parsed.discordActivityDetail
+            : '',
+        themeAccent: normalizeThemeAccentId(parsed.themeAccent),
+        customThemeColor: normalizeHexColor(parsed.customThemeColor, '#FF6B00'),
+        festiveTheme: Boolean(parsed.festiveTheme),
+      };
+      if (!parsed.settingsVersion || parsed.settingsVersion < SETTINGS_SCHEMA_VERSION) {
+        merged.settingsVersion = SETTINGS_SCHEMA_VERSION;
+        merged.startWithWindows = false;
+        merged.autoLaunchWithGame = parsed.autoLaunchWithGame ?? true;
+        merged.onGameExitAction = 'exit';
+        try {
+          localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(merged));
+        } catch {
+          // ignore
+        }
+      }
+      return merged;
     }
   } catch {
     // ignore
@@ -213,86 +309,8 @@ function BuildBreakdownPopoutApp() {
       build={build}
       opacity={Math.max(0.92, stored.opacity)}
       themeAccent={stored.themeAccent}
-      onMinimize={() => void minimizeOverlayWindow()}
-      onClose={() => void closeOverlayWindow()}
-    />
-  );
-}
-
-/**
- * Standalone detachable Tauri v2 WebviewWindow (`label: 'walkthrough-guide'`)
- * rendered when opened via `index.html?window=walkthrough-guide&guideId=...`.
- */
-function WalkthroughGuidePopoutApp() {
-  const stored = useMemo(() => readStoredSettings(), []);
-  const [guideId, setGuideId] = useState<string>(() => {
-    const params = new URLSearchParams(window.location.search);
-    return params.get('guideId') || loadWalkthroughGuideId() || WALKTHROUGH_GUIDES[0].id;
-  });
-  const [completedIds, setCompletedIds] = useState<Set<string>>(
-    () => new Set(loadLocalWalkthroughProgress())
-  );
-  const [authUserId, setAuthUserId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!supabase) return;
-    void supabase.auth.getSession().then(({ data }) => {
-      const user = data.session?.user ?? null;
-      setAuthUserId(user?.id ?? null);
-      if (user) {
-        const cloudIds = extractWalkthroughProgressFromUser(user);
-        if (cloudIds.length > 0) {
-          setCompletedIds((prev) => {
-            const merged = Array.from(new Set([...prev, ...cloudIds]));
-            saveLocalWalkthroughProgress(merged);
-            return new Set(merged);
-          });
-        }
-      }
-    });
-  }, []);
-
-  useEffect(() => {
-    const unsubSelect = subscribeWalkthroughSelect((nextId) => {
-      setGuideId(nextId);
-    });
-    const unsubProgress = subscribeWalkthroughProgressSync((ids) => {
-      setCompletedIds(new Set(ids));
-    });
-    return () => {
-      unsubSelect();
-      unsubProgress();
-    };
-  }, []);
-
-  const handleToggleCompleted = useCallback(
-    (id: string) => {
-      setCompletedIds((prev) => {
-        const next = new Set(prev);
-        if (next.has(id)) next.delete(id);
-        else next.add(id);
-        const arr = Array.from(next);
-        saveLocalWalkthroughProgress(arr);
-        void emitWalkthroughProgressSync(arr);
-        if (authUserId) {
-          void syncWalkthroughProgressToSupabase(arr);
-        }
-        return next;
-      });
-    },
-    [authUserId]
-  );
-
-  const guide = getWalkthroughById(guideId) ?? WALKTHROUGH_GUIDES[0];
-
-  return (
-    <WalkthroughPopoutWindow
-      fullViewport
-      guide={guide}
-      completedIds={completedIds}
-      onToggleCompleted={handleToggleCompleted}
-      initialOpacity={Math.max(0.88, stored.opacity)}
-      themeAccent={stored.themeAccent}
+      customThemeColor={stored.customThemeColor}
+      festiveTheme={Boolean(stored.festiveTheme)}
       onMinimize={() => void minimizeOverlayWindow()}
       onClose={() => void closeOverlayWindow()}
     />
@@ -385,12 +403,19 @@ function BootStatusToastPopoutApp() {
   );
 }
 
-/**
- * Fullscreen click-through dark backdrop window (`label: 'screen-dimmer'`)
- * positioned directly behind `main` in Tauri to dim the screen while the overlay is active.
- */
-function ScreenDimmerPopoutApp() {
-  return <div className="w-screen h-screen bg-black pointer-events-none select-none" />;
+function formatArcadeGameLabel(gameType: ArcadeGameType): string {
+  switch (gameType) {
+    case 'battleship':
+      return '8-Bit Battleship';
+    case 'pool':
+      return '3D Pixel 8-Ball Pool';
+    case 'tetris':
+      return '8-Bit Tetris VS';
+    case 'connect4':
+      return '8-Bit Connect 4';
+    default:
+      return '8-Bit Tic-Tac-Toe';
+  }
 }
 
 export default function App() {
@@ -402,17 +427,11 @@ export default function App() {
   if (popoutRoute === 'build-breakdown') {
     return <BuildBreakdownPopoutApp />;
   }
-  if (popoutRoute === 'walkthrough-guide') {
-    return <WalkthroughGuidePopoutApp />;
-  }
   if (popoutRoute === 'arcade-invite-toast') {
     return <ArcadeInviteToastPopoutApp />;
   }
   if (popoutRoute === 'boot-status-toast') {
     return <BootStatusToastPopoutApp />;
-  }
-  if (popoutRoute === 'screen-dimmer') {
-    return <ScreenDimmerPopoutApp />;
   }
 
   return <MainOverlayApp />;
@@ -488,7 +507,11 @@ function MainOverlayApp() {
   const [news, setNews] = useState<DivGamingNewsArticle[]>([]);
   const [vendors, setVendors] = useState<VendorEntry[]>(BUNDLED_WEEKLY_VENDORS);
   const [vendorUsedFallback, setVendorUsedFallback] = useState(true);
+  const [vendorsUpdatedAt, setVendorsUpdatedAt] = useState<string>('Tuesday 08:00 UTC Reset');
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [discordRpcStatus, setDiscordRpcStatus] = useState<DiscordRpcStatus>(() =>
+    resolveFallbackDiscordRpcStatus(readStoredSettings())
+  );
   const [updateState, setUpdateState] = useState<AppUpdateState>(
     INITIAL_APP_UPDATE_STATE
   );
@@ -549,18 +572,12 @@ function MainOverlayApp() {
   const arcadeFeedbackTimerRef = useRef<number | null>(null);
   const previewDemoGameToggleRef = useRef(0);
 
-  // Browser Preview Simulator Dedicated Floating Pop-Out Windows
-  const [previewBreakdownBuild, setPreviewBreakdownBuild] = useState<BuildRecord | null>(null);
-  const [previewWalkthroughGuide, setPreviewWalkthroughGuide] =
+  // In-App 760px Expanded Walkthrough Guide
+  const [expandedWalkthrough, setExpandedWalkthrough] =
     useState<WalkthroughGuide | null>(null);
-  const [previewWalkthroughPinned, setPreviewWalkthroughPinned] = useState(true);
-  const [walkthroughOffset, setWalkthroughOffset] = useState({ x: 0, y: 0 });
-  const walkthroughDragRef = useRef<{
-    startX: number;
-    startY: number;
-    origX: number;
-    origY: number;
-  } | null>(null);
+  const preArcadeStatusRef = useRef<{ status: string; detail: string } | null>(null);
+  const settingsRef = useRef<OverlaySettings>(settings);
+  settingsRef.current = settings;
 
   const isLoggedIn = Boolean(authUserId);
   const wishlistedNames = useMemo(
@@ -607,9 +624,14 @@ function MainOverlayApp() {
     setNews(dg.news);
     setVendors(dg.vendors);
     setVendorUsedFallback(dg.vendorUsedFallback);
+    setVendorsUpdatedAt(dg.vendorsUpdatedAt);
     setDivGamingStatus(dg.status);
     setIsRefreshing(false);
   }, [settings.divGamingApiKeyOverride]);
+
+  useEffect(() => {
+    void ensureSupabaseIconBucketIndex();
+  }, []);
 
   useEffect(() => {
     void refreshExternalFeeds();
@@ -731,13 +753,28 @@ function MainOverlayApp() {
     };
   }, [syncSupabaseTables]);
 
-  // Listen for progress toggled inside detached `walkthrough-guide` window
+  // Listen for progress & Arcade W/L updates synced from pop-out windows
   useEffect(() => {
     const unsubWalkthrough = subscribeWalkthroughProgressSync((ids) => {
       setWalkthroughCompletedIds(new Set(ids));
     });
+    const unsubArcadeRecords = subscribeArcadeRecordsSync((record) => {
+      setArcadeRecords((prev) => {
+        const exists = prev.some(
+          (r) => r.user_id === record.user_id && r.friend_id === record.friend_id
+        );
+        return exists
+          ? prev.map((r) =>
+              r.user_id === record.user_id && r.friend_id === record.friend_id
+                ? record
+                : r
+            )
+          : [record, ...prev];
+      });
+    });
     return () => {
       unsubWalkthrough();
+      unsubArcadeRecords();
     };
   }, []);
 
@@ -800,6 +837,37 @@ function MainOverlayApp() {
     };
   }, []);
 
+  const handleLaunchArcadeGamePopout = useCallback(
+    async (matchConfig: ActiveArcadeMatchConfig): Promise<boolean> => {
+      saveArcadeMatchPayload({
+        match: matchConfig,
+        profile,
+        isLoggedIn,
+        arcadeRecords,
+        friends,
+      });
+      const currentStatus = settingsRef.current.discordActivityStatus;
+      if (!currentStatus.startsWith('Matchmaking Queue — Playing ')) {
+        preArcadeStatusRef.current = {
+          status: currentStatus,
+          detail: settingsRef.current.discordActivityDetail ?? '',
+        };
+      }
+      handleUpdateSettings({
+        discordActivityStatus: `Matchmaking Queue — Playing ${formatArcadeGameLabel(
+          matchConfig.gameType
+        )}`,
+        discordActivityDetail: '',
+      });
+      setExpandedWalkthrough(null);
+      setIsOverlayVisible(true);
+      setActiveArcadeMatch(matchConfig);
+      setArcadeOpen(true);
+      return true;
+    },
+    [arcadeRecords, friends, handleUpdateSettings, isLoggedIn, profile]
+  );
+
   const openAcceptedChallengeMatch = useCallback(
     (invite: ArcadeChallengeInvite) => {
       const matchedFriend =
@@ -812,26 +880,22 @@ function MainOverlayApp() {
           is_playing_division_2: true,
         };
 
-      setIsOverlayVisible(true);
-      setActiveArcadeMatch({
+      const matchConfig: ActiveArcadeMatchConfig = {
         gameType: invite.gameType,
         mode: 'friend',
         friend: matchedFriend,
+        invitedFriends: [matchedFriend],
         roomId: invite.roomId,
         isHost: false,
-      });
-      setArcadeOpen(true);
+      };
+
+      void handleLaunchArcadeGamePopout(matchConfig);
+
       showArcadeFeedback(
-        `Joined ${invite.fromDisplayName}'s ${
-          invite.gameType === 'battleship'
-            ? '8-Bit Battleship'
-            : invite.gameType === 'pool'
-              ? '3D Pixel 8-Ball Pool'
-              : '8-Bit Tic-Tac-Toe'
-        } match!`
+        `Joined ${invite.fromDisplayName}'s ${formatArcadeGameLabel(invite.gameType)} match!`
       );
     },
-    [friends, showArcadeFeedback]
+    [friends, handleLaunchArcadeGamePopout, showArcadeFeedback]
   );
 
   // Continuous live subscription to `supabase.channel('arcade-invites')` even when main HUD is hidden
@@ -846,12 +910,7 @@ function MainOverlayApp() {
         });
       },
       onInviteResponse: (res) => {
-        const label =
-          res.gameType === 'battleship'
-            ? '8-Bit Battleship'
-            : res.gameType === 'pool'
-              ? '3D Pixel 8-Ball Pool'
-              : '8-Bit Tic-Tac-Toe';
+        const label = formatArcadeGameLabel(res.gameType);
         showArcadeFeedback(
           res.accepted
             ? `${res.fromDisplayName} accepted your ${label} challenge!`
@@ -884,10 +943,25 @@ function MainOverlayApp() {
         void rebindOverlayHotkey(initialHotkey);
       }
 
-      // Read OS autostart status passively without ever auto-enabling it
-      const osAutostart = await getStartWithWindowsEnabled();
-      if (osAutostart !== null) {
-        handleUpdateSettings({ startWithWindows: osAutostart });
+      const [initialClickThrough, initialVisible, osAutostart, gameTriggerEnabled] =
+        await Promise.all([
+          getOverlayClickThrough(),
+          getOverlayVisible(),
+          getStartWithWindowsEnabled(),
+          getGameLaunchTriggerEnabled(),
+        ]);
+
+      setIsClickThrough(initialClickThrough);
+      setIsOverlayVisible(initialVisible);
+
+      // Read OS autostart & game-launch trigger status passively without auto-enabling Windows startup
+      if (osAutostart !== null || gameTriggerEnabled !== null) {
+        handleUpdateSettings({
+          ...(osAutostart !== null ? { startWithWindows: osAutostart } : {}),
+          ...(gameTriggerEnabled !== null
+            ? { autoLaunchWithGame: gameTriggerEnabled }
+            : {}),
+        });
       }
 
       cleanup = await subscribeTauriOverlayEvents({
@@ -1049,7 +1123,7 @@ function MainOverlayApp() {
     };
   }, [inTauri, runAppUpdateCheck]);
 
-  // Keep Rust TheDivision2.exe process watcher, auto-hide on game focus, and System Tray close settings synchronized
+  // Keep Rust TheDivision2.exe process watcher, auto-hide on game focus, and exit behavior synchronized
   useEffect(() => {
     if (!inTauri) return;
     void syncWatcherSettingsToRust({
@@ -1058,6 +1132,7 @@ function MainOverlayApp() {
       onGameExitAction: settings.onGameExitAction,
       minimizeToTrayOnClose: settings.minimizeToTrayOnClose,
     });
+    void setGameExitBehavior(settings.onGameExitAction === 'hide' ? 'tray' : 'close');
   }, [
     inTauri,
     settings.autoOpenOnGameStart,
@@ -1066,16 +1141,67 @@ function MainOverlayApp() {
     settings.minimizeToTrayOnClose,
   ]);
 
-  // Synchronize Discord Rich Presence toggle & custom activity status to Rust IPC
+  // Subscribe to native Discord Rich Presence connection status updates from Rust
   useEffect(() => {
     if (!inTauri) return;
-    void setDiscordRpcEnabled(settings.discordRichPresenceEnabled);
-  }, [inTauri, settings.discordRichPresenceEnabled]);
+    let active = true;
+    void getDiscordRpcStatus().then((initial) => {
+      if (active && initial) {
+        setDiscordRpcStatus(initial);
+      }
+    });
+    const unlisten = subscribeDiscordRpcStatus((nextStatus) => {
+      if (active) {
+        setDiscordRpcStatus(nextStatus);
+      }
+    });
+    return () => {
+      active = false;
+      unlisten();
+    };
+  }, [inTauri]);
+
+  const liveActivityForFriends = useMemo(() => {
+    const base = (settings.discordActivityStatus || 'In Free Roam').trim();
+    const detail = (settings.discordActivityDetail ?? '').trim();
+    return detail ? `${base} — ${detail}` : base;
+  }, [settings.discordActivityStatus, settings.discordActivityDetail]);
+
+  // Synchronize Discord Rich Presence toggle, Client ID, primary status & secondary detail to Rust IPC & Supabase
+  useEffect(() => {
+    if (!inTauri) {
+      setDiscordRpcStatus(resolveFallbackDiscordRpcStatus(settings));
+    } else {
+      void setDiscordRpcConfig({
+        enabled: settings.discordRichPresenceEnabled,
+        clientId: settings.discordClientId,
+        activity: settings.discordActivityStatus,
+        detail: settings.discordActivityDetail ?? '',
+      }).then((next) => {
+        if (next) {
+          setDiscordRpcStatus(next);
+        }
+      });
+    }
+  }, [
+    inTauri,
+    settings,
+    settings.discordRichPresenceEnabled,
+    settings.discordClientId,
+    settings.discordActivityStatus,
+    settings.discordActivityDetail,
+  ]);
 
   useEffect(() => {
-    if (!inTauri) return;
-    void setDiscordRpcActivity(settings.discordActivityStatus);
-  }, [inTauri, settings.discordActivityStatus]);
+    if (authUserId) {
+      void updatePresence(
+        authUserId,
+        true,
+        liveActivityForFriends,
+        profileRef.current.active_build_name
+      );
+    }
+  }, [authUserId, liveActivityForFriends]);
 
   // Apply native OS-level layered window opacity (SetLayeredWindowAttributes) instead of per-pixel Chromium alpha
   useEffect(() => {
@@ -1083,7 +1209,7 @@ function MainOverlayApp() {
     void setWindowOpacity(settings.opacity);
   }, [inTauri, settings.opacity]);
 
-  // Synchronize persisted Pin state with Rust background dimmer & auto-hide logic
+  // Synchronize persisted Pin state with Rust auto-hide-on-game-focus logic
   useEffect(() => {
     try {
       localStorage.setItem(OVERLAY_PINNED_STORAGE_KEY, isPinned ? 'true' : 'false');
@@ -1126,7 +1252,7 @@ function MainOverlayApp() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [inTauri, settings.toggleHotkey]);
 
-  // Browser preview HUD & detachable Walkthrough window dragging
+  // Browser preview HUD dragging
   useEffect(() => {
     if (inTauri) return;
     const onMove = (e: MouseEvent) => {
@@ -1136,16 +1262,9 @@ function MainOverlayApp() {
           y: dragRef.current.origY + (e.clientY - dragRef.current.startY),
         });
       }
-      if (walkthroughDragRef.current) {
-        setWalkthroughOffset({
-          x: walkthroughDragRef.current.origX + (e.clientX - walkthroughDragRef.current.startX),
-          y: walkthroughDragRef.current.origY + (e.clientY - walkthroughDragRef.current.startY),
-        });
-      }
     };
     const onUp = () => {
       dragRef.current = null;
-      walkthroughDragRef.current = null;
     };
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
@@ -1183,6 +1302,20 @@ function MainOverlayApp() {
       const res = await setStartWithWindows(enabled);
       if (res.ok) {
         handleUpdateSettings({ startWithWindows: res.enabled });
+      }
+      return res;
+    },
+    [handleUpdateSettings]
+  );
+
+  const handleToggleAutoLaunchWithGame = useCallback(
+    async (enabled: boolean) => {
+      const res = await setGameLaunchTriggerEnabled(enabled);
+      if (res.ok) {
+        handleUpdateSettings({
+          autoLaunchWithGame: res.enabled,
+          autoOpenOnGameStart: res.enabled,
+        });
       }
       return res;
     },
@@ -1327,6 +1460,10 @@ function MainOverlayApp() {
 
   const handleTrackMission = useCallback(
     (mission: ProtoTrackMission) => {
+      handleUpdateSettings({
+        discordActivityStatus: 'In A Escalation',
+        discordActivityDetail: mission.missionName,
+      });
       void handleAddWishlist({
         item_id: mission.id,
         item_name: mission.targetLoot,
@@ -1337,7 +1474,7 @@ function MainOverlayApp() {
         icon_url: mission.iconUrl,
       });
     },
-    [handleAddWishlist]
+    [handleAddWishlist, handleUpdateSettings]
   );
 
   const handleAddCatalogItemToWishlist = useCallback(
@@ -1522,6 +1659,7 @@ function MainOverlayApp() {
   );
 
   const handleOpenArcadeMenu = useCallback(() => {
+    setExpandedWalkthrough(null);
     setArcadeOpen((prev) => {
       if (!prev) {
         setActiveArcadeMatch(null);
@@ -1530,19 +1668,93 @@ function MainOverlayApp() {
     });
   }, []);
 
+  const restorePreArcadePresence = useCallback(() => {
+    const prev = preArcadeStatusRef.current;
+    preArcadeStatusRef.current = null;
+    if (
+      settingsRef.current.discordActivityStatus.startsWith(
+        'Matchmaking Queue — Playing '
+      )
+    ) {
+      handleUpdateSettings({
+        discordActivityStatus: prev?.status || 'In Free Roam',
+        discordActivityDetail: prev?.detail ?? '',
+      });
+    }
+  }, [handleUpdateSettings]);
+
+  const handleBackToArcadeMenu = useCallback(() => {
+    restorePreArcadePresence();
+    setActiveArcadeMatch(null);
+    setArcadeOpen(true);
+  }, [restorePreArcadePresence]);
+
   const handleCloseArcadeMenu = useCallback(() => {
+    restorePreArcadePresence();
     setArcadeOpen(false);
     setActiveArcadeMatch(null);
-  }, []);
+  }, [restorePreArcadePresence]);
 
   const handleSendArcadeFriendInvite = useCallback(
     async (
-      friend: FriendRecord,
+      target: FriendRecord | FriendRecord[],
       gameType: ArcadeGameType
     ): Promise<ActiveArcadeMatchConfig> => {
+      const targetList = Array.isArray(target) ? target.slice(0, 3) : [target];
+      const primaryFriend = targetList[0] ?? null;
       const roomId = `arcade-${gameType}-${Date.now().toString(36)}-${Math.random()
         .toString(36)
         .slice(2, 6)}`;
+
+      const results = await Promise.all(
+        targetList.map((friend) => {
+          const invite: ArcadeChallengeInvite = {
+            inviteId: `inv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            roomId,
+            gameType,
+            fromUserId: authUserId ?? profile.id ?? 'local-agent',
+            fromDisplayName: profile.display_name || profile.username || 'Agent',
+            fromUsername: profile.username,
+            toUserId: friend.friend_user_id,
+            toDisplayName: friend.display_name,
+            maxPlayers: gameType === 'tetris' ? 4 : 2,
+            createdAt: new Date().toISOString(),
+          };
+          return sendArcadeChallengeInvite(invite);
+        })
+      );
+
+      const label = formatArcadeGameLabel(gameType);
+      const anyOk = results.some((r) => r.ok);
+      const namesLabel =
+        targetList.length === 1
+          ? primaryFriend?.display_name ?? 'Friend'
+          : `${targetList.length} friends`;
+
+      if (anyOk) {
+        showArcadeFeedback(
+          `${label} challenge sent to ${namesLabel}! Waiting for accept...`
+        );
+      } else {
+        showArcadeFeedback(
+          `Match room created for ${namesLabel} (${results[0]?.error ?? 'offline mode'}).`
+        );
+      }
+
+      return {
+        gameType,
+        mode: 'friend',
+        friend: primaryFriend,
+        invitedFriends: targetList,
+        roomId,
+        isHost: true,
+      };
+    },
+    [authUserId, profile.display_name, profile.id, profile.username, showArcadeFeedback]
+  );
+
+  const handleInviteFriendToExistingRoom = useCallback(
+    async (friend: FriendRecord, roomId: string, gameType: ArcadeGameType) => {
       const invite: ArcadeChallengeInvite = {
         inviteId: `inv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         roomId,
@@ -1552,45 +1764,25 @@ function MainOverlayApp() {
         fromUsername: profile.username,
         toUserId: friend.friend_user_id,
         toDisplayName: friend.display_name,
+        maxPlayers: gameType === 'tetris' ? 4 : 2,
         createdAt: new Date().toISOString(),
       };
-
-      const res = await sendArcadeChallengeInvite(invite);
-      const label =
-        gameType === 'battleship'
-          ? '8-Bit Battleship'
-          : gameType === 'pool'
-            ? '3D Pixel 8-Ball Pool'
-            : '8-Bit Tic-Tac-Toe';
-      if (res.ok) {
-        showArcadeFeedback(
-          `${label} challenge sent to ${friend.display_name}! Waiting for accept...`
-        );
-      } else {
-        showArcadeFeedback(
-          `Match room created for ${friend.display_name} (${res.error ?? 'offline mode'}).`
-        );
-      }
-
-      return {
-        gameType,
-        mode: 'friend',
-        friend,
-        roomId,
-        isHost: true,
-      };
+      return sendArcadeChallengeInvite(invite);
     },
-    [authUserId, profile.display_name, profile.id, profile.username, showArcadeFeedback]
+    [authUserId, profile.display_name, profile.id, profile.username]
   );
 
   const handleChallengeFriendFromDrawer = useCallback(
     (friend: FriendRecord, gameType: ArcadeGameType) => {
-      void handleSendArcadeFriendInvite(friend, gameType).then((matchConfig) => {
-        setActiveArcadeMatch(matchConfig);
-        setArcadeOpen(true);
+      void handleSendArcadeFriendInvite(friend, gameType).then(async (matchConfig) => {
+        const spawned = await handleLaunchArcadeGamePopout(matchConfig);
+        if (!spawned) {
+          setActiveArcadeMatch(matchConfig);
+          setArcadeOpen(true);
+        }
       });
     },
-    [handleSendArcadeFriendInvite]
+    [handleLaunchArcadeGamePopout, handleSendArcadeFriendInvite]
   );
 
   const handleAcceptPreviewInvite = useCallback(
@@ -1631,7 +1823,7 @@ function MainOverlayApp() {
   );
 
   const handleTriggerPreviewChallengeToast = useCallback(() => {
-    const cycle: ArcadeGameType[] = ['battleship', 'tictactoe', 'pool'];
+    const cycle: ArcadeGameType[] = ['tetris', 'connect4', 'battleship', 'tictactoe', 'pool'];
     const nextGame: ArcadeGameType = cycle[previewDemoGameToggleRef.current % cycle.length];
     previewDemoGameToggleRef.current += 1;
     const sampleFriend = friends.find((f) => f.status === 'accepted');
@@ -1644,29 +1836,47 @@ function MainOverlayApp() {
       fromUsername: sampleFriend?.username ?? 'Agent_Viper',
       toUserId: authUserId ?? profile.id ?? 'local-agent',
       toDisplayName: profile.display_name || profile.username || 'Agent',
+      maxPlayers: nextGame === 'tetris' ? 4 : 2,
       createdAt: new Date().toISOString(),
     };
     setPreviewIncomingInvite(demoInvite);
   }, [authUserId, friends, profile.display_name, profile.id, profile.username]);
 
   const handleOpenBuildBreakdown = useCallback((build: BuildRecord) => {
-    void openBuildBreakdownPopout(build).then((spawnedNative) => {
-      if (!spawnedNative) {
-        setPreviewWalkthroughGuide(null);
-        setPreviewBreakdownBuild(build);
-      }
-    });
+    saveBreakdownBuildPayload(build);
   }, []);
 
-  const handleOpenWalkthroughPopout = useCallback((guide: WalkthroughGuide) => {
-    void openWalkthroughPopout(guide.id, guide.title).then((spawnedNative) => {
-      if (!spawnedNative) {
-        setPreviewBreakdownBuild(null);
-        setWalkthroughOffset({ x: 0, y: 0 });
-        setPreviewWalkthroughPinned(true);
-        setPreviewWalkthroughGuide(guide);
+  const applyWalkthroughActivityStatus = useCallback(
+    (guide: WalkthroughGuide) => {
+      if (guide.category === 'incursion') {
+        handleUpdateSettings({
+          discordActivityStatus: 'In Incursion',
+          discordActivityDetail: guide.title,
+        });
+      } else if (guide.category === 'raid') {
+        handleUpdateSettings({
+          discordActivityStatus: 'Low Manning a Raid',
+          discordActivityDetail: guide.title,
+        });
       }
-    });
+    },
+    [handleUpdateSettings]
+  );
+
+  const handleOpenWalkthroughPopout = useCallback(
+    (guide: WalkthroughGuide) => {
+      applyWalkthroughActivityStatus(guide);
+      saveWalkthroughGuideId(guide.id);
+      setArcadeOpen(false);
+      setActiveArcadeMatch(null);
+      setIsOverlayVisible(true);
+      setExpandedWalkthrough(guide);
+    },
+    [applyWalkthroughActivityStatus]
+  );
+
+  const handleCloseExpandedWalkthrough = useCallback(() => {
+    setExpandedWalkthrough(null);
   }, []);
 
   const handleToggleWalkthroughCompleted = useCallback(
@@ -1711,6 +1921,7 @@ function MainOverlayApp() {
     onUpdateSettings: handleUpdateSettings,
     onRebindToggleHotkey: handleRebindToggleHotkey,
     onToggleStartWithWindows: handleToggleStartWithWindows,
+    onToggleAutoLaunchWithGame: handleToggleAutoLaunchWithGame,
     isClickThrough,
     isOverlayVisible,
     isPinned,
@@ -1721,6 +1932,7 @@ function MainOverlayApp() {
     news,
     vendors,
     vendorUsedFallback,
+    vendorsUpdatedAt,
     syncStatuses: {
       prototrack: protoStatus,
       divgaming: divGamingStatus,
@@ -1763,13 +1975,20 @@ function MainOverlayApp() {
     arcadeInviteFeedback,
     onOpenArcadeMenu: handleOpenArcadeMenu,
     onCloseArcadeMenu: handleCloseArcadeMenu,
+    onBackToArcadeMenu: handleBackToArcadeMenu,
+    onLaunchArcadeGamePopout: handleLaunchArcadeGamePopout,
     onSendArcadeFriendInvite: handleSendArcadeFriendInvite,
+    onInviteFriendToExistingRoom: handleInviteFriendToExistingRoom,
     onChallengeFriendFromDrawer: handleChallengeFriendFromDrawer,
     onOpenSetupWizard: handleOpenSetupWizard,
     onOpenBuildBreakdown: handleOpenBuildBreakdown,
+    expandedWalkthrough,
+    onCloseExpandedWalkthrough: handleCloseExpandedWalkthrough,
     onOpenWalkthroughPopout: handleOpenWalkthroughPopout,
+    onPreviewWalkthrough: applyWalkthroughActivityStatus,
     walkthroughCompletedIds,
     onToggleWalkthroughCompleted: handleToggleWalkthroughCompleted,
+    discordRpcStatus,
     updateState,
     onCheckForUpdates: handleCheckForUpdates,
     onInstallUpdate: () => void handleInstallUpdate(),
@@ -1836,14 +2055,6 @@ function MainOverlayApp() {
           />
         ))}
       </div>
-
-      {/* Fullscreen Translucent Dark Background Dimmer (active whenever overlay is visible & NOT pinned) */}
-      <div
-        aria-hidden="true"
-        className={`fixed inset-0 z-[5] bg-black/45 pointer-events-none transition-opacity duration-[180ms] ease-out ${
-          isOverlayVisible && !isPinned && !isClickThrough ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
 
       {/* Desktop Simulator Layout: Left Controls + Right Floating 440x760 (or 860x760) HUD */}
       <div className="relative z-10 h-full max-w-[1440px] mx-auto px-4 lg:px-8 py-6 flex flex-col lg:flex-row items-center justify-between gap-6 pointer-events-none">
@@ -2039,54 +2250,6 @@ function MainOverlayApp() {
           )}
         </div>
       </div>
-
-      {/* Browser Preview Dedicated Pop-Out Windows (simulating separate Tauri WebviewWindows) */}
-
-      {previewBreakdownBuild && (
-        <div className="fixed inset-0 z-40 pointer-events-none flex items-center justify-start pl-4 lg:pl-10">
-          <div className="pointer-events-auto">
-            <BuildBreakdownWindow
-              build={previewBreakdownBuild}
-              opacity={Math.max(0.94, settings.opacity)}
-              themeAccent={settings.themeAccent}
-              onClose={() => setPreviewBreakdownBuild(null)}
-            />
-          </div>
-        </div>
-      )}
-
-      {previewWalkthroughGuide && (
-        <div
-          className={`fixed inset-0 pointer-events-none flex items-center justify-start pl-6 lg:pl-12 ${
-            previewWalkthroughPinned ? 'z-50' : 'z-20'
-          }`}
-        >
-          <div
-            className="pointer-events-auto"
-            style={{
-              transform: `translate3d(${walkthroughOffset.x}px, ${walkthroughOffset.y}px, 0)`,
-            }}
-          >
-            <WalkthroughPopoutWindow
-              guide={previewWalkthroughGuide}
-              completedIds={walkthroughCompletedIds}
-              onToggleCompleted={handleToggleWalkthroughCompleted}
-              initialOpacity={Math.max(0.9, settings.opacity)}
-              themeAccent={settings.themeAccent}
-              onPinStateChange={setPreviewWalkthroughPinned}
-              onClose={() => setPreviewWalkthroughGuide(null)}
-              onMouseDownDrag={(e) => {
-                walkthroughDragRef.current = {
-                  startX: e.clientX,
-                  startY: e.clientY,
-                  origX: walkthroughOffset.x,
-                  origY: walkthroughOffset.y,
-                };
-              }}
-            />
-          </div>
-        </div>
-      )}
 
       {/* Floating Bottom-Right 8-Bit Challenge Toast (stays visible even when HUD is hidden via F9) */}
       {previewIncomingInvite && (

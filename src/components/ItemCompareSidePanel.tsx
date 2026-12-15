@@ -271,6 +271,7 @@ export function ItemCompareSidePanel({
                 >
                   <Division2AutoIcon
                     name={cand.name}
+                    itemId={cand.id}
                     category={cand.category}
                     slot={cand.subtype}
                     rarity={cand.rarity}
@@ -298,6 +299,7 @@ export function ItemCompareSidePanel({
             <section className="flex items-start gap-3">
               <Division2AutoIcon
                 name={compareItem.name}
+                itemId={compareItem.id}
                 category={compareItem.category}
                 slot={compareItem.subtype}
                 rarity={compareItem.rarity}

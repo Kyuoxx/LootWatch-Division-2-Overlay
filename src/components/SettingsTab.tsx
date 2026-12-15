@@ -19,10 +19,13 @@ import {
   AlertTriangle,
   Sparkles,
   Loader2,
+  Snowflake,
 } from 'lucide-react';
 import {
+  DEFAULT_DISCORD_CLIENT_ID,
   DEFAULT_OVERLAY_TOGGLE_HOTKEY,
   formatKeyboardEventToShortcut,
+  type DiscordRpcStatus,
 } from '../lib/tauriOverlay';
 import {
   formatBytesCompact,
@@ -30,11 +33,15 @@ import {
   type AppUpdateState,
 } from '../lib/appUpdater';
 import {
+  FACTION_THEME_PRESETS,
+  isValidHexColor,
+  normalizeHexColor,
+} from '../lib/themeAccents';
+import {
   WINDOW_SIZE_PRESETS,
   type FeedSyncStatus,
   type GameExitAction,
   type OverlaySettings,
-  type ThemeAccentId,
   type WindowSizePreset,
 } from '../types/lootwatch';
 
@@ -45,7 +52,7 @@ interface SettingsTabProps {
   onRebindToggleHotkey: (
     nextHotkey: string
   ) => Promise<{ ok: boolean; hotkey: string; error?: string }>;
-  onToggleStartWithWindows: (
+  onToggleAutoLaunchWithGame: (
     enabled: boolean
   ) => Promise<{ ok: boolean; enabled: boolean; error?: string }>;
   onForceRefresh: () => void;
@@ -59,16 +66,20 @@ interface SettingsTabProps {
     divgaming: FeedSyncStatus;
     supabase: FeedSyncStatus;
   };
+  discordRpcStatus: DiscordRpcStatus;
   updateState: AppUpdateState;
   onCheckForUpdates: () => void;
   onInstallUpdate: () => void;
 }
 
-const ACCENT_THEMES: Array<{ id: ThemeAccentId; label: string; hex: string }> = [
-  { id: 'shd-orange', label: 'SHD Orange', hex: '#FF6B00' },
-  { id: 'rogue-crimson', label: 'Rogue Crimson', hex: '#EF4444' },
-  { id: 'hunter-cyan', label: 'Hunter Cyan', hex: '#06B6D4' },
-  { id: 'eclipse-emerald', label: 'Eclipse Emerald', hex: '#10B981' },
+const DISCORD_ACTIVITY_OPTIONS: Array<{ label: string; value: string }> = [
+  { label: 'In Free Roam', value: 'In Free Roam' },
+  { label: 'In A Escalation', value: 'In A Escalation' },
+  { label: 'Summitting', value: 'Summitting' },
+  { label: 'In Incursion', value: 'In Incursion' },
+  { label: 'Countdown', value: 'Countdown' },
+  { label: 'Dark Zone Sweat', value: 'Dark Zone Sweat' },
+  { label: 'Low Manning a Raid', value: 'Low Manning a Raid' },
 ];
 
 const SIZE_PRESET_ORDER: WindowSizePreset[] = ['compact', 'standard', 'wide'];
@@ -114,7 +125,7 @@ export function SettingsTab({
   onUpdateSettings,
   onSelectWindowPreset,
   onRebindToggleHotkey,
-  onToggleStartWithWindows,
+  onToggleAutoLaunchWithGame,
   onForceRefresh,
   isRefreshing,
   onResetDiscordPrompt,
@@ -122,12 +133,19 @@ export function SettingsTab({
   onOpenChangelog,
   onOpenSetupWizard,
   syncStatuses,
+  discordRpcStatus,
   updateState,
   onCheckForUpdates,
   onInstallUpdate,
 }: SettingsTabProps) {
   const [showDiagnosticsDev, setShowDiagnosticsDev] = useState(false);
   const [cacheClearedMsg, setCacheClearedMsg] = useState(false);
+  const [customThemeOpen, setCustomThemeOpen] = useState(
+    () => settings.themeAccent === 'custom'
+  );
+  const [customHexInput, setCustomHexInput] = useState(() =>
+    normalizeHexColor(settings.customThemeColor, '#FF6B00')
+  );
 
   // Interactive Overlay Toggle Hotkey recorder state
   const [isRecordingHotkey, setIsRecordingHotkey] = useState(false);
@@ -137,11 +155,23 @@ export function SettingsTab({
     text: string;
   } | null>(null);
 
-  // Windows Autostart toggle busy/error feedback
-  const [autostartBusy, setAutostartBusy] = useState(false);
-  const [autostartError, setAutostartError] = useState<string | null>(null);
+  // Game-launch trigger toggle busy/error feedback
+  const [gameTriggerBusy, setGameTriggerBusy] = useState(false);
+  const [gameTriggerError, setGameTriggerError] = useState<string | null>(null);
 
   const zoomPercent = Math.round(settings.uiScale * 100);
+  const resolvedCustomHex = normalizeHexColor(settings.customThemeColor, '#FF6B00');
+
+  useEffect(() => {
+    setCustomHexInput(normalizeHexColor(settings.customThemeColor, '#FF6B00'));
+  }, [settings.customThemeColor]);
+
+  // Clear any transient Task Scheduler error banner once LootWatchGameTrigger is registered/enabled
+  useEffect(() => {
+    if (settings.autoLaunchWithGame && settings.autoOpenOnGameStart) {
+      setGameTriggerError(null);
+    }
+  }, [settings.autoLaunchWithGame, settings.autoOpenOnGameStart]);
 
   // Mark body dataset while recording so browser-preview shortcut listeners pause cleanly
   useEffect(() => {
@@ -221,13 +251,28 @@ export function SettingsTab({
     }
   };
 
-  const handleStartWithWindowsChange = async (next: boolean) => {
-    setAutostartBusy(true);
-    setAutostartError(null);
-    const res = await onToggleStartWithWindows(next);
-    setAutostartBusy(false);
+  const handleUnifiedAutoLaunchChange = async (next: boolean) => {
+    setGameTriggerBusy(true);
+    setGameTriggerError(null);
+    onUpdateSettings({
+      autoLaunchWithGame: next,
+      autoOpenOnGameStart: next,
+    });
+    const res = await onToggleAutoLaunchWithGame(next);
+    setGameTriggerBusy(false);
     if (!res.ok && res.error) {
-      setAutostartError(res.error);
+      setGameTriggerError(res.error);
+    }
+  };
+
+  const handleSelectCustomHex = (rawHex: string) => {
+    setCustomHexInput(rawHex);
+    if (isValidHexColor(rawHex)) {
+      const normalized = normalizeHexColor(rawHex, '#FF6B00');
+      onUpdateSettings({
+        themeAccent: 'custom',
+        customThemeColor: normalized,
+      });
     }
   };
 
@@ -476,81 +521,177 @@ export function SettingsTab({
             )}
           </div>
 
-          {/* Start with Windows (Default: OFF) */}
+          {/* Auto-Launch When The Division 2 Starts (Default: ON) */}
           <div className="flex items-start justify-between gap-3 pt-2.5 border-t border-white/[0.07]">
-            <div className="space-y-0.5 min-w-0">
+            <div className="space-y-1 min-w-0">
               <div className="text-[11px] font-medium text-slate-200">
-                Start with Windows
+                Auto-Launch When The Division 2 Starts
               </div>
               <p className="text-[10px] text-slate-400 leading-snug">
-                Launch LootWatch automatically when signing in to Windows.
+                Default: ON. Uses zero RAM/CPU on Windows startup, automatically launches via{' '}
+                <span className="font-mono text-slate-300">LootWatchWatcher.vbs</span>{' '}
+                when Steam or Ubisoft Connect starts{' '}
+                <span className="font-mono text-slate-300">TheDivision2.exe</span>, surfaces the top-left{' '}
+                <span className="text-slate-200 font-medium">LootWatch is Online</span>{' '}
+                banner, and keeps <span className="font-mono text-slate-200">{settings.toggleHotkey}</span> ready.
               </p>
-              {autostartError && (
-                <p className="text-[10px] text-amber-300 leading-snug pt-0.5">
-                  {autostartError}
+              {gameTriggerError ? (
+                <p className="text-[10px] text-amber-300 leading-snug">
+                  {gameTriggerError}
                 </p>
+              ) : (
+                settings.autoLaunchWithGame &&
+                settings.autoOpenOnGameStart && (
+                  <p className="text-[10px] text-emerald-400 leading-snug flex items-center gap-1">
+                    <CheckCircle2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>LootWatchWatcher active (zero-Admin WMI watcher ready)</span>
+                  </p>
+                )
               )}
             </div>
             <TacticalSwitch
-              checked={settings.startWithWindows}
-              disabled={autostartBusy}
-              ariaLabel="Start with Windows"
-              onChange={(next) => void handleStartWithWindowsChange(next)}
+              checked={settings.autoLaunchWithGame && settings.autoOpenOnGameStart}
+              disabled={gameTriggerBusy}
+              ariaLabel="Auto-Launch When The Division 2 Starts"
+              onChange={(next) => void handleUnifiedAutoLaunchChange(next)}
             />
           </div>
 
-          {/* Auto-Open When The Division 2 Starts (Default: ON) */}
-          <div className="flex items-start justify-between gap-3 pt-2.5 border-t border-white/[0.07]">
-            <div className="space-y-0.5 min-w-0">
-              <div className="text-[11px] font-medium text-slate-200">
-                Auto-Open When The Division 2 Starts
+          {/* Discord Rich Presence Activity (Default: ON) + Application ID & Live Status */}
+          <div className="space-y-2.5 pt-2.5 border-t border-white/[0.07]">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1 min-w-0">
+                <div className="flex items-center flex-wrap gap-1.5">
+                  <span className="text-[11px] font-medium text-slate-200">
+                    Discord Rich Presence Activity
+                  </span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded border font-mono text-[9px] font-semibold leading-none ${
+                      discordRpcStatus.state === 'connected'
+                        ? 'bg-emerald-500/15 border-emerald-400/45 text-emerald-300'
+                        : discordRpcStatus.state === 'waiting'
+                          ? 'bg-amber-500/15 border-amber-400/45 text-amber-300'
+                          : discordRpcStatus.state === 'missing_app_id'
+                            ? 'bg-rose-500/15 border-rose-400/45 text-rose-300'
+                            : 'bg-white/[0.05] border-white/15 text-slate-400'
+                    }`}
+                  >
+                    {discordRpcStatus.message}
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-400 leading-snug">
+                  Automatically sets your Discord status to{' '}
+                  <span className="text-slate-200 font-medium">Playing The Division 2</span>{' '}
+                  with your active session timer while{' '}
+                  <span className="font-mono text-slate-300">TheDivision2.exe</span> is running.
+                </p>
               </div>
-              <p className="text-[10px] text-slate-400 leading-snug">
-                Checks for <span className="font-mono text-slate-300">TheDivision2.exe</span>{' '}
-                every 2.5s, surfaces the HUD, and shows the top-left online toast.
-              </p>
+              <TacticalSwitch
+                checked={settings.discordRichPresenceEnabled}
+                ariaLabel="Discord Rich Presence Activity"
+                onChange={(next) =>
+                  onUpdateSettings({ discordRichPresenceEnabled: next })
+                }
+              />
             </div>
-            <TacticalSwitch
-              checked={settings.autoOpenOnGameStart}
-              ariaLabel="Auto-Open When The Division 2 Starts"
-              onChange={(next) =>
-                onUpdateSettings({ autoOpenOnGameStart: next })
-              }
-            />
-          </div>
 
-          {/* Discord Rich Presence Activity (Default: ON) */}
-          <div className="flex items-start justify-between gap-3 pt-2.5 border-t border-white/[0.07]">
-            <div className="space-y-0.5 min-w-0">
-              <div className="text-[11px] font-medium text-slate-200">
-                Discord Rich Presence Activity
+            {settings.discordRichPresenceEnabled && (
+              <div className="space-y-2 pl-2.5 border-l border-white/10">
+                {/* Configurable Discord Application Client ID */}
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="discord-app-id-input"
+                      className="text-[10px] font-medium text-slate-300"
+                    >
+                      Discord Application ID
+                    </label>
+                    {settings.discordClientId.trim() !== DEFAULT_DISCORD_CLIENT_ID && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateSettings({
+                            discordClientId: DEFAULT_DISCORD_CLIENT_ID,
+                          })
+                        }
+                        className="text-[9.5px] font-mono text-[var(--accent-color)] hover:underline"
+                      >
+                        Reset Default
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    id="discord-app-id-input"
+                    type="text"
+                    inputMode="numeric"
+                    spellCheck={false}
+                    value={settings.discordClientId}
+                    onChange={(e) =>
+                      onUpdateSettings({
+                        discordClientId: e.target.value.replace(/[^\d]/g, ''),
+                      })
+                    }
+                    placeholder={DEFAULT_DISCORD_CLIENT_ID}
+                    className="w-full px-2 py-1.5 rounded bg-[#0C0E14] border border-white/15 font-mono text-[10.5px] text-white placeholder:text-slate-600 focus:outline-none focus:border-[var(--accent-color)]"
+                  />
+                </div>
+
+                {/* 1-Click Objective Quick-Selector */}
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-medium text-slate-300">
+                      1-Click Objective Quick-Selector
+                    </span>
+                    <span className="text-[9.5px] font-mono text-slate-400 truncate max-w-[190px]">
+                      {settings.discordActivityDetail?.trim()
+                        ? `${settings.discordActivityStatus} — ${settings.discordActivityDetail.trim()}`
+                        : settings.discordActivityStatus}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {DISCORD_ACTIVITY_OPTIONS.map((opt) => {
+                      const active = settings.discordActivityStatus === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() =>
+                            onUpdateSettings({
+                              discordActivityStatus: opt.value,
+                              discordActivityDetail: '',
+                            })
+                          }
+                          className={`px-2 py-1 rounded border text-[10px] font-medium transition-colors ${
+                            active
+                              ? 'bg-[var(--accent-color)]/18 border-[var(--accent-color)] text-white font-semibold'
+                              : 'bg-black/30 border-white/10 text-slate-300 hover:border-white/25 hover:text-white'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
-              <p className="text-[10px] text-slate-400 leading-snug">
-                Automatically sets your Discord status to{' '}
-                <span className="text-slate-200 font-medium">Playing The Division 2</span>{' '}
-                with your active session timer while{' '}
-                <span className="font-mono text-slate-300">TheDivision2.exe</span> is running.
-              </p>
-            </div>
-            <TacticalSwitch
-              checked={settings.discordRichPresenceEnabled}
-              ariaLabel="Discord Rich Presence Activity"
-              onChange={(next) =>
-                onUpdateSettings({ discordRichPresenceEnabled: next })
-              }
-            />
+            )}
           </div>
 
-          {/* When The Division 2 Closes: Hide to System Tray vs Close App Completely */}
+          {/* When The Division 2 Closes: Close App Completely (Default) vs Hide to System Tray */}
           <div className="space-y-1.5 pt-2.5 border-t border-white/[0.07]">
-            <div className="text-[11px] font-medium text-slate-200">
-              When The Division 2 Closes
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-[11px] font-medium text-slate-200">
+                When The Division 2 Closes
+              </div>
+              <span className="font-mono text-[9.5px] text-slate-400">
+                3s after exit
+              </span>
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               {(
                 [
-                  { id: 'hide', label: 'Hide to System Tray' },
                   { id: 'exit', label: 'Close App Completely' },
+                  { id: 'hide', label: 'Hide to System Tray' },
                 ] as Array<{ id: GameExitAction; label: string }>
               ).map((opt) => {
                 const active = settings.onGameExitAction === opt.id;
@@ -573,30 +714,10 @@ export function SettingsTab({
               })}
             </div>
           </div>
-
-          {/* Minimize to System Tray on Close (Default: ON) */}
-          <div className="flex items-start justify-between gap-3 pt-2.5 border-t border-white/[0.07]">
-            <div className="space-y-0.5 min-w-0">
-              <div className="text-[11px] font-medium text-slate-200">
-                Minimize to System Tray on Close
-              </div>
-              <p className="text-[10px] text-slate-400 leading-snug">
-                Clicking <span className="font-mono text-slate-300">X</span> hides to the
-                System Tray so the Division 2 watcher stays active.
-              </p>
-            </div>
-            <TacticalSwitch
-              checked={settings.minimizeToTrayOnClose}
-              ariaLabel="Minimize to System Tray on Close"
-              onChange={(next) =>
-                onUpdateSettings({ minimizeToTrayOnClose: next })
-              }
-            />
-          </div>
         </div>
       </section>
 
-      {/* 2. Themes & Display (Accent, Opacity, UI Zoom, Window Size Presets, Density) */}
+      {/* 2. Themes & Display (Faction/Hunter/Rogue Themes, Custom Theme, Opacity, UI Zoom, Window Size Presets) */}
       <section className="space-y-2">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
           <Palette className="w-3.5 h-3.5 text-[var(--accent-color)]" />
@@ -604,31 +725,143 @@ export function SettingsTab({
         </div>
 
         <div className="p-3 rounded bg-[#141720] border border-white/10 space-y-3.5">
-          {/* HUD Accent */}
-          <div className="space-y-1.5">
-            <div className="text-[11px] text-slate-300">HUD Accent</div>
+          {/* Limited Christmas Theme Toggle Button ("Festive?") */}
+          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/[0.08]">
+            <div className="min-w-0">
+              <div className="text-[11px] font-semibold text-white flex items-center gap-1.5">
+                <Snowflake
+                  className={`w-3.5 h-3.5 shrink-0 ${
+                    settings.festiveTheme ? 'text-[#F59E0B]' : 'text-sky-300'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>Limited Seasonal Overlay</span>
+              </div>
+              <div className="text-[10px] text-slate-400 leading-snug">
+                Holiday crimson/pine/gold palette, snow &amp; edge lights
+              </div>
+            </div>
+
+            <button
+              type="button"
+              aria-pressed={Boolean(settings.festiveTheme)}
+              onClick={() =>
+                onUpdateSettings({ festiveTheme: !settings.festiveTheme })
+              }
+              className={`px-3 py-1.5 rounded text-[11px] font-bold flex items-center gap-1.5 border transition-all shrink-0 cursor-pointer ${
+                settings.festiveTheme
+                  ? 'bg-gradient-to-r from-[#DC2626] via-[#15803D] to-[#F59E0B] text-white border-[#F59E0B]/80 shadow-[0_0_12px_rgba(220,38,38,0.35)]'
+                  : 'bg-[#101522] border-white/15 text-slate-200 hover:text-white hover:border-[#DC2626]/60'
+              }`}
+            >
+              <Snowflake className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Festive?</span>
+            </button>
+          </div>
+
+          {/* Division 2 Faction, Hunter & Rogue Agent Themes + Custom Theme */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <span className="text-slate-300">Faction &amp; Agent Theme</span>
+              <span className="font-mono text-[10px] text-[var(--accent-color)]">
+                {settings.festiveTheme
+                  ? 'Festive #DC2626'
+                  : settings.themeAccent === 'custom'
+                    ? `Custom ${resolvedCustomHex}`
+                    : FACTION_THEME_PRESETS.find((t) => t.id === settings.themeAccent)
+                        ?.hex ?? '#FF6B00'}
+              </span>
+            </div>
             <div className="grid grid-cols-2 gap-1.5">
-              {ACCENT_THEMES.map((theme) => {
-                const active = settings.themeAccent === theme.id;
+              {FACTION_THEME_PRESETS.map((theme) => {
+                const active = !settings.festiveTheme && settings.themeAccent === theme.id;
                 return (
                   <button
                     key={theme.id}
                     type="button"
-                    onClick={() => onUpdateSettings({ themeAccent: theme.id })}
-                    className={`px-2 py-1.5 rounded text-[11px] font-medium flex items-center gap-2 border transition-colors ${
+                    onClick={() => {
+                      setCustomThemeOpen(false);
+                      onUpdateSettings({
+                        themeAccent: theme.id,
+                        festiveTheme: false,
+                      });
+                    }}
+                    className={`px-2 py-1.5 rounded text-[10.5px] font-medium flex items-center gap-2 border transition-colors text-left ${
                       active
-                        ? 'bg-white/[0.08] border-white/40 text-white'
-                        : 'bg-black/25 border-white/10 text-slate-300 hover:text-white'
+                        ? 'bg-white/[0.08] border-[var(--accent-color)] text-white font-semibold'
+                        : 'bg-black/25 border-white/10 text-slate-300 hover:text-white hover:border-white/25'
                     }`}
                   >
                     <span
-                      className="w-3 h-3 rounded-xs shrink-0"
+                      className="w-3 h-3 rounded-xs shrink-0 border border-black/40"
                       style={{ backgroundColor: theme.hex }}
                     />
                     <span className="truncate">{theme.label}</span>
                   </button>
                 );
               })}
+            </div>
+
+            {/* Custom Theme Button & Expandable Color Picker */}
+            <div className="space-y-2 pt-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const nextOpen = !customThemeOpen || settings.themeAccent !== 'custom';
+                  setCustomThemeOpen(nextOpen);
+                  onUpdateSettings({
+                    themeAccent: 'custom',
+                    customThemeColor: resolvedCustomHex,
+                    festiveTheme: false,
+                  });
+                }}
+                aria-expanded={customThemeOpen}
+                className={`w-full px-2.5 py-1.5 rounded text-[11px] font-semibold flex items-center justify-between gap-2 border transition-colors ${
+                  settings.themeAccent === 'custom'
+                    ? 'bg-[var(--accent-color)]/16 border-[var(--accent-color)] text-white'
+                    : 'bg-black/30 border-white/12 text-slate-200 hover:text-white hover:border-white/25'
+                }`}
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="w-3.5 h-3.5 rounded-xs shrink-0 border border-white/25"
+                    style={{ backgroundColor: resolvedCustomHex }}
+                  />
+                  <span>Custom Theme</span>
+                </span>
+                <span className="font-mono text-[10px] text-slate-300 shrink-0">
+                  {settings.themeAccent === 'custom' ? resolvedCustomHex : 'Pick Color'}
+                </span>
+              </button>
+
+              {customThemeOpen && (
+                <div className="p-2.5 rounded bg-black/35 border border-white/12 flex items-center justify-between gap-2.5">
+                  <label className="flex items-center gap-2 cursor-pointer text-[10.5px] text-slate-200 shrink-0">
+                    <input
+                      type="color"
+                      value={resolvedCustomHex}
+                      onChange={(e) => handleSelectCustomHex(e.target.value)}
+                      aria-label="Pick Custom HUD Accent Color"
+                      className="w-7 h-7 rounded border border-white/20 bg-transparent cursor-pointer p-0"
+                    />
+                    <span>Accent Color</span>
+                  </label>
+
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <input
+                      type="text"
+                      value={customHexInput}
+                      maxLength={7}
+                      spellCheck={false}
+                      onChange={(e) => handleSelectCustomHex(e.target.value)}
+                      onBlur={() => setCustomHexInput(resolvedCustomHex)}
+                      placeholder="#FF6B00"
+                      aria-label="Custom Hex Color Code"
+                      className="w-24 px-2 py-1 rounded bg-[#0C0E14] border border-white/15 font-mono text-[11px] text-white uppercase focus:outline-none focus:border-[var(--accent-color)]"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -729,27 +962,6 @@ export function SettingsTab({
                   </button>
                 );
               })}
-            </div>
-          </div>
-
-          {/* Layout Density */}
-          <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.07]">
-            <span className="text-[11px] text-slate-300">Layout Density</span>
-            <div className="flex items-center gap-1 p-0.5 rounded bg-black/40 border border-white/10">
-              {(['standard', 'compact'] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => onUpdateSettings({ density: mode })}
-                  className={`px-2.5 py-0.5 text-[10.5px] font-medium rounded capitalize transition-colors ${
-                    settings.density === mode
-                      ? 'bg-[var(--accent-color)] text-[#0F1117] font-semibold'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  {mode}
-                </button>
-              ))}
             </div>
           </div>
 

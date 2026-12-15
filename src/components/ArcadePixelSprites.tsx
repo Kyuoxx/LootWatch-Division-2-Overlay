@@ -433,3 +433,74 @@ export function PixelEightBallSprite({ className = 'w-9 h-9' }: { className?: st
   );
 }
 
+/** 8-Bit Pixel Falling Tetrominoes Sprite for Queue Arcade Tetris VS */
+export function PixelTetrisSprite({ className = 'w-9 h-9' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+      className={`pixel-art ${className}`}
+    >
+      {/* Well Frame */}
+      <rect x="1" y="1" width="14" height="14" fill="#070B14" />
+      <rect x="0" y="0" width="16" height="1" fill="#1E293B" />
+      <rect x="0" y="15" width="16" height="1" fill="#1E293B" />
+      <rect x="0" y="1" width="1" height="14" fill="#1E293B" />
+      <rect x="15" y="1" width="1" height="14" fill="#1E293B" />
+      {/* Falling T-block (Purple) */}
+      <rect x="5" y="2" width="6" height="2" fill="#A855F7" />
+      <rect x="7" y="4" width="2" height="2" fill="#A855F7" />
+      <rect x="5" y="2" width="2" height="1" fill="#D8B4FE" />
+      {/* Bottom Cyan I-piece */}
+      <rect x="2" y="12" width="8" height="2" fill="#06B6D4" />
+      <rect x="2" y="12" width="2" height="1" fill="#67E8F9" />
+      {/* Bottom-right SHD Orange L-piece */}
+      <rect x="10" y="10" width="4" height="4" fill="#FF6B00" />
+      <rect x="10" y="8" width="2" height="2" fill="#FF6B00" />
+      <rect x="10" y="8" width="1" height="1" fill="#FDBA74" />
+      {/* Bottom-left Emerald S-piece */}
+      <rect x="2" y="10" width="4" height="2" fill="#22C55E" />
+      <rect x="4" y="8" width="4" height="2" fill="#22C55E" />
+    </svg>
+  );
+}
+
+/** 8-Bit Pixel Connect 4 Grid Sprite with SHD Orange vs Hunter Cyan Discs */
+export function PixelConnect4Sprite({ className = 'w-9 h-9' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+      className={`pixel-art ${className}`}
+    >
+      {/* Tactical Navy Board Housing */}
+      <rect x="1" y="2" width="14" height="12" fill="#0F294A" />
+      <rect x="1" y="2" width="14" height="1" fill="#38BDF8" fillOpacity="0.4" />
+      <rect x="0" y="14" width="16" height="2" fill="#1E293B" />
+      {/* Empty recessed slots */}
+      <rect x="2" y="4" width="2" height="2" fill="#060A13" />
+      <rect x="5" y="4" width="2" height="2" fill="#060A13" />
+      <rect x="8" y="4" width="2" height="2" fill="#060A13" />
+      <rect x="11" y="4" width="2" height="2" fill="#060A13" />
+      <rect x="2" y="7" width="2" height="2" fill="#060A13" />
+      <rect x="11" y="7" width="2" height="2" fill="#060A13" />
+      {/* Diagonal 4-in-a-row SHD Orange win */}
+      <rect x="2" y="10" width="2" height="2" fill="#FF6B00" />
+      <rect x="5" y="10" width="2" height="2" fill="#06B6D4" />
+      <rect x="8" y="10" width="2" height="2" fill="#06B6D4" />
+      <rect x="11" y="10" width="2" height="2" fill="#FF6B00" />
+      <rect x="5" y="7" width="2" height="2" fill="#FF6B00" />
+      <rect x="8" y="7" width="2" height="2" fill="#06B6D4" />
+      <rect x="8" y="4" width="2" height="2" fill="#FF6B00" />
+      <rect x="11" y="4" width="2" height="2" fill="#FF6B00" />
+      {/* Dropping highlight disc */}
+      <rect x="11" y="0" width="2" height="2" fill="#FDBA74" />
+    </svg>
+  );
+}
+
+

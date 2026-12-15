@@ -1,6 +1,6 @@
 [package]
 name = "lootwatch-overlay"
-version = "1.0.0"
+version = "1.0.3"
 description = "LootWatch By Kyuox — Lightweight Windows Desktop Overlay for The Division 2"
 authors = ["Kyuox"]
 edition = "2021"

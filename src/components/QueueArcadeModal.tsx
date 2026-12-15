@@ -16,13 +16,17 @@ import {
 } from '../lib/arcadeAudio';
 import {
   PixelBattleshipSprite,
+  PixelConnect4Sprite,
   PixelEightBallSprite,
   PixelGamepadIcon,
   PixelMarkO,
   PixelMarkX,
+  PixelTetrisSprite,
 } from './ArcadePixelSprites';
 import { ArcadeBattleshipGame } from './ArcadeBattleshipGame';
+import { ArcadeConnect4Game } from './ArcadeConnect4Game';
 import { ArcadePoolGame } from './ArcadePoolGame';
+import { ArcadeTetrisGame } from './ArcadeTetrisGame';
 import { ArcadeTicTacToeGame } from './ArcadeTicTacToeGame';
 import type {
   AgentProfile,
@@ -35,6 +39,8 @@ export interface ActiveArcadeMatchConfig {
   gameType: ArcadeGameType;
   mode: 'ai' | 'friend';
   friend: FriendRecord | null;
+  invitedFriends?: FriendRecord[];
+  aiCount?: number;
   roomId: string | null;
   isHost: boolean;
 }
@@ -46,10 +52,16 @@ interface QueueArcadeModalProps {
   arcadeRecords: ArcadeRecord[];
   isLoggedIn: boolean;
   inviteFeedback: string | null;
+  onLaunchGamePopout?: (matchConfig: ActiveArcadeMatchConfig) => Promise<boolean> | boolean;
   onSendFriendInvite: (
-    friend: FriendRecord,
+    friend: FriendRecord | FriendRecord[],
     gameType: ArcadeGameType
   ) => Promise<ActiveArcadeMatchConfig>;
+  onInviteFriendToRoom?: (
+    friend: FriendRecord,
+    roomId: string,
+    gameType: ArcadeGameType
+  ) => Promise<{ ok: boolean; error?: string }>;
   onMatchComplete: (params: {
     friendId: string;
     gameType: ArcadeGameType;
@@ -66,7 +78,9 @@ export function QueueArcadeModal({
   arcadeRecords,
   isLoggedIn,
   inviteFeedback,
+  onLaunchGamePopout,
   onSendFriendInvite,
+  onInviteFriendToRoom,
   onMatchComplete,
   onClose,
 }: QueueArcadeModalProps) {
@@ -75,6 +89,7 @@ export function QueueArcadeModal({
   );
   const [friendPickerGame, setFriendPickerGame] =
     useState<ArcadeGameType | null>(null);
+  const [selectedTetrisFriendIds, setSelectedTetrisFriendIds] = useState<string[]>([]);
   const [sendingToFriendId, setSendingToFriendId] = useState<string | null>(null);
   const [muted, setMuted] = useState<boolean>(() => getArcadeMuted());
 
@@ -105,16 +120,23 @@ export function QueueArcadeModal({
     if (!next) playSelectBlip(720);
   };
 
-  const handleStartVsAi = (gameType: ArcadeGameType) => {
+  const handleStartVsAi = async (gameType: ArcadeGameType, aiCount?: number) => {
     playSelectBlip(760);
     setFriendPickerGame(null);
-    setActiveMatch({
+    const matchConfig: ActiveArcadeMatchConfig = {
       gameType,
       mode: 'ai',
       friend: null,
+      aiCount,
       roomId: null,
       isHost: true,
-    });
+    };
+    const launchedExpanded = onLaunchGamePopout
+      ? await onLaunchGamePopout(matchConfig)
+      : false;
+    if (!launchedExpanded) {
+      setActiveMatch(matchConfig);
+    }
   };
 
   const handlePickFriendToInvite = async (
@@ -126,7 +148,31 @@ export function QueueArcadeModal({
     const matchConfig = await onSendFriendInvite(friend, gameType);
     setSendingToFriendId(null);
     setFriendPickerGame(null);
-    setActiveMatch(matchConfig);
+    const launchedExpanded = onLaunchGamePopout
+      ? await onLaunchGamePopout(matchConfig)
+      : false;
+    if (!launchedExpanded) {
+      setActiveMatch(matchConfig);
+    }
+  };
+
+  const handleInviteTetrisSquad = async () => {
+    const picked = acceptedFriends
+      .filter((f) => selectedTetrisFriendIds.includes(f.id))
+      .slice(0, 3);
+    if (picked.length === 0) return;
+    playSelectBlip(860);
+    setSendingToFriendId('tetris-multi');
+    const matchConfig = await onSendFriendInvite(picked, 'tetris');
+    setSendingToFriendId(null);
+    setFriendPickerGame(null);
+    setSelectedTetrisFriendIds([]);
+    const launchedExpanded = onLaunchGamePopout
+      ? await onLaunchGamePopout(matchConfig)
+      : false;
+    if (!launchedExpanded) {
+      setActiveMatch(matchConfig);
+    }
   };
 
   const activeRecord =
@@ -139,14 +185,22 @@ export function QueueArcadeModal({
       ? activeRecord?.battleship_wins ?? 0
       : activeMatch?.gameType === 'pool'
         ? activeRecord?.pool_wins ?? 0
-        : activeRecord?.tictactoe_wins ?? 0;
+        : activeMatch?.gameType === 'tetris'
+          ? activeRecord?.tetris_wins ?? 0
+          : activeMatch?.gameType === 'connect4'
+            ? activeRecord?.connect4_wins ?? 0
+            : activeRecord?.tictactoe_wins ?? 0;
 
   const activeLosses =
     activeMatch?.gameType === 'battleship'
       ? activeRecord?.battleship_losses ?? 0
       : activeMatch?.gameType === 'pool'
         ? activeRecord?.pool_losses ?? 0
-        : activeRecord?.tictactoe_losses ?? 0;
+        : activeMatch?.gameType === 'tetris'
+          ? activeRecord?.tetris_losses ?? 0
+          : activeMatch?.gameType === 'connect4'
+            ? activeRecord?.connect4_losses ?? 0
+            : activeRecord?.tictactoe_losses ?? 0;
 
   return (
     <div
@@ -186,7 +240,11 @@ export function QueueArcadeModal({
                     ? '8-BIT BATTLESHIP'
                     : activeMatch.gameType === 'pool'
                       ? '3D PIXEL 8-BALL POOL'
-                      : '8-BIT TIC-TAC-TOE'
+                      : activeMatch.gameType === 'tetris'
+                        ? '8-BIT TETRIS VS'
+                        : activeMatch.gameType === 'connect4'
+                          ? '8-BIT CONNECT 4'
+                          : '8-BIT TIC-TAC-TOE'
                   : '8-BIT QUEUE ARCADE'}
               </div>
               <div className="text-[10px] text-slate-400 truncate mt-0.5">
@@ -197,7 +255,11 @@ export function QueueArcadeModal({
                       ? 'SHD Naval Command · vs AI'
                       : activeMatch.gameType === 'pool'
                         ? 'SHD Billiards · 3D Pixel Table vs AI'
-                        : 'ISAC Grid · vs Minimax AI'
+                        : activeMatch.gameType === 'tetris'
+                          ? `Block Attack · ${activeMatch.aiCount === 1 ? '1v1 Bot' : '4-Player FFA'}`
+                          : activeMatch.gameType === 'connect4'
+                            ? 'Tactical 7×6 Grid · vs Minimax AI'
+                            : 'ISAC Grid · vs Minimax AI'
                   : 'Retro Pixel Minigames · VS AI or Squad'}
               </div>
             </div>
@@ -433,6 +495,213 @@ export function QueueArcadeModal({
                   />
                 )}
               </section>
+
+              {/* GAME 4: 8-BIT TETRIS VS (1-4 PLAYERS) */}
+              <section className="p-3 bg-[#0E1626] border-2 border-purple-500/45 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="font-pixel text-[9.5px] text-purple-300 leading-snug">
+                      8-BIT TETRIS VS (1–4P)
+                    </h3>
+                    <div className="text-[10.5px] text-slate-300 font-medium mt-0.5">
+                      Block Attack Arena · 7-Bag + Garbage Lines
+                    </div>
+                  </div>
+                  <div className="p-1 bg-[#070B14] border border-purple-400/40 shrink-0">
+                    <PixelTetrisSprite className="w-8 h-8" />
+                  </div>
+                </div>
+
+                <p className="text-[10.5px] text-slate-400 leading-snug">
+                  Battle 1v1 or 4-player FFA with live mini-boards, hold/ghost pieces,
+                  and 2–4 line garbage attacks via ISAC bots or 2–4P Squad Lobby.
+                </p>
+
+                <div className="grid grid-cols-3 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleStartVsAi('tetris', 1)}
+                    className="pixel-btn py-2 px-1.5 bg-purple-400 hover:bg-purple-300 text-[#090D16] font-pixel text-[7.5px] flex items-center justify-center gap-1 whitespace-nowrap"
+                  >
+                    <Bot className="w-3 h-3 shrink-0" />
+                    <span>1V1 AI</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleStartVsAi('tetris', 3)}
+                    className="pixel-btn py-2 px-1.5 bg-[#FF6B00] hover:bg-[#ff7f24] text-[#090D16] font-pixel text-[7.5px] flex items-center justify-center gap-1 whitespace-nowrap"
+                  >
+                    <Bot className="w-3 h-3 shrink-0" />
+                    <span>4P FFA AI</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSelectBlip(660);
+                      setFriendPickerGame((cur) => (cur === 'tetris' ? null : 'tetris'));
+                    }}
+                    className={`pixel-btn py-2 px-1.5 border font-pixel text-[7.5px] flex items-center justify-center gap-1 whitespace-nowrap transition-colors ${
+                      friendPickerGame === 'tetris'
+                        ? 'bg-purple-300 text-[#090D16] border-purple-100'
+                        : 'bg-[#162338] hover:bg-[#1E314F] text-purple-200 border-purple-400/50'
+                    }`}
+                  >
+                    <Users className="w-3 h-3 shrink-0" />
+                    <span>2–4P SQUAD</span>
+                  </button>
+                </div>
+
+                {friendPickerGame === 'tetris' && (
+                  <div className="pt-2 border-t border-white/10 space-y-2">
+                    <div className="flex items-center justify-between text-[10px]">
+                      <span className="font-semibold text-slate-200 flex items-center gap-1">
+                        <Trophy className="w-3 h-3 text-purple-300" />
+                        <span>Select 1–3 Friends for Lobby</span>
+                      </span>
+                      <span className="font-mono text-[9px] text-slate-400">
+                        {selectedTetrisFriendIds.length}/3 picked
+                      </span>
+                    </div>
+
+                    {acceptedFriends.length === 0 ? (
+                      <p className="text-[10.5px] text-slate-400 py-1">
+                        Add friends in the Friends drawer to host a 2–4P Tetris VS lobby.
+                      </p>
+                    ) : (
+                      <>
+                        <div className="space-y-1 max-h-[128px] overflow-y-auto hud-scroll pr-0.5">
+                          {acceptedFriends.map((friend) => {
+                            const rec = recordByFriendId.get(friend.friend_user_id);
+                            const wins = rec?.tetris_wins ?? 0;
+                            const losses = rec?.tetris_losses ?? 0;
+                            const checked = selectedTetrisFriendIds.includes(friend.id);
+                            const disabled =
+                              !checked && selectedTetrisFriendIds.length >= 3;
+                            return (
+                              <button
+                                key={friend.id}
+                                type="button"
+                                disabled={disabled}
+                                onClick={() => {
+                                  playSelectBlip(620);
+                                  setSelectedTetrisFriendIds((prev) =>
+                                    prev.includes(friend.id)
+                                      ? prev.filter((id) => id !== friend.id)
+                                      : prev.length < 3
+                                        ? [...prev, friend.id]
+                                        : prev
+                                  );
+                                }}
+                                className={`w-full px-2 py-1.5 border flex items-center justify-between gap-2 text-left transition-colors disabled:opacity-45 ${
+                                  checked
+                                    ? 'bg-purple-500/20 border-purple-400/70'
+                                    : 'bg-[#090E18] hover:bg-[#131C2F] border-white/12'
+                                }`}
+                              >
+                                <div className="min-w-0">
+                                  <div className="text-[11px] font-semibold text-white truncate">
+                                    {friend.display_name}
+                                  </div>
+                                  <div className="text-[9.5px] font-mono tabular-nums text-slate-400">
+                                    {friend.is_playing_division_2 ? 'In Division 2' : 'Away'} ·{' '}
+                                    <span className="text-emerald-400">{wins}W</span>-
+                                    <span className="text-amber-400">{losses}L</span>
+                                  </div>
+                                </div>
+                                <span
+                                  className={`px-2 py-0.5 font-pixel text-[7px] shrink-0 border ${
+                                    checked
+                                      ? 'bg-purple-400 text-[#090D16] border-purple-200'
+                                      : 'bg-[#12192A] text-slate-300 border-white/15'
+                                  }`}
+                                >
+                                  {checked ? 'ADDED' : 'SELECT'}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={
+                            selectedTetrisFriendIds.length === 0 ||
+                            sendingToFriendId === 'tetris-multi'
+                          }
+                          onClick={() => void handleInviteTetrisSquad()}
+                          className="pixel-btn w-full py-2 px-3 bg-purple-400 hover:bg-purple-300 text-[#090D16] font-pixel text-[8px] flex items-center justify-center gap-1.5 disabled:opacity-45"
+                        >
+                          <Send className="w-3 h-3" />
+                          <span>
+                            {sendingToFriendId === 'tetris-multi'
+                              ? 'CREATING LOBBY...'
+                              : `OPEN LOBBY & INVITE (${selectedTetrisFriendIds.length})`}
+                          </span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+              </section>
+
+              {/* GAME 5: 8-BIT CONNECT 4 (2 PLAYERS) */}
+              <section className="p-3 bg-[#0E1626] border-2 border-amber-500/45 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="font-pixel text-[9.5px] text-amber-300 leading-snug">
+                      8-BIT CONNECT 4
+                    </h3>
+                    <div className="text-[10.5px] text-slate-300 font-medium mt-0.5">
+                      SHD vs Hunter · 7×6 Disc Drop
+                    </div>
+                  </div>
+                  <div className="p-1 bg-[#070B14] border border-amber-400/40 shrink-0">
+                    <PixelConnect4Sprite className="w-8 h-8" />
+                  </div>
+                </div>
+
+                <p className="text-[10.5px] text-slate-400 leading-snug">
+                  Tactical 7×6 grid duel with falling SHD Orange &amp; Hunter Cyan discs,
+                  8-bit drop clinks, 4-in-a-row laser highlight, and Minimax AI or 2P sync.
+                </p>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleStartVsAi('connect4')}
+                    className="pixel-btn py-2 px-2.5 bg-amber-400 hover:bg-amber-300 text-[#090D16] font-pixel text-[8px] flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  >
+                    <Bot className="w-3.5 h-3.5 shrink-0" />
+                    <span>VS AI</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSelectBlip(660);
+                      setFriendPickerGame((cur) => (cur === 'connect4' ? null : 'connect4'));
+                    }}
+                    className={`pixel-btn py-2 px-2.5 border font-pixel text-[8px] flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
+                      friendPickerGame === 'connect4'
+                        ? 'bg-[#FF6B00] text-[#090D16] border-amber-200'
+                        : 'bg-[#162338] hover:bg-[#1E314F] text-amber-200 border-amber-400/50'
+                    }`}
+                  >
+                    <Users className="w-3.5 h-3.5 shrink-0" />
+                    <span>INVITE FRIEND</span>
+                  </button>
+                </div>
+
+                {friendPickerGame === 'connect4' && (
+                  <FriendInvitePicker
+                    gameType="connect4"
+                    friends={acceptedFriends}
+                    recordByFriendId={recordByFriendId}
+                    sendingToFriendId={sendingToFriendId}
+                    isLoggedIn={isLoggedIn}
+                    onSelect={(friend) => void handlePickFriendToInvite(friend, 'connect4')}
+                  />
+                )}
+              </section>
             </div>
           ) : activeMatch.gameType === 'battleship' ? (
             <ArcadeBattleshipGame
@@ -450,6 +719,38 @@ export function QueueArcadeModal({
             />
           ) : activeMatch.gameType === 'pool' ? (
             <ArcadePoolGame
+              mode={activeMatch.mode}
+              friend={activeMatch.friend}
+              roomId={activeMatch.roomId}
+              isHost={activeMatch.isHost}
+              profile={profile}
+              isLoggedIn={isLoggedIn}
+              onMatchComplete={onMatchComplete}
+              onExit={() => {
+                playSelectBlip(500);
+                setActiveMatch(null);
+              }}
+            />
+          ) : activeMatch.gameType === 'tetris' ? (
+            <ArcadeTetrisGame
+              mode={activeMatch.mode}
+              friend={activeMatch.friend}
+              invitedFriends={activeMatch.invitedFriends}
+              friends={acceptedFriends}
+              initialAiCount={activeMatch.aiCount}
+              roomId={activeMatch.roomId}
+              isHost={activeMatch.isHost}
+              profile={profile}
+              isLoggedIn={isLoggedIn}
+              onInviteFriendToRoom={onInviteFriendToRoom}
+              onMatchComplete={onMatchComplete}
+              onExit={() => {
+                playSelectBlip(500);
+                setActiveMatch(null);
+              }}
+            />
+          ) : activeMatch.gameType === 'connect4' ? (
+            <ArcadeConnect4Game
               mode={activeMatch.mode}
               friend={activeMatch.friend}
               roomId={activeMatch.roomId}
@@ -523,13 +824,21 @@ function FriendInvitePicker({
                 ? rec?.battleship_wins ?? 0
                 : gameType === 'pool'
                   ? rec?.pool_wins ?? 0
-                  : rec?.tictactoe_wins ?? 0;
+                  : gameType === 'tetris'
+                    ? rec?.tetris_wins ?? 0
+                    : gameType === 'connect4'
+                      ? rec?.connect4_wins ?? 0
+                      : rec?.tictactoe_wins ?? 0;
             const losses =
               gameType === 'battleship'
                 ? rec?.battleship_losses ?? 0
                 : gameType === 'pool'
                   ? rec?.pool_losses ?? 0
-                  : rec?.tictactoe_losses ?? 0;
+                  : gameType === 'tetris'
+                    ? rec?.tetris_losses ?? 0
+                    : gameType === 'connect4'
+                      ? rec?.connect4_losses ?? 0
+                      : rec?.tictactoe_losses ?? 0;
             const isSending = sendingToFriendId === friend.id;
 
             return (

@@ -73,9 +73,30 @@ export default defineConfig(() => {
           headers: {
             'User-Agent':
               'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-            Accept: 'application/json,text/plain,*/*',
+            Accept: 'application/json,text/html,text/plain,*/*',
             'Accept-Language': 'en-US,en;q=0.9',
             Referer: 'https://rubenalamina.mx/the-division-weekly-vendor-reset/',
+          },
+        },
+        '/__proxy/steamapi': {
+          target: 'https://api.steampowered.com',
+          changeOrigin: true,
+          rewrite: (p) => p.replace(/^\/__proxy\/steamapi/, ''),
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+            Accept: 'application/json,text/plain,*/*',
+          },
+        },
+        '/__proxy/steam': {
+          target: 'https://steamcommunity.com',
+          changeOrigin: true,
+          rewrite: (p) => p.replace(/^\/__proxy\/steam/, ''),
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+            Accept: 'application/xml,text/xml,text/html,*/*',
+            Referer: 'https://steamcommunity.com/app/2221490/allnews/',
           },
         },
       },

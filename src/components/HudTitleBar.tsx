@@ -7,8 +7,9 @@ interface HudTitleBarProps {
   isLoggedIn?: boolean;
   isOverlayVisible?: boolean;
   isPinned?: boolean;
+  festiveTheme?: boolean;
   onTogglePin?: () => void;
-  onMouseDownDrag?: (e: React.MouseEvent<HTMLDivElement>) => void;
+  onMouseDownDrag?: (e: React.MouseEvent<HTMLElement>) => void;
 }
 
 export function getAgentTimeOfDayGreeting(
@@ -27,6 +28,24 @@ export function getAgentTimeOfDayGreeting(
     return `Good Night to grind, ${name}`;
   }
   return `Late Night Grind, ${name} — Stay Sharp`;
+}
+
+export function getFestiveTimeOfDayGreeting(
+  date: Date = new Date(),
+  recipient = 'Agent'
+): string {
+  const name = recipient.trim() || 'Agent';
+  const hour = date.getHours();
+  if (hour >= 5 && hour < 12) {
+    return `Merry Christmas & Happy Hunting, ${name}`;
+  }
+  if (hour >= 12 && hour < 18) {
+    return `Season's Greetings from the SHD, ${name}`;
+  }
+  if (hour >= 18 && hour < 22) {
+    return `Cozy Night to Grind, ${name}`;
+  }
+  return `Silent Night, Deadly Agent — ${name}`;
 }
 
 function renderFormattedGreeting(text: string, highlightName: string): React.ReactNode {
@@ -48,6 +67,7 @@ export function HudTitleBar({
   isLoggedIn = false,
   isOverlayVisible = true,
   isPinned = false,
+  festiveTheme = false,
   onTogglePin,
   onMouseDownDrag,
 }: HudTitleBarProps) {
@@ -56,18 +76,23 @@ export function HudTitleBar({
       ? agentName.trim()
       : 'Agent';
 
+  const computeGreeting = (d: Date) =>
+    festiveTheme
+      ? getFestiveTimeOfDayGreeting(d, recipientName)
+      : getAgentTimeOfDayGreeting(d, recipientName);
+
   const [greeting, setGreeting] = useState<string>(() =>
-    getAgentTimeOfDayGreeting(new Date(), recipientName)
+    computeGreeting(new Date())
   );
 
   useEffect(() => {
-    setGreeting(getAgentTimeOfDayGreeting(new Date(), recipientName));
+    setGreeting(computeGreeting(new Date()));
     if (!isOverlayVisible) return;
     const id = window.setInterval(() => {
-      setGreeting(getAgentTimeOfDayGreeting(new Date(), recipientName));
+      setGreeting(computeGreeting(new Date()));
     }, 60_000);
     return () => window.clearInterval(id);
-  }, [isOverlayVisible, recipientName]);
+  }, [isOverlayVisible, recipientName, festiveTheme]);
 
   const handlePointerDown = (e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;
@@ -153,8 +178,8 @@ export function HudTitleBar({
               aria-pressed={isPinned}
               title={
                 isPinned
-                  ? 'Overlay Pinned (Background Dimmer OFF — click to unpin)'
-                  : 'Pin Overlay Over Gameplay (Disables Background Dimmer & Auto-Hide)'
+                  ? 'Overlay Pinned (Auto-Hide OFF — click to unpin)'
+                  : 'Pin Overlay Over Gameplay (Prevents Auto-Hide on Game Focus)'
               }
               aria-label={isPinned ? 'Unpin overlay' : 'Pin overlay'}
               className={`shrink-0 p-1.5 rounded border transition-colors ${

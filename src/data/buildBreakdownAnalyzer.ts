@@ -8,6 +8,11 @@ import type {
 
 export type CoreColor = 'red' | 'blue' | 'yellow' | 'tri';
 
+export interface AnalyzedModItem {
+  label: string;
+  catalogItem: DivisionCatalogItem;
+}
+
 export interface AnalyzedWeaponSlot {
   slotLabel: 'Primary Weapon' | 'Secondary Weapon' | 'Sidearm';
   name: string;
@@ -20,6 +25,8 @@ export interface AnalyzedWeaponSlot {
   talentName?: string;
   talentDescription?: string;
   mods: string[];
+  catalogItem?: DivisionCatalogItem;
+  modItems: AnalyzedModItem[];
 }
 
 export interface AnalyzedArmorSlot {
@@ -36,6 +43,8 @@ export interface AnalyzedArmorSlot {
   talentName?: string;
   talentDescription?: string;
   equippedMod?: string;
+  catalogItem?: DivisionCatalogItem;
+  equippedModItem?: AnalyzedModItem;
 }
 
 export interface AnalyzedSkillSlot {
@@ -170,6 +179,94 @@ function defaultWeaponMods(weaponClass: string, isExotic: boolean): string[] {
   return ['EXPS3 Holo (+5% CHC)', 'Sturdy Extended Mag (+20 Rds)', 'Laser Pointer / Angled Grip (+5% CHC)', 'Muzzle Brake (+5% CHD)'];
 }
 
+function resolveWeaponModCatalogItem(
+  modLabel: string,
+  weaponClass: string,
+  idx: number
+): DivisionCatalogItem {
+  const baseName = modLabel.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  const normMod = normalize(baseName);
+  const existing = FULL_DIVISION2_CATALOG.find(
+    (c) =>
+      c.category === 'weapon_mod' &&
+      (normalize(c.name) === normMod ||
+        normMod.includes(normalize(c.name)) ||
+        normalize(c.name).includes(normMod))
+  );
+  if (existing) return existing;
+
+  const bonusMatch = modLabel.match(/\(([^)]+)\)/);
+  const bonusVal = bonusMatch?.[1] ?? '+5.0% Critical Hit Chance';
+  const slotNames = ['Optic', 'Magazine', 'Underbarrel', 'Muzzle'];
+  const slotName = slotNames[idx] ?? 'Weapon Mod';
+  const isRed = /chc|chd|hsd|dmg|crit|headshot/i.test(bonusVal);
+
+  return {
+    id: `build-wmod-${idx}-${normMod.replace(/\s+/g, '-')}`,
+    name: baseName,
+    category: 'weapon_mod',
+    subtype: `${slotName} Attachment (${weaponClass})`,
+    slot: slotName,
+    rarity: 'Weapon Mod',
+    modColor: isRed ? 'red' : 'blue',
+    maxLv40Roll: bonusVal,
+    stats: [
+      { label: 'Attachment Slot', value: slotName },
+      { label: 'Stat Bonus', value: bonusVal },
+    ],
+    description: `${slotName} attachment tuned for ${weaponClass} builds (${bonusVal}).`,
+    obtainGuide: 'Crafted at the Crafting Bench via Control Point Level 3+ blueprints or SHD Projects.',
+    dropLocations: ['Control Points (Alert 3+)', 'Crafting Bench Blueprints'],
+    tags: ['Weapon Mod', slotName, weaponClass],
+  };
+}
+
+function resolveGearModCatalogItem(
+  modLabel: string,
+  role: BuildRecord['role']
+): DivisionCatalogItem {
+  const baseName = modLabel.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  const lower = modLabel.toLowerCase();
+  const modColor: 'red' | 'blue' | 'yellow' = lower.includes('(blue)')
+    ? 'blue'
+    : lower.includes('(yellow)')
+      ? 'yellow'
+      : 'red';
+  const existing = FULL_DIVISION2_CATALOG.find(
+    (c) =>
+      c.category === 'gear_mod' &&
+      (c.modColor === modColor ||
+        normalize(baseName).includes(normalize(c.name)) ||
+        normalize(c.name).includes(normalize(baseName)))
+  );
+  if (existing) {
+    return {
+      ...existing,
+      name: baseName,
+      maxLv40Roll: baseName,
+      modColor,
+    };
+  }
+  return {
+    id: `build-gmod-${modColor}-${role.toLowerCase()}`,
+    name: baseName,
+    category: 'gear_mod',
+    subtype: `${modColor.toUpperCase()} Protocol Gear Mod`,
+    slot: 'Gear Mod',
+    rarity: 'Gear Mod',
+    modColor,
+    maxLv40Roll: baseName,
+    stats: [
+      { label: 'Mod Protocol', value: `${modColor.toUpperCase()} Defensive / Offensive` },
+      { label: 'Max Lv.40 Roll', value: baseName },
+    ],
+    description: `Equipped ${modColor.toUpperCase()} Gear Mod providing ${baseName} for ${role} builds.`,
+    obtainGuide: 'Target Gear System & Protocol Mods in Countdown, The Summit, or Open World Targeted Loot.',
+    dropLocations: ['Countdown (Mods Target)', 'The Summit', 'Dark Zone'],
+    tags: ['Gear Mod', modColor, role],
+  };
+}
+
 function analyzeWeapon(
   slotLabel: 'Primary Weapon' | 'Secondary Weapon' | 'Sidearm',
   rawName: string | undefined,
@@ -186,6 +283,7 @@ function analyzeWeapon(
       coreAttribute: '—',
       minorAttributes: [],
       mods: [],
+      modItems: [],
     };
   }
 
@@ -225,6 +323,37 @@ function analyzeWeapon(
 
   const resolvedTalentName = paren || item?.talentName;
   const talentEntry = findTalentMatch(resolvedTalentName);
+  const mods = defaultWeaponMods(weaponClass, isExotic);
+  const modItems: AnalyzedModItem[] = mods.map((m, idx) => ({
+    label: m,
+    catalogItem: resolveWeaponModCatalogItem(m, weaponClass, idx),
+  }));
+
+  const catalogItem: DivisionCatalogItem = item
+    ? {
+        ...item,
+        talentName: resolvedTalentName ?? item.talentName,
+      }
+    : {
+        id: `build-weapon-${normalize(base).replace(/\s+/g, '-')}`,
+        name: base,
+        category: 'weapon',
+        subtype: weaponClass,
+        slot: 'Weapon',
+        rarity: 'High-End',
+        stats: [
+          { label: 'Core Attribute', value: coreAttr },
+          { label: '2nd Attribute', value: secondAttr },
+          { label: '3rd Attribute', value: thirdAttr },
+        ],
+        talentName: resolvedTalentName,
+        description:
+          talentEntry?.description ||
+          `Level 40 High-End ${weaponClass} configured for ${role} loadouts.`,
+        obtainGuide: `Targeted ${weaponClass} Loot in Countdown, The Summit, or Open World.`,
+        dropLocations: ['Countdown', 'The Summit', 'Open World Targeted Loot'],
+        tags: ['Weapon', weaponClass, role],
+      };
 
   return {
     slotLabel,
@@ -237,7 +366,9 @@ function analyzeWeapon(
     minorAttributes: [secondAttr, thirdAttr],
     talentName: resolvedTalentName,
     talentDescription: talentEntry?.description || (isExotic ? item?.description : undefined),
-    mods: defaultWeaponMods(weaponClass, isExotic),
+    mods,
+    catalogItem,
+    modItems,
   };
 }
 
@@ -467,6 +598,44 @@ export function analyzeBuildBreakdown(build: BuildRecord): AnalyzedBuildBreakdow
         ? matched?.talentName
         : undefined);
     const talentCatalog = findTalentMatch(talentName);
+    const minorAttributes = defaultMinorsForRole(build.role, isGearSet, matched);
+    const equippedMod = slotDef.hasModSlot ? defaultGearModForRole(build.role) : undefined;
+    const equippedModItem = equippedMod
+      ? {
+          label: equippedMod,
+          catalogItem: resolveGearModCatalogItem(equippedMod, build.role),
+        }
+      : undefined;
+
+    const catalogItem: DivisionCatalogItem = matched
+      ? {
+          ...matched,
+          name: base || matched.name,
+          slot: slotDef.slotLabel,
+          talentName: talentName ?? matched.talentName,
+        }
+      : {
+          id: `build-armor-${slotDef.slotLabel.toLowerCase()}-${normalize(base).replace(/\s+/g, '-')}`,
+          name: base,
+          category: isGearSet ? 'gear_set' : 'brand',
+          subtype: slotDef.slotLabel,
+          slot: slotDef.slotLabel,
+          rarity: isGearSet ? 'Gear Set' : 'High-End',
+          stats: [
+            { label: 'Core', value: coreLabel },
+            ...minorAttributes.map((m, i) => ({
+              label: `Minor ${i + 1}`,
+              value: m,
+            })),
+          ],
+          talentName,
+          description:
+            talentCatalog?.description ||
+            `${slotDef.slotLabel} piece configured with ${coreLabel}.`,
+          obtainGuide: `Farm ${brandOrSet?.name ?? base} Targeted Loot in Countdown or The Summit.`,
+          dropLocations: ['Countdown', 'The Summit', 'Open World Targeted Loot'],
+          tags: [slotDef.slotLabel, build.role],
+        };
 
     return {
       slotLabel: slotDef.slotLabel,
@@ -478,11 +647,13 @@ export function analyzeBuildBreakdown(build: BuildRecord): AnalyzedBuildBreakdow
       isGearSet,
       coreColor,
       coreLabel,
-      minorAttributes: defaultMinorsForRole(build.role, isGearSet, matched),
+      minorAttributes,
       talentName,
       talentDescription:
         talentCatalog?.description || (matched?.rarity === 'Exotic' ? matched.description : undefined),
-      equippedMod: slotDef.hasModSlot ? defaultGearModForRole(build.role) : undefined,
+      equippedMod,
+      catalogItem,
+      equippedModItem,
     };
   });
 

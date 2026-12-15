@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   Pin,
   PinOff,
   Minus,
@@ -21,23 +22,22 @@ import {
   setWindowOpacity,
   startWindowDragging,
 } from '../lib/tauriOverlay';
+import { resolveThemeAccent } from '../lib/themeAccents';
 import type { WalkthroughGuide } from '../data/walkthroughs';
 import type { ThemeAccentId } from '../types/lootwatch';
-
-const ACCENT_HEX: Record<ThemeAccentId, string> = {
-  'shd-orange': '#FF6B00',
-  'rogue-crimson': '#EF4444',
-  'hunter-cyan': '#06B6D4',
-  'eclipse-emerald': '#10B981',
-};
 
 interface WalkthroughPopoutWindowProps {
   guide: WalkthroughGuide;
   completedIds: Set<string>;
   onToggleCompleted: (id: string) => void;
+  embedded?: boolean;
   fullViewport?: boolean;
   initialOpacity?: number;
   themeAccent?: ThemeAccentId;
+  customThemeColor?: string;
+  isPinnedOverride?: boolean;
+  onTogglePinOverride?: () => void;
+  onOpacityChange?: (opacity: number) => void;
   onMinimize?: () => void;
   onClose: () => void;
   onMouseDownDrag?: (e: React.MouseEvent<HTMLElement>) => void;
@@ -48,30 +48,42 @@ export function WalkthroughPopoutWindow({
   guide,
   completedIds,
   onToggleCompleted,
+  embedded = false,
   fullViewport = false,
   initialOpacity = 0.92,
   themeAccent = 'shd-orange',
+  customThemeColor,
+  isPinnedOverride,
+  onTogglePinOverride,
+  onOpacityChange,
   onMinimize,
   onClose,
   onMouseDownDrag,
   onPinStateChange,
 }: WalkthroughPopoutWindowProps) {
-  const [isPinned, setIsPinned] = useState(true);
+  const [localPinned, setLocalPinned] = useState(true);
   const [opacity, setOpacity] = useState(() =>
     Math.min(1, Math.max(0.4, initialOpacity))
   );
 
-  // Apply OS-level layered window opacity (SetLayeredWindowAttributes) in native Tauri pop-out
-  useEffect(() => {
-    if (!fullViewport) return;
-    void setWindowOpacity(opacity);
-  }, [fullViewport, opacity]);
+  const isPinned = isPinnedOverride ?? localPinned;
 
-  const accentColor = ACCENT_HEX[themeAccent] ?? '#FF6B00';
+  // Apply OS-level layered window opacity (SetLayeredWindowAttributes) when standalone
+  useEffect(() => {
+    if (!fullViewport || embedded) return;
+    void setWindowOpacity(opacity);
+  }, [embedded, fullViewport, opacity]);
+
+  const resolvedTheme = resolveThemeAccent(themeAccent, customThemeColor);
+  const accentColor = resolvedTheme.hex;
 
   const handleTogglePin = async () => {
-    const nextPinned = !isPinned;
-    setIsPinned(nextPinned);
+    if (onTogglePinOverride) {
+      onTogglePinOverride();
+      return;
+    }
+    const nextPinned = !localPinned;
+    setLocalPinned(nextPinned);
     onPinStateChange?.(nextPinned);
     await setCurrentWindowAlwaysOnTop(nextPinned);
   };
@@ -99,27 +111,37 @@ export function WalkthroughPopoutWindow({
 
   return (
     <div
-      className={`flex flex-col overflow-hidden border transition-colors ${
-        fullViewport
-          ? 'w-screen h-screen rounded-md'
-          : 'w-[460px] max-w-[calc(100vw-24px)] h-[680px] max-h-[calc(100vh-24px)] rounded-md shadow-2xl'
-      } ${isPinned ? 'border-[#FF6B00]/55' : 'border-white/15'}`}
+      className={`flex flex-col overflow-hidden transition-colors ${
+        embedded
+          ? 'w-full h-full'
+          : fullViewport
+            ? 'w-screen h-screen rounded-md border'
+            : 'w-[760px] max-w-[calc(100vw-24px)] h-[680px] max-h-[calc(100vh-24px)] rounded-md border shadow-2xl'
+      } ${!embedded && !isPinned ? 'border-white/15' : ''}`}
       style={
-        {
-          '--accent-color': accentColor,
-          backgroundColor: fullViewport
-            ? '#0D0F14'
-            : `rgba(13, 15, 20, ${opacity})`,
-        } as React.CSSProperties
+        embedded
+          ? ({
+              ...resolvedTheme.cssVars,
+              backgroundColor: '#0D0F14',
+            } as React.CSSProperties)
+          : ({
+              ...resolvedTheme.cssVars,
+              ...(isPinned ? { borderColor: resolvedTheme.borderColor } : {}),
+              backgroundColor: fullViewport
+                ? '#0D0F14'
+                : `rgba(13, 15, 20, ${opacity})`,
+            } as React.CSSProperties)
       }
     >
-      {/* Top 2px Tactical Accent Edge */}
-      <div
-        className="h-[2px] w-full shrink-0 transition-colors"
-        style={{ backgroundColor: isPinned ? accentColor : 'rgba(148,163,184,0.35)' }}
-      />
+      {/* Top 2px Tactical Accent Edge (when standalone) */}
+      {!embedded && (
+        <div
+          className="h-[2px] w-full shrink-0 transition-colors"
+          style={{ backgroundColor: isPinned ? accentColor : 'rgba(148,163,184,0.35)' }}
+        />
+      )}
 
-      {/* Draggable Custom Title Bar with Prominent Pin / Unpin (Always on Top) Toggle */}
+      {/* Draggable Header with Pin Toggle + Prominent Back & Close Controls */}
       <header
         data-tauri-drag-region
         onMouseDown={(e) => {
@@ -131,7 +153,7 @@ export function WalkthroughPopoutWindow({
             void startWindowDragging();
           }
         }}
-        className="flex items-center justify-between gap-2 px-3 py-2 bg-[#0B0D13]/95 border-b border-white/10 select-none cursor-grab active:cursor-grabbing shrink-0"
+        className="flex items-center justify-between gap-2 px-3.5 py-2 bg-[#0B0D13]/95 border-b border-white/10 select-none cursor-grab active:cursor-grabbing shrink-0"
       >
         <div className="flex items-center gap-2 min-w-0" data-tauri-drag-region>
           <Compass
@@ -148,18 +170,18 @@ export function WalkthroughPopoutWindow({
           </div>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
-          {/* Prominent Always-on-Top Pin Toggle */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* Always-on-Top Pin Toggle */}
           <button
             type="button"
             onClick={() => void handleTogglePin()}
             title={
               isPinned
                 ? 'Pinned Always on Top above The Division 2 — click to unpin'
-                : 'Unpinned (Normal Desktop Layering) — click to pin above game'
+                : 'Unpinned (Normal Auto-Hide) — click to pin above game'
             }
             aria-pressed={isPinned}
-            className={`flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold border whitespace-nowrap transition-colors ${
+            className={`flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold border whitespace-nowrap transition-colors cursor-pointer ${
               isPinned
                 ? 'bg-[#FF6B00]/20 text-[#FF8C3A] border-[#FF6B00]/65 hover:bg-[#FF6B00]/30'
                 : 'bg-white/[0.05] text-slate-400 border-white/12 hover:text-white hover:bg-white/10'
@@ -173,7 +195,7 @@ export function WalkthroughPopoutWindow({
             ) : (
               <>
                 <PinOff className="w-3 h-3 shrink-0" aria-hidden="true" />
-                <span>Unpinned</span>
+                <span>Pin</span>
               </>
             )}
           </button>
@@ -182,25 +204,39 @@ export function WalkthroughPopoutWindow({
             <button
               type="button"
               onClick={onMinimize}
-              aria-label="Minimize guide window"
-              className="p-1.5 rounded text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+              aria-label="Minimize guide"
+              className="p-1.5 rounded text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
             >
               <Minus className="w-3.5 h-3.5" />
             </button>
           )}
+
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close guide window"
-            className="p-1.5 rounded text-slate-400 hover:text-rose-300 hover:bg-rose-500/15 transition-colors"
+            title="Back to Walkthroughs and restore overlay width"
+            aria-label="Back to Walkthroughs"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-white/25 bg-white/[0.08] hover:bg-white/15 text-[11px] font-semibold text-slate-100 whitespace-nowrap transition-colors cursor-pointer"
           >
-            <X className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Back</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onClose}
+            title="Close Walkthrough Guide and restore overlay width"
+            aria-label="Close Walkthrough Guide"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-rose-400/75 bg-rose-500/25 hover:bg-rose-500 text-rose-100 hover:text-white text-[11px] font-bold whitespace-nowrap transition-colors cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Close</span>
           </button>
         </div>
       </header>
 
       {/* Compact Opacity Control & Live Progress Strip */}
-      <div className="px-3 py-1.5 bg-[#0E1118]/90 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
+      <div className="px-3.5 py-1.5 bg-[#0E1118]/90 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <Eye className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
           <label htmlFor="walkthrough-opacity-slider" className="text-[10px] text-slate-400 shrink-0">
@@ -213,7 +249,11 @@ export function WalkthroughPopoutWindow({
             max={100}
             step={2}
             value={Math.round(opacity * 100)}
-            onChange={(e) => setOpacity(Number(e.target.value) / 100)}
+            onChange={(e) => {
+              const nextOp = Number(e.target.value) / 100;
+              setOpacity(nextOp);
+              onOpacityChange?.(nextOp);
+            }}
             className="w-24 accent-[#FF6B00] cursor-pointer"
           />
           <span className="font-mono tabular-nums text-[10px] text-slate-200 w-8">

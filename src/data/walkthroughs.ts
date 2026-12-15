@@ -2268,5 +2268,23 @@ export const WALKTHROUGH_GUIDES: WalkthroughGuide[] = [
 ];
 
 export function getWalkthroughById(id: string): WalkthroughGuide | undefined {
-  return WALKTHROUGH_GUIDES.find((g) => g.id === id);
+  const trimmed = decodeURIComponent(id || '').trim();
+  if (!trimmed) return undefined;
+  const lower = trimmed.toLowerCase();
+  const normalizedSlug = lower
+    .replace(/^#/, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+  return WALKTHROUGH_GUIDES.find((g) => {
+    const gLower = g.id.toLowerCase();
+    if (gLower === lower || gLower === normalizedSlug) return true;
+    const stripped = gLower.replace(/^(inc|raid|hunter)-/, '');
+    if (stripped === normalizedSlug) return true;
+    const titleSlug = g.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    return titleSlug === normalizedSlug;
+  });
 }

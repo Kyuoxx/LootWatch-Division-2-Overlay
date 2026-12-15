@@ -1,8 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
-import { LogicalPosition, LogicalSize } from '@tauri-apps/api/dpi';
+import { LogicalSize } from '@tauri-apps/api/dpi';
 import { emit, listen, type UnlistenFn } from '@tauri-apps/api/event';
-import { WebviewWindow } from '@tauri-apps/api/webviewWindow';
-import { currentMonitor, getCurrentWindow } from '@tauri-apps/api/window';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import {
   disable as disableAutostart,
   enable as enableAutostart,
@@ -11,8 +10,12 @@ import {
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { getCurrent, onOpenUrl } from '@tauri-apps/plugin-deep-link';
 import type {
+  AgentProfile,
   ArcadeChallengeInvite,
+  ArcadeGameType,
+  ArcadeRecord,
   BuildRecord,
+  FriendRecord,
   GameExitAction,
 } from '../types/lootwatch';
 
@@ -132,12 +135,21 @@ export async function setOverlayClickThrough(enabled: boolean): Promise<boolean>
  * Returns the locked base width `W` (or null outside Tauri).
  */
 export async function setOverlayExtension(
-  extensionWidth: number
+  extensionWidth: number,
+  fallbackBaseWidth = 440,
+  fallbackHeight = 760
 ): Promise<number | null> {
   if (!isTauriRuntime()) return null;
   try {
     return await invoke<number>('set_overlay_extension', { extensionWidth });
   } catch {
+    try {
+      const appWindow = getCurrentWindow();
+      const targetWidth = Math.min(1600, Math.max(360, fallbackBaseWidth + extensionWidth));
+      await appWindow.setSize(new LogicalSize(targetWidth, fallbackHeight));
+    } catch {
+      // Ignore outside Tauri runtime
+    }
     return null;
   }
 }
@@ -172,8 +184,7 @@ export async function getSavedWindowBounds(): Promise<SavedWindowBounds | null> 
 }
 
 /**
- * Toggles main overlay Pin mode in Rust (disables the fullscreen background dimmer and
- * auto-hide-on-game-focus when pinned).
+ * Toggles main overlay Pin mode in Rust (prevents auto-hide-on-game-focus when pinned).
  */
 export async function setOverlayPinned(pinned: boolean): Promise<boolean> {
   if (!isTauriRuntime()) return pinned;
@@ -270,6 +281,7 @@ export async function subscribeTauriOverlayEvents(handlers: {
   }
 
   const unlisteners: UnlistenFn[] = [];
+  let focusDebounceTimer: number | null = null;
 
   try {
     const unlistenLock = await listen<boolean>('hud-lock-changed', (event) => {
@@ -281,16 +293,27 @@ export async function subscribeTauriOverlayEvents(handlers: {
       const unlistenVis = await listen<boolean>(
         'overlay-visibility-changed',
         (event) => {
+          if (focusDebounceTimer !== null) {
+            window.clearTimeout(focusDebounceTimer);
+            focusDebounceTimer = null;
+          }
           handlers.onVisibilityChanged?.(Boolean(event.payload));
         }
       );
       unlisteners.push(unlistenVis);
 
-      // Also wake timers immediately when window regains focus (e.g. restored from taskbar/tray)
+      // Debounce focus changes by 250ms so rapid focus/blur handoffs never stall the UI thread
       const unlistenFocus = await getCurrentWindow().onFocusChanged(
         ({ payload: focused }) => {
+          if (focusDebounceTimer !== null) {
+            window.clearTimeout(focusDebounceTimer);
+            focusDebounceTimer = null;
+          }
           if (focused) {
-            handlers.onVisibilityChanged?.(true);
+            focusDebounceTimer = window.setTimeout(() => {
+              focusDebounceTimer = null;
+              handlers.onVisibilityChanged?.(true);
+            }, 250);
           }
         }
       );
@@ -301,6 +324,10 @@ export async function subscribeTauriOverlayEvents(handlers: {
   }
 
   return () => {
+    if (focusDebounceTimer !== null) {
+      window.clearTimeout(focusDebounceTimer);
+      focusDebounceTimer = null;
+    }
     for (const unlisten of unlisteners) {
       unlisten();
     }
@@ -331,110 +358,12 @@ export function loadBreakdownBuildPayload(): BuildRecord | null {
 
 
 /**
- * Computes a docked child window rect directly beside the main LootWatch overlay
- * at `(mainX + mainWidth + 6, mainY)` with matching height so opening a docked pop-out
- * never moves or shrinks the main overlay. Flips to the left only if near the right screen edge.
- */
-async function computeDockedBesideMainRect(
-  desiredWidth: number,
-  fallbackHeight: number
-): Promise<{ x: number; y: number; width: number; height: number } | null> {
-  try {
-    const mainWin = (await WebviewWindow.getByLabel('main')) ?? getCurrentWindow();
-    const [pos, size, scale, monitor] = await Promise.all([
-      mainWin.outerPosition(),
-      mainWin.outerSize(),
-      mainWin.scaleFactor(),
-      currentMonitor(),
-    ]);
-    const s = scale || 1;
-    const mainX = Math.round(pos.x / s);
-    const mainY = Math.round(pos.y / s);
-    const mainW = Math.round(size.width / s);
-    const mainH = Math.max(600, Math.round(size.height / s) || fallbackHeight);
-    const gap = 6;
-
-    let x = mainX + mainW + gap;
-    let y = mainY;
-
-    if (monitor) {
-      const mScale = monitor.scaleFactor || s;
-      const mX = Math.round(monitor.position.x / mScale);
-      const mY = Math.round(monitor.position.y / mScale);
-      const mW = Math.round(monitor.size.width / mScale);
-      const mH = Math.round(monitor.size.height / mScale);
-      if (x + desiredWidth > mX + mW - 8) {
-        const leftX = mainX - desiredWidth - gap;
-        x = leftX >= mX + 8 ? leftX : Math.max(mX + 8, mX + mW - desiredWidth - 8);
-      }
-      y = Math.max(mY + 8, Math.min(mainY, mY + mH - mainH - 8));
-    }
-
-    return { x, y, width: desiredWidth, height: mainH };
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Opens or updates the dedicated docked `build-breakdown` Tauri v2 WebviewWindow
- * directly beside the main overlay (`mainX + mainWidth + 6, mainY`) without resizing
- * or squishing the main LootWatch window.
- * Returns true if spawned natively in Tauri, false if running in browser preview.
+ * Build Breakdown now renders directly inside the docked right-hand extension panel of the
+ * main LootWatch window (matching Search Item Details) and never spawns a secondary window.
  */
 export async function openBuildBreakdownPopout(build: BuildRecord): Promise<boolean> {
   saveBreakdownBuildPayload(build);
-  if (!isTauriRuntime()) return false;
-
-  try {
-    const docked = await computeDockedBesideMainRect(460, 760);
-    const existing = await WebviewWindow.getByLabel('build-breakdown');
-    if (existing) {
-      await emit(POPOUT_BUILD_SELECT_EVENT, build);
-      if (docked) {
-        try {
-          await existing.setSize(new LogicalSize(docked.width, docked.height));
-          await existing.setPosition(new LogicalPosition(docked.x, docked.y));
-        } catch {
-          // keep current position if OS restricts move
-        }
-      }
-      await existing.unminimize();
-      await existing.show();
-      await existing.setAlwaysOnTop(true);
-      await existing.setFocus();
-      return true;
-    }
-
-    const encodedId = encodeURIComponent(build.id);
-    const popout = new WebviewWindow('build-breakdown', {
-      url: `index.html?window=build-breakdown&buildId=${encodedId}`,
-      title: `LootWatch — ${build.name}`,
-      width: docked?.width ?? 460,
-      height: docked?.height ?? 760,
-      x: docked?.x,
-      y: docked?.y,
-      center: docked ? undefined : true,
-      minWidth: 340,
-      minHeight: 560,
-      resizable: true,
-      transparent: false,
-      backgroundColor: '#0D0F14',
-      decorations: false,
-      alwaysOnTop: true,
-      shadow: false,
-      focus: true,
-    });
-
-    await new Promise<void>((resolve) => {
-      void popout.once('tauri://created', () => resolve());
-      void popout.once('tauri://error', () => resolve());
-      window.setTimeout(resolve, 1200);
-    });
-    return true;
-  } catch {
-    return false;
-  }
+  return false;
 }
 
 
@@ -459,16 +388,17 @@ export function subscribeBuildBreakdownSelect(
 }
 
 // =========================================================================
-// DETACHABLE WALKTHROUGH POP-OUT WINDOW (`walkthrough-guide`) + PIN TOGGLE
+// IN-APP WALKTHROUGH GUIDE STATE & SYNC HELPERS
 // =========================================================================
 
-export const POPOUT_WALKTHROUGH_STORAGE_KEY = 'lootwatch_active_walkthrough_id_v1';
-export const POPOUT_WALKTHROUGH_SELECT_EVENT = 'lootwatch-walkthrough-select';
+export const POPOUT_WALKTHROUGH_STORAGE_KEY = 'lootwatch_active_walkthrough_id';
+export const POPOUT_WALKTHROUGH_LEGACY_STORAGE_KEY = 'lootwatch_active_walkthrough_id_v1';
 export const POPOUT_WALKTHROUGH_PROGRESS_EVENT = 'lootwatch-walkthrough-progress';
 
 export function saveWalkthroughGuideId(guideId: string): void {
   try {
     localStorage.setItem(POPOUT_WALKTHROUGH_STORAGE_KEY, guideId);
+    localStorage.setItem(POPOUT_WALKTHROUGH_LEGACY_STORAGE_KEY, guideId);
   } catch {
     // ignore
   }
@@ -476,16 +406,17 @@ export function saveWalkthroughGuideId(guideId: string): void {
 
 export function loadWalkthroughGuideId(): string | null {
   try {
-    return localStorage.getItem(POPOUT_WALKTHROUGH_STORAGE_KEY);
+    return (
+      localStorage.getItem(POPOUT_WALKTHROUGH_STORAGE_KEY) ||
+      localStorage.getItem(POPOUT_WALKTHROUGH_LEGACY_STORAGE_KEY)
+    );
   } catch {
     return null;
   }
 }
 
 /**
- * Toggles Always-on-Top pinning for the current Tauri window (used by the detachable
- * Walkthrough Guide pop-out so players can pin guides above Borderless Windowed gameplay
- * or unpin to layer normally behind other apps).
+ * Toggles Always-on-Top pinning for the current Tauri window.
  */
 export async function setCurrentWindowAlwaysOnTop(pinned: boolean): Promise<boolean> {
   if (!isTauriRuntime()) return pinned;
@@ -495,88 +426,6 @@ export async function setCurrentWindowAlwaysOnTop(pinned: boolean): Promise<bool
   } catch {
     return pinned;
   }
-}
-
-/**
- * Opens or focuses the dedicated detachable `walkthrough-guide` Tauri v2 WebviewWindow
- * via the native Rust `open_walkthrough_window` command (docked beside `main`, 460x680,
- * decorations: false, alwaysOnTop: true, resizable: true).
- * Falls back to frontend WebviewWindow creation if needed.
- * Returns true if spawned natively in Tauri, false in web browser preview.
- */
-export async function openWalkthroughPopout(
-  guideId: string,
-  title: string
-): Promise<boolean> {
-  saveWalkthroughGuideId(guideId);
-  if (!isTauriRuntime()) return false;
-
-  try {
-    await invoke('open_walkthrough_window', { guideId, title });
-    return true;
-  } catch {
-    // Fallback to frontend WebviewWindow creation if Rust command is unavailable
-  }
-
-  try {
-    const existing = await WebviewWindow.getByLabel('walkthrough-guide');
-    if (existing) {
-      await emit(POPOUT_WALKTHROUGH_SELECT_EVENT, guideId);
-      await existing.unminimize();
-      await existing.show();
-      await existing.setAlwaysOnTop(true);
-      await existing.setFocus();
-      return true;
-    }
-
-    const encodedId = encodeURIComponent(guideId);
-    const docked = await computeDockedBesideMainRect(460, 680);
-    const popout = new WebviewWindow('walkthrough-guide', {
-      url: `index.html?window=walkthrough-guide&guideId=${encodedId}`,
-      title: `LootWatch Guide — ${title}`,
-      width: docked?.width ?? 460,
-      height: 680,
-      x: docked?.x,
-      y: docked?.y,
-      center: docked ? undefined : true,
-      minWidth: 380,
-      minHeight: 520,
-      resizable: true,
-      transparent: false,
-      backgroundColor: '#0D0F14',
-      decorations: false,
-      alwaysOnTop: true,
-      shadow: false,
-      focus: true,
-    });
-
-    await new Promise<void>((resolve) => {
-      void popout.once('tauri://created', () => resolve());
-      void popout.once('tauri://error', () => resolve());
-      window.setTimeout(resolve, 1200);
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function subscribeWalkthroughSelect(
-  onSelect: (guideId: string) => void
-): () => void {
-  if (!isTauriRuntime()) return () => {};
-  let unlisten: UnlistenFn | undefined;
-  let disposed = false;
-  void listen<string>(POPOUT_WALKTHROUGH_SELECT_EVENT, (event) => {
-    if (event.payload) onSelect(event.payload);
-  }).then((fn) => {
-    if (disposed) fn();
-    else unlisten = fn;
-  });
-  return () => {
-    disposed = true;
-    unlisten?.();
-  };
 }
 
 export async function emitWalkthroughProgressSync(ids: string[]): Promise<void> {
@@ -769,6 +618,22 @@ export async function rebindOverlayHotkey(newShortcut: string): Promise<{
   }
 }
 
+export const DEFAULT_DISCORD_CLIENT_ID = '1579443610179477639';
+
+export type DiscordRpcConnectionState =
+  | 'connected'
+  | 'waiting'
+  | 'disabled'
+  | 'missing_app_id';
+
+export interface DiscordRpcStatus {
+  state: DiscordRpcConnectionState;
+  message: string;
+  clientId: string;
+  gameRunning: boolean;
+  activity: string;
+}
+
 /**
  * Syncs game-process watcher and System Tray close preferences to Rust runtime state.
  */
@@ -792,6 +657,18 @@ export async function syncWatcherSettingsToRust(config: {
 }
 
 /**
+ * Syncs the "When The Division 2 Closes" preference ("close" vs "tray") directly to Rust.
+ */
+export async function setGameExitBehavior(mode: 'close' | 'tray'): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await invoke<string>('set_game_exit_behavior', { mode });
+  } catch {
+    // Ignore outside Tauri runtime
+  }
+}
+
+/**
  * Enables or disables native Rust Discord Rich Presence IPC sync for The Division 2.
  */
 export async function setDiscordRpcEnabled(enabled: boolean): Promise<void> {
@@ -804,14 +681,115 @@ export async function setDiscordRpcEnabled(enabled: boolean): Promise<void> {
 }
 
 /**
- * Updates the live Discord Rich Presence activity state line (e.g. "Farming Countdown").
+ * Updates the live Discord Rich Presence activity state line & optional secondary detail.
  */
-export async function setDiscordRpcActivity(activity: string): Promise<void> {
+export async function setDiscordRpcActivity(
+  activity: string,
+  detail?: string
+): Promise<void> {
   if (!isTauriRuntime()) return;
   try {
-    await invoke('set_discord_rpc_activity', { activity });
+    await invoke('set_discord_rpc_activity', { activity, detail: detail ?? '' });
   } catch {
     // Ignore outside Tauri runtime
+  }
+}
+
+/**
+ * Syncs full Discord Rich Presence configuration (toggle, configurable Application ID,
+ * activity status & optional secondary detail) without blocking the UI thread.
+ */
+export async function setDiscordRpcConfig(config: {
+  enabled: boolean;
+  clientId: string;
+  activity: string;
+  detail?: string;
+}): Promise<DiscordRpcStatus | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await invoke<DiscordRpcStatus>('set_discord_rpc_config', {
+      enabled: config.enabled,
+      clientId: config.clientId,
+      activity: config.activity,
+      detail: config.detail ?? '',
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function getDiscordRpcStatus(): Promise<DiscordRpcStatus | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await invoke<DiscordRpcStatus>('get_discord_rpc_status');
+  } catch {
+    return null;
+  }
+}
+
+export function subscribeDiscordRpcStatus(
+  onStatus: (status: DiscordRpcStatus) => void
+): () => void {
+  if (!isTauriRuntime()) return () => {};
+  let unlisten: UnlistenFn | undefined;
+  let disposed = false;
+  void listen<DiscordRpcStatus>('discord-rpc-status', (event) => {
+    if (event.payload) onStatus(event.payload);
+  }).then((fn) => {
+    if (disposed) fn();
+    else unlisten = fn;
+  });
+  return () => {
+    disposed = true;
+    unlisten?.();
+  };
+}
+
+
+export async function getOverlayVisible(): Promise<boolean> {
+  if (!isTauriRuntime()) return true;
+  try {
+    return await invoke<boolean>('get_overlay_visible');
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Reads whether the LootWatchGameTrigger Windows Task Scheduler WMI watcher is registered.
+ */
+export async function getGameLaunchTriggerEnabled(): Promise<boolean | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await invoke<boolean>('get_game_launch_trigger_enabled');
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Registers or removes the LootWatchGameTrigger Windows Task Scheduler WMI watcher
+ * (`Win32_ProcessStartTrace` on TheDivision2.exe / TheDivision2_DX12.exe -> --wait-for-game).
+ */
+export async function setGameLaunchTriggerEnabled(enabled: boolean): Promise<{
+  ok: boolean;
+  enabled: boolean;
+  error?: string;
+}> {
+  if (!isTauriRuntime()) {
+    return { ok: true, enabled };
+  }
+  try {
+    const active = await invoke<boolean>('set_game_launch_trigger_enabled', {
+      enabled,
+    });
+    return { ok: true, enabled: active };
+  } catch (err) {
+    return {
+      ok: false,
+      enabled: !enabled,
+      error: err instanceof Error ? err.message : String(err),
+    };
   }
 }
 
@@ -980,6 +958,77 @@ export function subscribeArcadeInviteDecisions(handlers: {
     for (const fn of unlisteners) fn();
   };
 }
+
+// =========================================================================
+// IN-APP EXPANDED ARCADE MATCH PAYLOAD HELPERS
+// =========================================================================
+
+export interface ArcadeMatchConfigPayload {
+  gameType: ArcadeGameType;
+  mode: 'ai' | 'friend';
+  friend: FriendRecord | null;
+  invitedFriends?: FriendRecord[];
+  aiCount?: number;
+  roomId: string | null;
+  isHost: boolean;
+}
+
+export interface ArcadePopoutSessionPayload {
+  match: ArcadeMatchConfigPayload;
+  profile: AgentProfile;
+  isLoggedIn: boolean;
+  arcadeRecords: ArcadeRecord[];
+  friends?: FriendRecord[];
+}
+
+export const POPOUT_ARCADE_MATCH_STORAGE_KEY = 'lootwatch_active_arcade_match_v1';
+export const ARCADE_RECORDS_SYNC_EVENT = 'lootwatch-arcade-records-sync';
+
+export function saveArcadeMatchPayload(payload: ArcadePopoutSessionPayload): void {
+  try {
+    localStorage.setItem(POPOUT_ARCADE_MATCH_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore storage limits
+  }
+}
+
+export function loadArcadeMatchPayload(): ArcadePopoutSessionPayload | null {
+  try {
+    const raw = localStorage.getItem(POPOUT_ARCADE_MATCH_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as ArcadePopoutSessionPayload;
+  } catch {
+    return null;
+  }
+}
+
+export async function emitArcadeRecordsSync(record: ArcadeRecord): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await emit(ARCADE_RECORDS_SYNC_EVENT, record);
+  } catch {
+    // ignore
+  }
+}
+
+export function subscribeArcadeRecordsSync(
+  onRecord: (record: ArcadeRecord) => void
+): () => void {
+  if (!isTauriRuntime()) return () => {};
+  let unlisten: UnlistenFn | undefined;
+  let disposed = false;
+  void listen<ArcadeRecord>(ARCADE_RECORDS_SYNC_EVENT, (event) => {
+    if (event.payload) onRecord(event.payload);
+  }).then((fn) => {
+    if (disposed) fn();
+    else unlisten = fn;
+  });
+  return () => {
+    disposed = true;
+    unlisten?.();
+  };
+}
+
 
 
 
