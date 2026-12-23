@@ -124,7 +124,7 @@ VITE_OAUTH_REDIRECT_URL="http://localhost:3000"
 ## Auto-Updater & GitHub Releases
 
 LootWatch uses Tauri v2's `tauri-plugin-updater` configured in `src-tauri/tauri.conf.json`:
-- **Endpoint**: `https://github.com/Kyuox/LootWatch/releases/latest/download/latest.json`
+- **Endpoint**: `https://github.com/Kyuoxx/LootWatch-Division-2-Overlay/releases/latest/download/latest.json`
 - **Artifacts**: `"createUpdaterArtifacts": true` generates signed updater bundles alongside the NSIS setup installer.
 
 To publish signed updates to your own fork or release channel:
