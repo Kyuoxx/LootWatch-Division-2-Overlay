@@ -15,7 +15,7 @@
 
 ## Project Overview
 
-**LootWatch By Kyuox** (`v1.0.3`, identifier `com.kyuox.lootwatch.overlay`) is a lightweight, zero-FPS-impact Windows desktop HUD overlay for *Tom Clancy's The Division 2*. It sits above the game in Borderless Windowed mode and provides live reset timers, targeted loot, vendor resets, item search/compare, wishlist & build planning, interactive DC/NYC maps, raid/incursion/hunter walkthroughs, live news, Discord Rich Presence, and an 8-Bit Queue Arcade with live 2-player challenges.
+**LootWatch By Kyuox** (`v1.0.4`, identifier `com.kyuox.lootwatch.overlay`) is a lightweight, zero-FPS-impact Windows desktop HUD overlay for *Tom Clancy's The Division 2*. It sits above the game in Borderless Windowed mode and provides live reset timers, targeted loot, vendor resets, item search/compare, wishlist & build planning, interactive DC/NYC maps, raid/incursion/hunter walkthroughs, live news, Discord Rich Presence, and an 8-Bit Queue Arcade with live 2-player challenges.
 
 ---
 
