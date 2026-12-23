@@ -130,7 +130,7 @@ export function WalkthroughPopoutWindow({
         embedded
           ? 'w-full h-full'
           : fullViewport
-            ? 'w-screen h-screen rounded-md border'
+            ? 'w-screen h-screen rounded-none border box-border'
             : 'w-[760px] max-w-[calc(100vw-24px)] h-[680px] max-h-[calc(100vh-24px)] rounded-md border shadow-2xl'
       } ${!embedded && !isPinned ? 'border-white/15' : ''}`}
       style={

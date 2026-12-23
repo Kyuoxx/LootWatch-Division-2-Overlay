@@ -839,10 +839,10 @@ export function LootWatchHud({
 
   return (
     <div
-      className={`relative overflow-hidden border shadow-2xl ${
+      className={`relative overflow-hidden border box-border shadow-2xl ${
         fullViewport
-          ? `hud-drawer-surface w-screen h-screen rounded-r-md rounded-l-none border-l-0 ${
-              drawerSlideOpen ? 'hud-drawer-open' : 'hud-drawer-closed pointer-events-none'
+          ? `w-screen h-screen rounded-none ${
+              !drawerSlideOpen ? 'pointer-events-none' : ''
             }`
           : `rounded-md transition-[opacity,transform,border-color,box-shadow] duration-[200ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
               isOverlayVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.98] pointer-events-none'

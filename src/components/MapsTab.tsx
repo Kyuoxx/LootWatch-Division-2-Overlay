@@ -905,9 +905,24 @@ export function MapsTab({
     img.onload = () => {
       imgRef.current = img;
       const canvas = canvasRef.current;
+      const vp = viewportRef.current;
       if (canvas) {
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
+        if (miniMode && vp && vp.clientWidth > 0 && vp.clientHeight > 0) {
+          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          const cw = Math.max(1, Math.round(vp.clientWidth * dpr));
+          const ch = Math.max(1, Math.round(vp.clientHeight * dpr));
+          canvas.width = cw;
+          canvas.height = ch;
+          const coverScale = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
+          panRef.current = {
+            x: (cw - img.naturalWidth * coverScale) / 2,
+            y: (ch - img.naturalHeight * coverScale) / 2,
+          };
+        } else {
+          canvas.width = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+          panRef.current = { x: 0, y: 0 };
+        }
       }
       setImgLoadedSize({ w: img.naturalWidth, h: img.naturalHeight });
     };
@@ -916,7 +931,7 @@ export function MapsTab({
     return () => {
       img.onload = null;
     };
-  }, [activeMap.imageSrc]);
+  }, [activeMap.imageSrc, miniMode]);
 
   const categoryById = useMemo(() => {
     const map = new Map<number, OfflineMapCategory>();
@@ -1044,18 +1059,37 @@ export function MapsTab({
   const cloudMapIdRef = useRef(activeMap.cloudMapId);
   cloudMapIdRef.current = activeMap.cloudMapId;
 
-  const clampPan = useCallback((x: number, y: number, z: number) => {
+  const getBaseScale = useCallback(() => {
     const canvas = canvasRef.current;
-    if (!canvas || z <= 1.001) return { x: 0, y: 0 };
-    const maxOffsetX = 0;
-    const minOffsetX = canvas.width * (1 - z);
-    const maxOffsetY = 0;
-    const minOffsetY = canvas.height * (1 - z);
-    return {
-      x: Math.min(maxOffsetX, Math.max(minOffsetX, x)),
-      y: Math.min(maxOffsetY, Math.max(minOffsetY, y)),
-    };
-  }, []);
+    const img = imgRef.current;
+    if (!miniMode || !canvas || !img || img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+      return 1;
+    }
+    return Math.max(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight);
+  }, [miniMode]);
+
+  const clampPan = useCallback(
+    (x: number, y: number, z: number) => {
+      const canvas = canvasRef.current;
+      const img = imgRef.current;
+      if (!canvas || !img) return { x: 0, y: 0 };
+      const worldW = img.naturalWidth || canvas.width;
+      const worldH = img.naturalHeight || canvas.height;
+      const scale = getBaseScale() * z;
+      const scaledW = worldW * scale;
+      const scaledH = worldH * scale;
+      const clampedX =
+        scaledW <= canvas.width
+          ? (canvas.width - scaledW) / 2
+          : Math.min(0, Math.max(canvas.width - scaledW, x));
+      const clampedY =
+        scaledH <= canvas.height
+          ? (canvas.height - scaledH) / 2
+          : Math.min(0, Math.max(canvas.height - scaledH, y));
+      return { x: clampedX, y: clampedY };
+    },
+    [getBaseScale]
+  );
 
   const drawFrame = useCallback(() => {
     const canvas = canvasRef.current;
@@ -1064,7 +1098,11 @@ export function MapsTab({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const worldW = img.naturalWidth;
+    const worldH = img.naturalHeight;
     const z = zoomRef.current;
+    const baseScale = getBaseScale();
+    const scale = baseScale * z;
     const pan = panRef.current;
     const rect = canvas.getBoundingClientRect();
     const displayPerCanvas = rect.width > 0 ? rect.width / canvas.width : 0.3;
@@ -1073,14 +1111,14 @@ export function MapsTab({
     ctx.fillStyle = '#090B0F';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Apply pan & zoom transform directly in canvas pixel space
-    ctx.setTransform(z, 0, 0, z, pan.x, pan.y);
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    // Apply cover-fit + pan & zoom transform directly in image world space
+    ctx.setTransform(scale, 0, 0, scale, pan.x, pan.y);
+    ctx.drawImage(img, 0, 0, worldW, worldH);
 
     // Keep blip screen radius visually constant across all image sizes and zoom levels (1x–4x)
     const baseScreenRadius = miniMode ? 11.5 : 12;
-    const r = Math.max(2, baseScreenRadius / Math.max(0.05, displayPerCanvas * z));
-    const outlineW = Math.max(0.8, 1.8 / Math.max(0.05, displayPerCanvas * z));
+    const r = Math.max(2, baseScreenRadius / Math.max(0.05, displayPerCanvas * scale));
+    const outlineW = Math.max(0.8, 1.8 / Math.max(0.05, displayPerCanvas * scale));
 
     const pins = visiblePinsRef.current;
     const done = checkedSetRef.current;
@@ -1138,7 +1176,7 @@ export function MapsTab({
 
       // Tiny crisp number label underneath Polarizers for fast route scanning
       if (pin.isPolarizer && pin.loc.polarizerId) {
-        const fontSize = Math.max(8, 9.5 / Math.max(0.05, displayPerCanvas * z));
+        const fontSize = Math.max(8, 9.5 / Math.max(0.05, displayPerCanvas * scale));
         ctx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, monospace`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
@@ -1146,12 +1184,17 @@ export function MapsTab({
         const ly = pin.worldY + radius + outlineW * 0.9;
         ctx.fillStyle = 'rgba(9,11,15,0.86)';
         const tw = ctx.measureText(label).width;
-        ctx.fillRect(pin.worldX - tw / 2 - 2 / displayPerCanvas / z, ly, tw + 4 / displayPerCanvas / z, fontSize * 1.15);
+        ctx.fillRect(
+          pin.worldX - tw / 2 - 2 / displayPerCanvas / scale,
+          ly,
+          tw + 4 / displayPerCanvas / scale,
+          fontSize * 1.15
+        );
         ctx.fillStyle = isDone ? '#6EE7B7' : '#67E8F9';
         ctx.fillText(label, pin.worldX, ly + fontSize * 0.08);
       }
     }
-  }, [miniMode]);
+  }, [getBaseScale, miniMode]);
 
   const scheduleDraw = useCallback(() => {
     if (rafRef.current !== null) return;
@@ -1171,32 +1214,60 @@ export function MapsTab({
     };
   }, []);
 
-  // Re-draw crisply when viewport resizes (e.g., Wider View or resizing mini-pin-window)
+  // Re-draw crisply & keep cover-fit full-bleed when viewport resizes (e.g., resizing mini-pin-window)
   useEffect(() => {
     const vp = viewportRef.current;
     if (!vp || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => scheduleDraw());
+    const syncSizeAndDraw = () => {
+      const canvas = canvasRef.current;
+      const img = imgRef.current;
+      if (miniMode && canvas && img && vp.clientWidth > 0 && vp.clientHeight > 0) {
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const cw = Math.max(1, Math.round(vp.clientWidth * dpr));
+        const ch = Math.max(1, Math.round(vp.clientHeight * dpr));
+        if (canvas.width !== cw || canvas.height !== ch) {
+          const oldW = canvas.width;
+          const oldH = canvas.height;
+          canvas.width = cw;
+          canvas.height = ch;
+          const coverScale = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
+          if (zoomRef.current <= 1.001 && (oldW <= 0 || oldH <= 0)) {
+            panRef.current = {
+              x: (cw - img.naturalWidth * coverScale) / 2,
+              y: (ch - img.naturalHeight * coverScale) / 2,
+            };
+          } else {
+            panRef.current = clampPan(panRef.current.x, panRef.current.y, zoomRef.current);
+          }
+        }
+      }
+      scheduleDraw();
+    };
+    syncSizeAndDraw();
+    const ro = new ResizeObserver(syncSizeAndDraw);
     ro.observe(vp);
     return () => ro.disconnect();
-  }, [scheduleDraw]);
+  }, [clampPan, miniMode, scheduleDraw]);
 
   const applyZoomAtCanvasPoint = useCallback(
     (nextZoomRaw: number, focusCanvasX?: number, focusCanvasY?: number) => {
       const canvas = canvasRef.current;
       if (!canvas) return;
-      const oldZoom = zoomRef.current;
+      const baseScale = getBaseScale();
+      const oldScale = baseScale * zoomRef.current;
       const newZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number(nextZoomRaw.toFixed(2))));
+      const newScale = baseScale * newZoom;
       const cx = focusCanvasX ?? canvas.width / 2;
       const cy = focusCanvasY ?? canvas.height / 2;
-      const worldX = (cx - panRef.current.x) / oldZoom;
-      const worldY = (cy - panRef.current.y) / oldZoom;
-      const nextPan = clampPan(cx - worldX * newZoom, cy - worldY * newZoom, newZoom);
+      const worldX = (cx - panRef.current.x) / oldScale;
+      const worldY = (cy - panRef.current.y) / oldScale;
+      const nextPan = clampPan(cx - worldX * newScale, cy - worldY * newScale, newZoom);
       zoomRef.current = newZoom;
       panRef.current = nextPan;
       setZoomUi(newZoom);
       scheduleDraw();
     },
-    [clampPan, scheduleDraw]
+    [clampPan, getBaseScale, scheduleDraw]
   );
 
   // Wheel zoom (non-passive so scrolling zooms cleanly without scrolling the outer panel)
@@ -1230,13 +1301,13 @@ export function MapsTab({
     const scaleY = canvas.height / rect.height;
     const canvasX = (clientX - rect.left) * scaleX;
     const canvasY = (clientY - rect.top) * scaleY;
-    const z = zoomRef.current;
+    const scale = getBaseScale() * zoomRef.current;
     const pan = panRef.current;
-    const worldX = (canvasX - pan.x) / z;
-    const worldY = (canvasY - pan.y) / z;
+    const worldX = (canvasX - pan.x) / scale;
+    const worldY = (canvasY - pan.y) / scale;
 
     const displayPerCanvas = rect.width / canvas.width;
-    const hitRadius = 15 / Math.max(0.05, displayPerCanvas * z);
+    const hitRadius = 15 / Math.max(0.05, displayPerCanvas * scale);
     const hitSq = hitRadius * hitRadius;
 
     let best: WorldPin | null = null;
@@ -1253,24 +1324,26 @@ export function MapsTab({
       }
     }
     return best;
-  }, []);
+  }, [getBaseScale]);
 
   // Convert pointer screen coords to exact (0–100%) relative to locked img.naturalWidth x img.naturalHeight
   const clientToMapPct = useCallback((clientX: number, clientY: number): { x: number; y: number } | null => {
     const canvas = canvasRef.current;
-    if (!canvas || canvas.width <= 0 || canvas.height <= 0) return null;
+    const img = imgRef.current;
+    if (!canvas || !img || img.naturalWidth <= 0 || img.naturalHeight <= 0) return null;
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
     const scaleX = canvas.width / rect.width;
     const scaleY = canvas.height / rect.height;
     const canvasX = (clientX - rect.left) * scaleX;
     const canvasY = (clientY - rect.top) * scaleY;
-    const worldX = (canvasX - panRef.current.x) / zoomRef.current;
-    const worldY = (canvasY - panRef.current.y) / zoomRef.current;
-    const xPct = Math.round(Math.min(100, Math.max(0, (worldX / canvas.width) * 100)) * 100) / 100;
-    const yPct = Math.round(Math.min(100, Math.max(0, (worldY / canvas.height) * 100)) * 100) / 100;
+    const scale = getBaseScale() * zoomRef.current;
+    const worldX = (canvasX - panRef.current.x) / scale;
+    const worldY = (canvasY - panRef.current.y) / scale;
+    const xPct = Math.round(Math.min(100, Math.max(0, (worldX / img.naturalWidth) * 100)) * 100) / 100;
+    const yPct = Math.round(Math.min(100, Math.max(0, (worldY / img.naturalHeight) * 100)) * 100) / 100;
     return { x: xPct, y: yPct };
-  }, []);
+  }, [getBaseScale]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (e.button !== 0) return;
@@ -1349,7 +1422,7 @@ export function MapsTab({
         drag.moved = true;
         setIsPanning(true);
       }
-      if (drag.moved && zoomRef.current > 1.001) {
+      if (drag.moved && (zoomRef.current > 1.001 || miniMode)) {
         const rect = canvas.getBoundingClientRect();
         const scaleX = canvas.width / Math.max(1, rect.width);
         const scaleY = canvas.height / Math.max(1, rect.height);
@@ -1477,7 +1550,17 @@ export function MapsTab({
 
   const handleResetView = () => {
     zoomRef.current = 1;
-    panRef.current = { x: 0, y: 0 };
+    const canvas = canvasRef.current;
+    const img = imgRef.current;
+    if (miniMode && canvas && img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+      const coverScale = getBaseScale();
+      panRef.current = {
+        x: (canvas.width - img.naturalWidth * coverScale) / 2,
+        y: (canvas.height - img.naturalHeight * coverScale) / 2,
+      };
+    } else {
+      panRef.current = { x: 0, y: 0 };
+    }
     setZoomUi(1);
     scheduleDraw();
   };
@@ -1523,8 +1606,9 @@ export function MapsTab({
     const offsetX = rect.left - vpRect.left;
     const offsetY = rect.top - vpRect.top;
 
-    const sx = offsetX + (selectedPin.worldX * zoomRef.current + panRef.current.x) * scaleX;
-    const sy = offsetY + (selectedPin.worldY * zoomRef.current + panRef.current.y) * scaleY;
+    const scale = getBaseScale() * zoomRef.current;
+    const sx = offsetX + (selectedPin.worldX * scale + panRef.current.x) * scaleX;
+    const sy = offsetY + (selectedPin.worldY * scale + panRef.current.y) * scaleY;
     const cardW = 224;
     const cardH = 148;
     const flipLeft = sx > vpRect.width - 240;
@@ -2003,7 +2087,7 @@ export function MapsTab({
             setIsPanning(false);
           }}
           className={`block touch-none ${
-            miniMode ? 'max-w-full max-h-full w-auto h-auto' : 'w-full h-auto'
+            miniMode ? 'w-full h-full' : 'w-full h-auto'
           } ${
             draggingPinId !== null
               ? 'cursor-grabbing'
@@ -2011,14 +2095,14 @@ export function MapsTab({
                 ? dragEditorActive
                   ? 'cursor-move'
                   : 'cursor-pointer'
-                : zoomUi > 1
+                : zoomUi > 1 || miniMode
                   ? isPanning
                     ? 'cursor-grabbing'
                     : 'cursor-grab'
                   : 'cursor-default'
           }`}
           style={
-            imgLoadedSize
+            !miniMode && imgLoadedSize
               ? { aspectRatio: `${imgLoadedSize.w} / ${imgLoadedSize.h}` }
               : undefined
           }

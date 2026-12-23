@@ -97,6 +97,8 @@ pub struct OverlayState {
     pub bounds_save_generation: AtomicU64,
     pub reshade_banner_generation: AtomicU64,
     pub focus_blur_generation: AtomicU64,
+    pub visibility_anim_gen: AtomicU64,
+    pub target_opacity: Mutex<f64>,
     pub discord_rpc_enabled: AtomicBool,
     pub discord_client_id: Mutex<String>,
     pub discord_activity_state: Mutex<String>,
@@ -138,6 +140,8 @@ impl Default for OverlayState {
             bounds_save_generation: AtomicU64::new(0),
             reshade_banner_generation: AtomicU64::new(0),
             focus_blur_generation: AtomicU64::new(0),
+            visibility_anim_gen: AtomicU64::new(0),
+            target_opacity: Mutex::new(0.88),
             discord_rpc_enabled: AtomicBool::new(true),
             discord_client_id: Mutex::new(DISCORD_RPC_CLIENT_ID.to_string()),
             discord_activity_state: Mutex::new("In Free Roam — Washington D.C.".to_string()),
@@ -870,24 +874,53 @@ fn hide_main_window_on_focus_loss(app: &tauri::AppHandle, window: &WebviewWindow
     let _ = app.emit("overlay-visibility-changed", false);
 }
 
-/// Hides the main overlay cleanly to the Windows System Tray after allowing the 150ms
-/// GPU-only slide-back-into-left transition to finish, suspending Chromium (0% CPU/GPU).
+/// Hides the main overlay cleanly to the Windows System Tray with a smooth native OS HWND
+/// opacity fade (target -> 0 over ~96ms) instead of sliding HTML across a dark opaque box.
 fn hide_main_window_with_fade(app: &tauri::AppHandle, window: &WebviewWindow) {
     capture_and_save_main_bounds(app, window);
     let state = app.state::<OverlayState>();
     state.focus_blur_generation.fetch_add(1, Ordering::SeqCst);
+    let gen = state.visibility_anim_gen.fetch_add(1, Ordering::SeqCst) + 1;
+    let start_opacity = state
+        .target_opacity
+        .lock()
+        .map(|g| *g)
+        .unwrap_or(0.88)
+        .clamp(0.4, 1.0);
     state.overlay_visible.store(false, Ordering::SeqCst);
     let _ = app.emit("overlay-visibility-changed", false);
 
     let app_handle = app.clone();
     tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(Duration::from_millis(155)).await;
-        let state = app_handle.state::<OverlayState>();
-        if !state.overlay_visible.load(Ordering::SeqCst) {
+        const STEPS: u32 = 6;
+        for step in 1..=STEPS {
+            let cur_gen = app_handle
+                .state::<OverlayState>()
+                .visibility_anim_gen
+                .load(Ordering::SeqCst);
+            if cur_gen != gen {
+                return;
+            }
+            let t = 1.0 - (step as f64 / STEPS as f64);
+            let alpha_u8 = (start_opacity * t * 255.0).round().clamp(0.0, 255.0) as u8;
+            let h = app_handle.clone();
+            let _ = app_handle.run_on_main_thread(move || {
+                if let Some(main_win) = h.get_webview_window("main") {
+                    let _ = set_window_alpha_raw(&main_win, alpha_u8);
+                }
+            });
+            tokio::time::sleep(Duration::from_millis(16)).await;
+        }
+        let cur_gen = app_handle
+            .state::<OverlayState>()
+            .visibility_anim_gen
+            .load(Ordering::SeqCst);
+        if cur_gen == gen && !app_handle.state::<OverlayState>().overlay_visible.load(Ordering::SeqCst) {
             let hide_handle = app_handle.clone();
             let _ = app_handle.run_on_main_thread(move || {
                 if let Some(main_win) = hide_handle.get_webview_window("main") {
                     let _ = main_win.hide();
+                    let _ = apply_native_window_opacity(&main_win, start_opacity);
                 }
                 refocus_division2_window(&hide_handle);
             });
@@ -895,14 +928,21 @@ fn hide_main_window_with_fade(app: &tauri::AppHandle, window: &WebviewWindow) {
     });
 }
 
-/// Shows and focuses the stationary native Tauri window immediately at its exact persisted
-/// size & position (zero OS SetWindowPos animation), then emits `overlay-visibility-changed`
-/// so WebView2 performs the silky 200ms GPU compositor slide-out from the left edge.
+/// Shows and focuses the native Tauri window at alpha=0 BEFORE calling `show()` so Windows
+/// never flashes an opaque black rectangle, then smoothly fades alpha up to `target_opacity`.
 fn show_main_window_with_focus(app: &tauri::AppHandle, window: &WebviewWindow) {
     let state = app.state::<OverlayState>();
     state.focus_blur_generation.fetch_add(1, Ordering::SeqCst);
+    let gen = state.visibility_anim_gen.fetch_add(1, Ordering::SeqCst) + 1;
+    let target_opacity = state
+        .target_opacity
+        .lock()
+        .map(|g| *g)
+        .unwrap_or(0.88)
+        .clamp(0.4, 1.0);
     state.overlay_visible.store(true, Ordering::SeqCst);
     apply_saved_bounds_to_main(app, window);
+    let _ = set_window_alpha_raw(window, 0);
     let _ = window.unminimize();
     let _ = window.show();
     let _ = window.set_always_on_top(true);
@@ -910,6 +950,34 @@ fn show_main_window_with_focus(app: &tauri::AppHandle, window: &WebviewWindow) {
         let _ = window.set_focus();
     }
     let _ = app.emit("overlay-visibility-changed", true);
+
+    let app_handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        // Let WebView2 finish painting the visible frame while window is still invisible.
+        tokio::time::sleep(Duration::from_millis(16)).await;
+        const STEPS: u32 = 6;
+        for step in 1..=STEPS {
+            let cur_gen = app_handle
+                .state::<OverlayState>()
+                .visibility_anim_gen
+                .load(Ordering::SeqCst);
+            if cur_gen != gen {
+                return;
+            }
+            let progress = step as f64 / STEPS as f64;
+            let eased = 1.0 - (1.0 - progress).powi(2);
+            let alpha_u8 = (target_opacity * eased * 255.0).round().clamp(0.0, 255.0) as u8;
+            let h = app_handle.clone();
+            let _ = app_handle.run_on_main_thread(move || {
+                if let Some(main_win) = h.get_webview_window("main") {
+                    let _ = set_window_alpha_raw(&main_win, alpha_u8);
+                }
+            });
+            if step < STEPS {
+                tokio::time::sleep(Duration::from_millis(16)).await;
+            }
+        }
+    });
 }
 
 /// Helper to toggle the main overlay window visibility cleanly (used by global F9 hotkey & tray).
@@ -2837,10 +2905,8 @@ fn minimize_overlay(
         .map_err(|e| format!("Failed to minimize window: {e}"))
 }
 
-/// Applies native OS-level DWM layered opacity (SetLayeredWindowAttributes) to a solid opaque
-/// HWND instead of expensive per-pixel Chromium alpha compositing. Zero GPU frame-pacing cost.
-fn apply_native_window_opacity(window: &WebviewWindow, opacity: f64) -> Result<(), String> {
-    let clamped = opacity.clamp(0.4, 1.0);
+/// Sets raw Win32 layered window alpha (`0..=255`) for smooth zero-flash show/hide fades.
+fn set_window_alpha_raw(window: &WebviewWindow, alpha_u8: u8) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
         use windows::Win32::Foundation::{COLORREF, HWND};
@@ -2853,7 +2919,6 @@ fn apply_native_window_opacity(window: &WebviewWindow, opacity: f64) -> Result<(
             .hwnd()
             .map_err(|e| format!("Failed to obtain Win32 HWND: {e}"))?;
         let hwnd = HWND(raw_hwnd.0 as *mut core::ffi::c_void);
-        let alpha_u8 = (clamped * 255.0).round().clamp(102.0, 255.0) as u8;
 
         unsafe {
             let ex_style = GetWindowLongW(hwnd, GWL_EXSTYLE);
@@ -2868,14 +2933,72 @@ fn apply_native_window_opacity(window: &WebviewWindow, opacity: f64) -> Result<(
 
     #[cfg(not(target_os = "windows"))]
     {
-        let _ = (window, clamped);
+        let _ = (window, alpha_u8);
         Ok(())
     }
 }
 
+/// Applies native Windows 11 DWM rounded corners (8px anti-aliased) and suppresses the
+/// default gray system border so CSS borders align flush with the clipped window shape.
+fn apply_native_rounded_corners(window: &WebviewWindow, round: bool) {
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::Graphics::Dwm::{
+            DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_WINDOW_CORNER_PREFERENCE,
+            DWMWCP_DONOTROUND, DWMWCP_ROUND,
+        };
+
+        let Ok(raw_hwnd) = window.hwnd() else {
+            return;
+        };
+        let hwnd = HWND(raw_hwnd.0 as *mut core::ffi::c_void);
+        let pref = if round { DWMWCP_ROUND } else { DWMWCP_DONOTROUND };
+        // DWMWA_COLOR_NONE = 0xFFFFFFFE removes Windows 11's gray default outline.
+        let border_none: u32 = 0xFFFF_FFFE;
+        unsafe {
+            let _ = DwmSetWindowAttribute(
+                hwnd,
+                DWMWA_WINDOW_CORNER_PREFERENCE,
+                &pref as *const _ as *const core::ffi::c_void,
+                std::mem::size_of_val(&pref) as u32,
+            );
+            let _ = DwmSetWindowAttribute(
+                hwnd,
+                DWMWA_BORDER_COLOR,
+                &border_none as *const _ as *const core::ffi::c_void,
+                std::mem::size_of_val(&border_none) as u32,
+            );
+        }
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (window, round);
+    }
+}
+
+/// Applies native OS-level DWM layered opacity (SetLayeredWindowAttributes) to a solid opaque
+/// HWND instead of expensive per-pixel Chromium alpha compositing. Zero GPU frame-pacing cost.
+fn apply_native_window_opacity(window: &WebviewWindow, opacity: f64) -> Result<(), String> {
+    let clamped = opacity.clamp(0.4, 1.0);
+    let alpha_u8 = (clamped * 255.0).round().clamp(102.0, 255.0) as u8;
+    set_window_alpha_raw(window, alpha_u8)
+}
+
 #[tauri::command]
-fn set_window_opacity(window: WebviewWindow, opacity: f64) -> Result<(), String> {
-    apply_native_window_opacity(&window, opacity)
+fn set_window_opacity(
+    app: tauri::AppHandle,
+    window: WebviewWindow,
+    opacity: f64,
+) -> Result<(), String> {
+    let clamped = opacity.clamp(0.4, 1.0);
+    if window.label() == "main" {
+        if let Ok(mut g) = app.state::<OverlayState>().target_opacity.lock() {
+            *g = clamped;
+        }
+    }
+    apply_native_window_opacity(&window, clamped)
 }
 
 #[tauri::command]
@@ -2983,7 +3106,13 @@ fn accept_arcade_invite_and_show_main(
 /// Opens (or reveals & focuses) the standalone always-on-top `mini-pin-window` (460x480)
 /// loading the root `index.html` so it never suffers from relative URL routing bugs.
 #[tauri::command]
-fn open_mini_pin_window(app: tauri::AppHandle) -> Result<(), String> {
+fn open_mini_pin_window(
+    app: tauri::AppHandle,
+    width: Option<f64>,
+    height: Option<f64>,
+) -> Result<(), String> {
+    let target_w = width.unwrap_or(460.0).clamp(300.0, 1200.0);
+    let target_h = height.unwrap_or(480.0).clamp(220.0, 900.0);
     let (win_x, win_y) = app
         .primary_monitor()
         .ok()
@@ -2991,12 +3120,15 @@ fn open_mini_pin_window(app: tauri::AppHandle) -> Result<(), String> {
         .map(|monitor| {
             let scale = monitor.scale_factor().max(1.0);
             let screen_w = (monitor.size().width as f64) / scale;
-            ((screen_w - 460.0 - 20.0).max(16.0), 24.0)
+            ((screen_w - target_w - 20.0).max(16.0), 24.0)
         })
         .unwrap_or((800.0, 24.0));
 
     if let Some(mini) = app.get_webview_window("mini-pin-window") {
+        let _ = mini.set_size(tauri::LogicalSize::new(target_w, target_h));
         let _ = mini.unminimize();
+        apply_native_rounded_corners(&mini, true);
+        let _ = apply_native_window_opacity(&mini, 0.94);
         mini.show()
             .map_err(|e| format!("Failed to show mini pin window: {e}"))?;
         let _ = mini.set_always_on_top(true);
@@ -3010,8 +3142,8 @@ fn open_mini_pin_window(app: tauri::AppHandle) -> Result<(), String> {
         WebviewUrl::App("index.html".into()),
     )
     .title("LootWatch — Mini Pinned Viewer")
-    .inner_size(460.0, 480.0)
-    .min_inner_size(300.0, 260.0)
+    .inner_size(target_w, target_h)
+    .min_inner_size(300.0, 220.0)
     .position(win_x, win_y)
     .resizable(true)
     .transparent(false)
@@ -3024,6 +3156,7 @@ fn open_mini_pin_window(app: tauri::AppHandle) -> Result<(), String> {
     .build()
     .map_err(|e| format!("Failed to create mini pin window: {e}"))?;
 
+    apply_native_rounded_corners(&mini, true);
     let _ = apply_native_window_opacity(&mini, 0.94);
     let _ = mini.show();
     let _ = mini.set_always_on_top(true);
@@ -3710,6 +3843,7 @@ pub fn run() {
 
             if let Some(window) = app.get_webview_window("main") {
                 apply_saved_bounds_to_main(app.handle(), &window);
+                apply_native_rounded_corners(&window, false);
                 let _ = window.set_always_on_top(true);
                 let _ = apply_native_window_opacity(&window, 0.88);
                 let in_wait_mode = app

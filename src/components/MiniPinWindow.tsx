@@ -232,7 +232,7 @@ export function MiniPinWindow({
 
   return (
     <div
-      className="flex flex-col w-full h-screen bg-[#0D0F14] text-slate-100 rounded-2xl border border-cyan-400/55 overflow-hidden select-none"
+      className="flex flex-col w-full h-screen box-border bg-[#0D0F14] text-slate-100 rounded-[8px] border border-cyan-400/60 overflow-hidden select-none"
       style={previewMode ? { opacity } : undefined}
     >
       {/* Compact Draggable Grip Bar & Opacity/Pin Controls — Automatically Hidden While Playing */}

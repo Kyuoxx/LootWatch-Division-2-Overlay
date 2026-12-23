@@ -1312,7 +1312,13 @@ export async function openMiniPinWindow(
     // ignore if window is not yet created
   }
   try {
-    await invoke('open_mini_pin_window');
+    const size =
+      payload.type === 'map'
+        ? payload.mapId === 'interactive-dc'
+          ? { width: 620, height: 332 }
+          : { width: 540, height: 402 }
+        : { width: 460, height: 480 };
+    await invoke('open_mini_pin_window', size);
     // Emit once more after ensuring window exists so an already-mounted viewer switches instantly
     window.setTimeout(() => {
       void emit(MINI_WINDOW_LOAD_EVENT, payload).catch(() => {});

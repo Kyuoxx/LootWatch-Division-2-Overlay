@@ -2222,10 +2222,8 @@ function MainOverlayApp() {
     if (showSetupWizard) {
       return (
         <div
-          className={`hud-drawer-surface w-screen h-screen ${
-            isOverlayVisible
-              ? 'hud-drawer-open'
-              : 'hud-drawer-closed pointer-events-none hud-suspended'
+          className={`w-screen h-screen ${
+            !isOverlayVisible ? 'pointer-events-none hud-suspended' : ''
           }`}
         >
           <SetupWizard
