@@ -123,7 +123,7 @@ export function WindowsSetupModal({ onClose }: WindowsSetupModalProps) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-2xl bg-[#0F1117] border border-white/15 rounded-md shadow-2xl overflow-hidden">
+      <div className="w-full max-w-2xl bg-[#0F1117] border border-white/15 rounded-md shadow-2xl overflow-hidden animate-modal-in">
         <div className="h-[2px] w-full bg-[#FF6B00]" />
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
           <div className="flex items-center gap-4">

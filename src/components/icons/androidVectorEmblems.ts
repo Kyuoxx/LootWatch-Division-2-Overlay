@@ -11,7 +11,7 @@ export type SvgPrimitive =
   | { t: 'rect'; x: number; y: number; w: number; h: number; rx?: number; sw?: number; fill?: boolean; op?: number; c?: string }
   | { t: 'path'; d: string; sw?: number; fill?: boolean; op?: number; c?: string };
 
-export type AutoDivision2IconKind = 'BRAND_UZINA_GETICA' | 'BRAND_BRAZOS_DE_ARCABUZ' | 'BRAND_PALISADE_STEELWORKS' | 'BRAND_ZWIADOWKA' | 'BRAND_BELSTONE_ARMORY' | 'BRAND_GILA_GUARD' | 'BRAND_BADGER_TUFF' | 'BRAND_MURAKAMI_INDUSTRIES' | 'BRAND_ALPS_SUMMIT' | 'BRAND_RICHTER_KAISER' | 'BRAND_AIRALDI_HOLDINGS' | 'BRAND_DOUGLAS_HARDING' | 'BRAND_SOKOLOV_CONCERN' | 'BRAND_WYVERN_WEAR' | 'BRAND_CHINA_LIGHT' | 'BRAND_GOLAN_GEAR' | 'BRAND_WALKER_HARRIS' | 'BRAND_HABSBURG_GUARD' | 'BRAND_ELECTRIQUE' | 'BRAND_LENGMO' | 'BRAND_PROVIDENCE_DEFENSE' | 'BRAND_GRUPO_SOMBRA' | 'BRAND_CESKA_VYROBA' | 'BRAND_FENRIS_GROUP' | 'BRAND_HANA_U' | 'BRAND_EMPRESS_INTERNATIONAL' | 'BRAND_PETROV_DEFENSE' | 'BRAND_OVERLORD_ARMAMENTS' | 'BRAND_YAAHL_GEAR' | 'BRAND_511_TACTICAL' | 'BRAND_IMMINENCE_ARMAMENTS' | 'BRAND_SHINY_MONKEY' | 'BRAND_UNIT_ALLOYS' | 'BRAND_LEGATUS' | 'BRAND_URBAN_LOOKOUT' | 'BRAND_ROYAL_WORKS' | 'BRAND_EDELWEISS' | 'BRAND_IMPROVISED' | 'GS_BREAKING_POINT' | 'GS_CAVALIER' | 'GS_STRIKER' | 'GS_HEARTBREAKER' | 'GS_HUNTERS_FURY' | 'GS_ECLIPSE_PROTOCOL' | 'GS_FUTURE_INITIATIVE' | 'GS_FOUNDRY_BULWARK' | 'GS_NEGOTIATORS_DILEMMA' | 'GS_TRUE_PATRIOT' | 'GS_ONGOING_DIRECTIVE' | 'GS_ACES_AND_EIGHTS' | 'GS_TIP_OF_THE_SPEAR' | 'GS_SYSTEM_CORRUPTION' | 'GS_RIGGER' | 'GS_UMBRA_INITIATIVE' | 'GS_HOTSHOT' | 'GS_ORTIZ_EXURO' | 'GS_AEGIS' | 'GS_REFACTOR' | 'GS_VIRTUOSO' | 'GS_HARD_WIRED' | 'GS_MEASURED_ASSEMBLY' | 'GS_TIPPING_SCALES' | 'GS_CONCENTRATED_COMPANY' | 'GS_APEX_PROTOCOL' | 'GS_CORE_STRENGTH' | 'GS_EMBER_ENGINE' | 'GS_FIELD_GENERAL' | 'GS_ORTIZ_REFICERE' | 'SPEC_GUNNER' | 'SPEC_FIREWALL' | 'SPEC_TECHNICIAN' | 'SPEC_SHARPSHOOTER' | 'SPEC_DEMOLITIONIST' | 'SPEC_SURVIVALIST' | 'SKILL_PULSE' | 'SKILL_PULSE_SCANNER' | 'SKILL_PULSE_BANSHEE' | 'SKILL_PULSE_JAMMER' | 'SKILL_PULSE_REMOTE' | 'SKILL_PULSE_ACHILLES' | 'SKILL_TURRET' | 'SKILL_TURRET_ASSAULT' | 'SKILL_TURRET_INCINERATOR' | 'SKILL_TURRET_SNIPER' | 'SKILL_TURRET_ARTILLERY' | 'SKILL_HIVE' | 'SKILL_HIVE_BOOSTER' | 'SKILL_HIVE_REVIVER' | 'SKILL_HIVE_RESTORER' | 'SKILL_HIVE_STINGER' | 'SKILL_HIVE_ARTIFICER' | 'SKILL_CHEM_LAUNCHER' | 'SKILL_CHEM_REINFORCER' | 'SKILL_CHEM_FIRESTARTER' | 'SKILL_CHEM_OXIDIZER' | 'SKILL_CHEM_RIOT_FOAM' | 'SKILL_DRONE' | 'SKILL_DRONE_STRIKER' | 'SKILL_DRONE_FIXER' | 'SKILL_DRONE_DEFENDER' | 'SKILL_DRONE_TACTICIAN' | 'SKILL_DRONE_BOMBARDIER' | 'SKILL_SEEKER_MINE' | 'SKILL_SEEKER_EXPLOSIVE' | 'SKILL_SEEKER_AIRBURST' | 'SKILL_SEEKER_MENDER' | 'SKILL_SEEKER_CLUSTER' | 'SKILL_SHIELD' | 'SKILL_SHIELD_CRUSADER' | 'SKILL_SHIELD_BULWARK' | 'SKILL_SHIELD_STRIKER' | 'SKILL_SHIELD_DEFLECTOR' | 'SKILL_FIREFLY' | 'SKILL_FIREFLY_BLINDER' | 'SKILL_FIREFLY_BURSTER' | 'SKILL_FIREFLY_DEMOLISHER' | 'SKILL_STICKY_BOMB' | 'SKILL_STICKY_BURN' | 'SKILL_STICKY_EXPLOSIVE' | 'SKILL_STICKY_EMP' | 'SKILL_DECOY' | 'SKILL_TRAP' | 'SKILL_TRAP_SHOCK' | 'SKILL_TRAP_SHRAPNEL' | 'SKILL_TRAP_REPAIR' | 'SKILL_SMART_COVER' | 'TALENT_WEAPON' | 'TALENT_CHEST' | 'TALENT_BACKPACK' | 'TALENT_EXOTIC' | 'TALENT_GEAR_SET' | 'MOD_GEAR_OFFENSIVE' | 'MOD_GEAR_DEFENSIVE' | 'MOD_GEAR_UTILITY' | 'MOD_SKILL_GENERIC' | 'MOD_WEAPON_OPTIC' | 'MOD_WEAPON_MUZZLE' | 'MOD_WEAPON_MAGAZINE' | 'MOD_WEAPON_UNDERBARREL' | 'GEAR_MASK' | 'GEAR_BACKPACK' | 'GEAR_CHEST' | 'GEAR_GLOVES' | 'GEAR_HOLSTER' | 'GEAR_KNEEPADS' | 'WEAPON_AR' | 'WEAPON_SMG' | 'WEAPON_LMG' | 'WEAPON_RIFLE' | 'WEAPON_MMR' | 'WEAPON_SHOTGUN' | 'WEAPON_PISTOL' | 'GEAR_SET' | 'BRAND_SET' | 'NAMED' | 'EXOTIC' | 'PROTOTYPE' | 'ACTIVITY_ESCALATION' | 'ACTIVITY_MISSION' | 'ACTIVITY_INCURSION' | 'ACTIVITY_RAID' | 'ACTIVITY_RETALIATION' | 'ACTIVITY_MANHUNT' | 'ACTIVITY_DARK_ZONE' | 'ACTIVITY_COUNTDOWN' | 'ACTIVITY_SUMMIT' | 'ACTIVITY_CONTROL_POINT' | 'ACTIVITY_DESCENT' | 'ACTIVITY_VENDOR' | 'LOOT_CACHE' | 'SHD_DEFAULT' | 'SKILL_SEEKER' | 'SKILL_STICKY' | 'ACTIVITY_LEGENDARY' | 'TD2_DPS' | 'TD2_TANK' | 'TD2_SKILL' | 'TD2_STATUS' | 'TD2_MARKSMAN' | 'TD2_SUPPORT';
+export type AutoDivision2IconKind = 'BRAND_UZINA_GETICA' | 'BRAND_BRAZOS_DE_ARCABUZ' | 'BRAND_PALISADE_STEELWORKS' | 'BRAND_ZWIADOWKA' | 'BRAND_BELSTONE_ARMORY' | 'BRAND_GILA_GUARD' | 'BRAND_BADGER_TUFF' | 'BRAND_MURAKAMI_INDUSTRIES' | 'BRAND_ALPS_SUMMIT' | 'BRAND_RICHTER_KAISER' | 'BRAND_AIRALDI_HOLDINGS' | 'BRAND_DOUGLAS_HARDING' | 'BRAND_SOKOLOV_CONCERN' | 'BRAND_WYVERN_WEAR' | 'BRAND_CHINA_LIGHT' | 'BRAND_GOLAN_GEAR' | 'BRAND_WALKER_HARRIS' | 'BRAND_HABSBURG_GUARD' | 'BRAND_ELECTRIQUE' | 'BRAND_LENGMO' | 'BRAND_PROVIDENCE_DEFENSE' | 'BRAND_GRUPO_SOMBRA' | 'BRAND_CESKA_VYROBA' | 'BRAND_FENRIS_GROUP' | 'BRAND_HANA_U' | 'BRAND_EMPRESS_INTERNATIONAL' | 'BRAND_PETROV_DEFENSE' | 'BRAND_OVERLORD_ARMAMENTS' | 'BRAND_YAAHL_GEAR' | 'BRAND_511_TACTICAL' | 'BRAND_IMMINENCE_ARMAMENTS' | 'BRAND_SHINY_MONKEY' | 'BRAND_UNIT_ALLOYS' | 'BRAND_LEGATUS' | 'BRAND_URBAN_LOOKOUT' | 'BRAND_ROYAL_WORKS' | 'BRAND_EDELWEISS' | 'BRAND_IMPROVISED' | 'GS_BREAKING_POINT' | 'GS_CAVALIER' | 'GS_STRIKER' | 'GS_HEARTBREAKER' | 'GS_HUNTERS_FURY' | 'GS_ECLIPSE_PROTOCOL' | 'GS_FUTURE_INITIATIVE' | 'GS_FOUNDRY_BULWARK' | 'GS_NEGOTIATORS_DILEMMA' | 'GS_TRUE_PATRIOT' | 'GS_ONGOING_DIRECTIVE' | 'GS_ACES_AND_EIGHTS' | 'GS_TIP_OF_THE_SPEAR' | 'GS_SYSTEM_CORRUPTION' | 'GS_RIGGER' | 'GS_UMBRA_INITIATIVE' | 'GS_HOTSHOT' | 'GS_ORTIZ_EXURO' | 'GS_AEGIS' | 'GS_REFACTOR' | 'GS_VIRTUOSO' | 'GS_HARD_WIRED' | 'GS_MEASURED_ASSEMBLY' | 'GS_TIPPING_SCALES' | 'GS_CONCENTRATED_COMPANY' | 'GS_APEX_PROTOCOL' | 'GS_CORE_STRENGTH' | 'GS_EMBER_ENGINE' | 'GS_FIELD_GENERAL' | 'GS_ORTIZ_REFICERE' | 'SPEC_GUNNER' | 'SPEC_FIREWALL' | 'SPEC_TECHNICIAN' | 'SPEC_SHARPSHOOTER' | 'SPEC_DEMOLITIONIST' | 'SPEC_SURVIVALIST' | 'SKILL_PULSE' | 'SKILL_PULSE_SCANNER' | 'SKILL_PULSE_BANSHEE' | 'SKILL_PULSE_JAMMER' | 'SKILL_PULSE_REMOTE' | 'SKILL_PULSE_ACHILLES' | 'SKILL_TURRET' | 'SKILL_TURRET_ASSAULT' | 'SKILL_TURRET_INCINERATOR' | 'SKILL_TURRET_SNIPER' | 'SKILL_TURRET_ARTILLERY' | 'SKILL_HIVE' | 'SKILL_HIVE_BOOSTER' | 'SKILL_HIVE_REVIVER' | 'SKILL_HIVE_RESTORER' | 'SKILL_HIVE_STINGER' | 'SKILL_HIVE_ARTIFICER' | 'SKILL_CHEM_LAUNCHER' | 'SKILL_CHEM_REINFORCER' | 'SKILL_CHEM_FIRESTARTER' | 'SKILL_CHEM_OXIDIZER' | 'SKILL_CHEM_RIOT_FOAM' | 'SKILL_DRONE' | 'SKILL_DRONE_STRIKER' | 'SKILL_DRONE_FIXER' | 'SKILL_DRONE_DEFENDER' | 'SKILL_DRONE_TACTICIAN' | 'SKILL_DRONE_BOMBARDIER' | 'SKILL_SEEKER_MINE' | 'SKILL_SEEKER_EXPLOSIVE' | 'SKILL_SEEKER_AIRBURST' | 'SKILL_SEEKER_MENDER' | 'SKILL_SEEKER_CLUSTER' | 'SKILL_SHIELD' | 'SKILL_SHIELD_CRUSADER' | 'SKILL_SHIELD_BULWARK' | 'SKILL_SHIELD_STRIKER' | 'SKILL_SHIELD_DEFLECTOR' | 'SKILL_FIREFLY' | 'SKILL_FIREFLY_BLINDER' | 'SKILL_FIREFLY_BURSTER' | 'SKILL_FIREFLY_DEMOLISHER' | 'SKILL_STICKY_BOMB' | 'SKILL_STICKY_BURN' | 'SKILL_STICKY_EXPLOSIVE' | 'SKILL_STICKY_EMP' | 'SKILL_DECOY' | 'SKILL_TRAP' | 'SKILL_TRAP_SHOCK' | 'SKILL_TRAP_SHRAPNEL' | 'SKILL_TRAP_REPAIR' | 'SKILL_SMART_COVER' | 'TALENT_WEAPON' | 'TALENT_CHEST' | 'TALENT_BACKPACK' | 'TALENT_EXOTIC' | 'TALENT_GEAR_SET' | 'MOD_GEAR_OFFENSIVE' | 'MOD_GEAR_DEFENSIVE' | 'MOD_GEAR_UTILITY' | 'MOD_SKILL_GENERIC' | 'MOD_WEAPON_OPTIC' | 'MOD_WEAPON_MUZZLE' | 'MOD_WEAPON_MAGAZINE' | 'MOD_WEAPON_UNDERBARREL' | 'GEAR_MASK' | 'GEAR_BACKPACK' | 'GEAR_CHEST' | 'GEAR_GLOVES' | 'GEAR_HOLSTER' | 'GEAR_KNEEPADS' | 'WEAPON_AR' | 'WEAPON_SMG' | 'WEAPON_LMG' | 'WEAPON_RIFLE' | 'WEAPON_MMR' | 'WEAPON_SHOTGUN' | 'WEAPON_PISTOL' | 'GEAR_SET' | 'BRAND_SET' | 'NAMED' | 'EXOTIC' | 'PROTOTYPE' | 'SCHEMATIC' | 'ACTIVITY_ESCALATION' | 'ACTIVITY_MISSION' | 'ACTIVITY_INCURSION' | 'ACTIVITY_RAID' | 'ACTIVITY_RETALIATION' | 'ACTIVITY_MANHUNT' | 'ACTIVITY_DARK_ZONE' | 'ACTIVITY_COUNTDOWN' | 'ACTIVITY_SUMMIT' | 'ACTIVITY_CONTROL_POINT' | 'ACTIVITY_DESCENT' | 'ACTIVITY_VENDOR' | 'LOOT_CACHE' | 'SHD_DEFAULT' | 'SKILL_SEEKER' | 'SKILL_STICKY' | 'ACTIVITY_LEGENDARY' | 'TD2_DPS' | 'TD2_TANK' | 'TD2_SKILL' | 'TD2_STATUS' | 'TD2_MARKSMAN' | 'TD2_SUPPORT';
 
 export const ANDROID_VECTOR_EMBLEMS: Record<AutoDivision2IconKind, SvgPrimitive[]> = {
   "BRAND_UZINA_GETICA": [
@@ -4082,376 +4082,119 @@ export const ANDROID_VECTOR_EMBLEMS: Record<AutoDivision2IconKind, SvgPrimitive[
     }
   ],
   "GEAR_MASK": [
-    {
-      "t": "path",
-      "d": "M24 22 L76 22 L82 56 L50 86 L18 56 Z",
-      "sw": 8.5
-    },
-    {
-      "t": "circle",
-      "cx": 36,
-      "cy": 46,
-      "r": 9,
-      "fill": true
-    },
-    {
-      "t": "circle",
-      "cx": 64,
-      "cy": 46,
-      "r": 9,
-      "fill": true
-    }
+    { "t": "path", "d": "M22 24 L38 18 L62 18 L78 24 L82 48 L66 78 L50 86 L34 78 L18 48 Z", "fill": true, "op": 0.24 },
+    { "t": "path", "d": "M22 24 L38 18 L62 18 L78 24 L82 48 L66 78 L50 86 L34 78 L18 48 Z", "sw": 6.5 },
+    { "t": "path", "d": "M28 40 L44 38 L44 50 L28 49 Z", "fill": true, "op": 0.9 },
+    { "t": "path", "d": "M72 40 L56 38 L56 50 L72 49 Z", "fill": true, "op": 0.9 },
+    { "t": "circle", "cx": 50, "cy": 68, "r": 10, "sw": 5.5 },
+    { "t": "circle", "cx": 50, "cy": 68, "r": 4, "fill": true }
   ],
   "GEAR_BACKPACK": [
-    {
-      "t": "rect",
-      "x": 22,
-      "y": 26,
-      "w": 56,
-      "h": 60,
-      "rx": 6,
-      "sw": 8.5
-    },
-    {
-      "t": "path",
-      "d": "M36 25 A14 15 0 0 1 64 25",
-      "sw": 8.5
-    },
-    {
-      "t": "line",
-      "x1": 22,
-      "y1": 54,
-      "x2": 78,
-      "y2": 54,
-      "sw": 7.23
-    }
+    { "t": "path", "d": "M36 22 A14 12 0 0 1 64 22", "sw": 6.5 },
+    { "t": "path", "d": "M26 24 L74 24 L80 40 L80 82 L20 82 L20 40 Z", "fill": true, "op": 0.24 },
+    { "t": "path", "d": "M26 24 L74 24 L80 40 L80 82 L20 82 L20 40 Z", "sw": 6.5 },
+    { "t": "rect", "x": 30, "y": 54, "w": 40, "h": 20, "rx": 3, "sw": 5.5 },
+    { "t": "line", "x1": 22, "y1": 42, "x2": 78, "y2": 42, "sw": 5.5 },
+    { "t": "rect", "x": 45, "y": 38, "w": 10, "h": 10, "rx": 2, "fill": true }
   ],
   "GEAR_CHEST": [
-    {
-      "t": "path",
-      "d": "M26 16 L38 28 L62 28 L74 16 L84 44 L74 86 L26 86 L16 44 Z",
-      "sw": 8.5
-    }
+    { "t": "path", "d": "M24 14 L38 14 L42 28 L58 28 L62 14 L76 14 L84 36 L74 44 L76 84 L24 84 L26 44 L16 36 Z", "fill": true, "op": 0.24 },
+    { "t": "path", "d": "M24 14 L38 14 L42 28 L58 28 L62 14 L76 14 L84 36 L74 44 L76 84 L24 84 L26 44 L16 36 Z", "sw": 6.5 },
+    { "t": "rect", "x": 34, "y": 48, "w": 32, "h": 24, "rx": 3, "sw": 5 },
+    { "t": "line", "x1": 34, "y1": 60, "x2": 66, "y2": 60, "sw": 4.5, "op": 0.7 }
   ],
   "GEAR_GLOVES": [
-    {
-      "t": "rect",
-      "x": 28,
-      "y": 34,
-      "w": 44,
-      "h": 48,
-      "rx": 5,
-      "sw": 8.5
-    },
-    {
-      "t": "line",
-      "x1": 32,
-      "y1": 16,
-      "x2": 32,
-      "y2": 34,
-      "sw": 7.65
-    },
-    {
-      "t": "line",
-      "x1": 44,
-      "y1": 16,
-      "x2": 44,
-      "y2": 34,
-      "sw": 7.65
-    },
-    {
-      "t": "line",
-      "x1": 56,
-      "y1": 16,
-      "x2": 56,
-      "y2": 34,
-      "sw": 7.65
-    },
-    {
-      "t": "line",
-      "x1": 68,
-      "y1": 16,
-      "x2": 68,
-      "y2": 34,
-      "sw": 7.65
-    }
+    { "t": "path", "d": "M28 84 L28 52 L18 46 L18 36 L26 36 L30 44 L30 18 L39 18 L39 40 L43 40 L43 13 L53 13 L53 40 L57 40 L57 17 L66 17 L66 42 L70 42 L70 25 L79 25 L79 58 L70 74 L70 84 Z", "fill": true, "op": 0.24 },
+    { "t": "path", "d": "M28 84 L28 52 L18 46 L18 36 L26 36 L30 44 L30 18 L39 18 L39 40 L43 40 L43 13 L53 13 L53 40 L57 40 L57 17 L66 17 L66 42 L70 42 L70 25 L79 25 L79 58 L70 74 L70 84 Z", "sw": 5.8 },
+    { "t": "line", "x1": 28, "y1": 74, "x2": 70, "y2": 74, "sw": 5.5 }
   ],
   "GEAR_HOLSTER": [
-    {
-      "t": "path",
-      "d": "M28 18 L74 18 L62 86 L38 86 Z",
-      "sw": 8.5
-    },
-    {
-      "t": "line",
-      "x1": 20,
-      "y1": 36,
-      "x2": 80,
-      "y2": 36,
-      "sw": 8.5
-    }
+    { "t": "rect", "x": 16, "y": 16, "w": 68, "h": 14, "rx": 3, "fill": true, "op": 0.3 },
+    { "t": "rect", "x": 16, "y": 16, "w": 68, "h": 14, "rx": 3, "sw": 6 },
+    { "t": "path", "d": "M30 30 L72 30 L66 64 L54 88 L36 88 L30 62 Z", "fill": true, "op": 0.24 },
+    { "t": "path", "d": "M30 30 L72 30 L66 64 L54 88 L36 88 L30 62 Z", "sw": 6.5 },
+    { "t": "line", "x1": 28, "y1": 62, "x2": 68, "y2": 62, "sw": 5.5 }
   ],
   "GEAR_KNEEPADS": [
-    {
-      "t": "path",
-      "d": "M28 18 L72 18 L78 52 L66 84 L34 84 L22 52 Z",
-      "sw": 8.5
-    },
-    {
-      "t": "circle",
-      "cx": 50,
-      "cy": 50,
-      "r": 12,
-      "sw": 6.12
-    }
+    { "t": "path", "d": "M28 16 L72 16 L80 48 L68 84 L32 84 L20 48 Z", "fill": true, "op": 0.24 },
+    { "t": "path", "d": "M28 16 L72 16 L80 48 L68 84 L32 84 L20 48 Z", "sw": 6.5 },
+    { "t": "path", "d": "M30 40 L50 28 L70 40 L64 68 L50 74 L36 68 Z", "fill": true, "op": 0.45 },
+    { "t": "line", "x1": 16, "y1": 34, "x2": 26, "y2": 34, "sw": 6 },
+    { "t": "line", "x1": 74, "y1": 34, "x2": 84, "y2": 34, "sw": 6 },
+    { "t": "line", "x1": 20, "y1": 66, "x2": 30, "y2": 66, "sw": 6 },
+    { "t": "line", "x1": 70, "y1": 66, "x2": 80, "y2": 66, "sw": 6 }
   ],
   "WEAPON_AR": [
-    {
-      "t": "line",
-      "x1": 12,
-      "y1": 50,
-      "x2": 90,
-      "y2": 50,
-      "sw": 9.77
-    },
-    {
-      "t": "line",
-      "x1": 44,
-      "y1": 36,
-      "x2": 60,
-      "y2": 36,
-      "sw": 8.5
-    },
-    {
-      "t": "line",
-      "x1": 54,
-      "y1": 50,
-      "x2": 60,
-      "y2": 78,
-      "sw": 9.35
-    },
-    {
-      "t": "line",
-      "x1": 34,
-      "y1": 50,
-      "x2": 28,
-      "y2": 74,
-      "sw": 8.5
-    }
+    { "t": "path", "d": "M8 42 L26 42 L30 37 L58 37 L64 41 L92 41 L92 47 L66 47 L62 52 L53 52 L58 76 L48 77 L43 52 L35 52 L29 68 L22 66 L26 52 L16 55 L10 64 L8 64 Z", "fill": true, "op": 0.85 },
+    { "t": "path", "d": "M38 30 L52 30 L54 37 L36 37 Z", "fill": true, "op": 0.9 },
+    { "t": "line", "x1": 66, "y1": 44, "x2": 93, "y2": 44, "sw": 4 }
   ],
   "WEAPON_SMG": [
-    {
-      "t": "line",
-      "x1": 18,
-      "y1": 44,
-      "x2": 84,
-      "y2": 44,
-      "sw": 10.2
-    },
-    {
-      "t": "line",
-      "x1": 52,
-      "y1": 44,
-      "x2": 52,
-      "y2": 80,
-      "sw": 9.35
-    },
-    {
-      "t": "line",
-      "x1": 32,
-      "y1": 44,
-      "x2": 28,
-      "y2": 72,
-      "sw": 8.5
-    }
+    { "t": "path", "d": "M12 40 L26 40 L30 34 L62 34 L66 40 L86 40 L86 46 L68 46 L64 52 L55 52 L55 78 L47 78 L47 52 L36 52 L32 69 L25 68 L28 52 L18 52 L12 58 Z", "fill": true, "op": 0.85 },
+    { "t": "line", "x1": 38, "y1": 29, "x2": 52, "y2": 29, "sw": 5 },
+    { "t": "line", "x1": 70, "y1": 43, "x2": 88, "y2": 43, "sw": 4 }
   ],
   "WEAPON_LMG": [
-    {
-      "t": "line",
-      "x1": 12,
-      "y1": 44,
-      "x2": 90,
-      "y2": 44,
-      "sw": 10.2
-    },
-    {
-      "t": "rect",
-      "x": 40,
-      "y": 50,
-      "w": 24,
-      "h": 26,
-      "rx": 3,
-      "sw": 8.5
-    },
-    {
-      "t": "line",
-      "x1": 74,
-      "y1": 44,
-      "x2": 82,
-      "y2": 72,
-      "sw": 7.65
-    }
+    { "t": "path", "d": "M8 40 L22 40 L26 35 L66 35 L70 40 L92 40 L92 46 L70 46 L66 52 L38 52 L32 68 L25 66 L28 52 L16 54 L10 64 L8 64 Z", "fill": true, "op": 0.85 },
+    { "t": "rect", "x": 42, "y": 51, "w": 20, "h": 24, "rx": 3, "fill": true, "op": 0.9 },
+    { "t": "line", "x1": 72, "y1": 46, "x2": 80, "y2": 72, "sw": 5 },
+    { "t": "line", "x1": 78, "y1": 46, "x2": 87, "y2": 70, "sw": 4, "op": 0.7 }
   ],
   "WEAPON_RIFLE": [
-    {
-      "t": "line",
-      "x1": 10,
-      "y1": 52,
-      "x2": 92,
-      "y2": 44,
-      "sw": 9.35
-    },
-    {
-      "t": "line",
-      "x1": 26,
-      "y1": 50,
-      "x2": 14,
-      "y2": 66,
-      "sw": 10.2
-    },
-    {
-      "t": "line",
-      "x1": 48,
-      "y1": 48,
-      "x2": 44,
-      "y2": 72,
-      "sw": 8.5
-    }
+    { "t": "path", "d": "M8 50 L28 45 L32 41 L64 41 L94 41 L94 46 L64 46 L58 51 L48 51 L44 68 L36 67 L39 51 L26 53 L10 66 L8 58 Z", "fill": true, "op": 0.85 },
+    { "t": "line", "x1": 66, "y1": 43, "x2": 95, "y2": 43, "sw": 3.8 }
   ],
   "WEAPON_MMR": [
-    {
-      "t": "line",
-      "x1": 8,
-      "y1": 54,
-      "x2": 94,
-      "y2": 54,
-      "sw": 8.5
-    },
-    {
-      "t": "line",
-      "x1": 36,
-      "y1": 36,
-      "x2": 66,
-      "y2": 36,
-      "sw": 9.35
-    },
-    {
-      "t": "line",
-      "x1": 72,
-      "y1": 54,
-      "x2": 82,
-      "y2": 76,
-      "sw": 7.23
-    }
+    { "t": "path", "d": "M6 52 L24 47 L30 43 L60 43 L95 43 L95 47 L60 47 L56 53 L46 53 L43 68 L36 67 L38 53 L26 54 L8 67 L6 60 Z", "fill": true, "op": 0.85 },
+    { "t": "rect", "x": 34, "y": 30, "w": 30, "h": 8, "rx": 3, "fill": true, "op": 0.95 },
+    { "t": "line", "x1": 41, "y1": 38, "x2": 41, "y2": 43, "sw": 4 },
+    { "t": "line", "x1": 57, "y1": 38, "x2": 57, "y2": 43, "sw": 4 },
+    { "t": "line", "x1": 74, "y1": 47, "x2": 82, "y2": 72, "sw": 4.5 }
   ],
   "WEAPON_SHOTGUN": [
-    {
-      "t": "line",
-      "x1": 12,
-      "y1": 48,
-      "x2": 88,
-      "y2": 48,
-      "sw": 10.63
-    },
-    {
-      "t": "line",
-      "x1": 52,
-      "y1": 58,
-      "x2": 76,
-      "y2": 58,
-      "sw": 8.93
-    },
-    {
-      "t": "line",
-      "x1": 24,
-      "y1": 48,
-      "x2": 14,
-      "y2": 70,
-      "sw": 10.2
-    }
+    { "t": "path", "d": "M8 46 L26 42 L32 40 L92 40 L92 47 L62 47 L58 54 L36 54 L30 68 L22 66 L26 52 L10 64 L8 56 Z", "fill": true, "op": 0.85 },
+    { "t": "rect", "x": 54, "y": 48, "w": 22, "h": 9, "rx": 2, "fill": true, "op": 0.95 },
+    { "t": "line", "x1": 54, "y1": 43.5, "x2": 92, "y2": 43.5, "sw": 3.5 }
   ],
   "WEAPON_PISTOL": [
-    {
-      "t": "path",
-      "d": "M16 34 L84 34 L84 48 L46 48 L34 80 L18 76 L26 48 L16 48 Z",
-      "sw": 8.5
-    },
-    {
-      "t": "path",
-      "d": "M58 54 A9 8 0 0 1 40.54 56.74",
-      "sw": 6.12
-    }
+    { "t": "path", "d": "M16 30 L84 30 L84 46 L52 46 L48 56 L36 56 L26 82 L14 78 L24 46 L16 46 Z", "fill": true, "op": 0.85 },
+    { "t": "path", "d": "M46 46 L46 58 L34 58", "sw": 5 },
+    { "t": "line", "x1": 24, "y1": 36, "x2": 76, "y2": 36, "sw": 4, "op": 0.35 }
   ],
   "GEAR_SET": [
-    {
-      "t": "path",
-      "d": "M50 10 L86 30 L86 70 L50 90 L14 70 L14 30 Z",
-      "sw": 8.5
-    },
-    {
-      "t": "path",
-      "d": "M30 50 L50 32 L70 50",
-      "sw": 8.5
-    },
-    {
-      "t": "path",
-      "d": "M30 70 L50 52 L70 70",
-      "sw": 8.5
-    }
+    { "t": "path", "d": "M50 10 L86 30 L86 70 L50 90 L14 70 L14 30 Z", "fill": true, "op": 0.2 },
+    { "t": "path", "d": "M50 10 L86 30 L86 70 L50 90 L14 70 L14 30 Z", "sw": 6.5 },
+    { "t": "path", "d": "M30 49 L50 32 L70 49", "sw": 7.5 },
+    { "t": "path", "d": "M30 69 L50 52 L70 69", "sw": 7.5 }
   ],
   "BRAND_SET": [
-    {
-      "t": "path",
-      "d": "M50 10 L84 28 L76 68 L50 90 L24 68 L16 28 Z",
-      "sw": 8.5
-    },
-    {
-      "t": "circle",
-      "cx": 50,
-      "cy": 48,
-      "r": 14,
-      "fill": true
-    }
+    { "t": "path", "d": "M50 10 L84 28 L76 68 L50 90 L24 68 L16 28 Z", "fill": true, "op": 0.2 },
+    { "t": "path", "d": "M50 10 L84 28 L76 68 L50 90 L24 68 L16 28 Z", "sw": 6.5 },
+    { "t": "path", "d": "M50 28 L68 48 L50 68 L32 48 Z", "fill": true, "op": 0.85 }
   ],
   "NAMED": [
-    {
-      "t": "path",
-      "d": "M50 10 L84 28 L76 68 L50 90 L24 68 L16 28 Z",
-      "sw": 8.5
-    },
-    {
-      "t": "circle",
-      "cx": 50,
-      "cy": 48,
-      "r": 14,
-      "fill": true
-    }
+    { "t": "path", "d": "M50 10 L84 28 L76 68 L50 90 L24 68 L16 28 Z", "fill": true, "op": 0.24 },
+    { "t": "path", "d": "M50 10 L84 28 L76 68 L50 90 L24 68 L16 28 Z", "sw": 6.5 },
+    { "t": "path", "d": "M50 25 L57 41 L74 43 L61 54 L65 71 L50 62 L35 71 L39 54 L26 43 L43 41 Z", "fill": true }
   ],
   "EXOTIC": [
-    {
-      "t": "circle",
-      "cx": 50,
-      "cy": 50,
-      "r": 38,
-      "sw": 8.5
-    },
-    {
-      "t": "path",
-      "d": "M50 18 L60 40 L82 50 L60 60 L50 82 L40 60 L18 50 L40 40 Z",
-      "fill": true
-    }
+    { "t": "circle", "cx": 50, "cy": 50, "r": 38, "fill": true, "op": 0.2 },
+    { "t": "circle", "cx": 50, "cy": 50, "r": 38, "sw": 6.5 },
+    { "t": "path", "d": "M50 16 L60 40 L84 50 L60 60 L50 84 L40 60 L16 50 L40 40 Z", "fill": true }
   ],
   "PROTOTYPE": [
-    {
-      "t": "path",
-      "d": "M50 10 L90 50 L50 90 L10 50 Z",
-      "sw": 8.5
-    },
-    {
-      "t": "path",
-      "d": "M50 30 L70 50 L50 70 L30 50 Z",
-      "fill": true
-    }
+    { "t": "path", "d": "M50 10 L90 50 L50 90 L10 50 Z", "fill": true, "op": 0.2 },
+    { "t": "path", "d": "M50 10 L90 50 L50 90 L10 50 Z", "sw": 6.5 },
+    { "t": "path", "d": "M50 28 L72 50 L50 72 L28 50 Z", "fill": true }
+  ],
+  "SCHEMATIC": [
+    { "t": "path", "d": "M20 12 L62 12 L80 30 L80 88 L20 88 Z", "fill": true, "op": 0.2 },
+    { "t": "path", "d": "M20 12 L62 12 L80 30 L80 88 L20 88 Z", "sw": 6.2 },
+    { "t": "path", "d": "M62 12 L62 30 L80 30", "sw": 5.5 },
+    { "t": "circle", "cx": 46, "cy": 52, "r": 14, "sw": 4.8 },
+    { "t": "line", "x1": 46, "y1": 34, "x2": 46, "y2": 70, "sw": 4, "op": 0.75 },
+    { "t": "line", "x1": 28, "y1": 52, "x2": 64, "y2": 52, "sw": 4, "op": 0.75 },
+    { "t": "line", "x1": 30, "y1": 76, "x2": 68, "y2": 76, "sw": 4.8 }
   ],
   "ACTIVITY_ESCALATION": [
     {
@@ -4704,32 +4447,11 @@ export const ANDROID_VECTOR_EMBLEMS: Record<AutoDivision2IconKind, SvgPrimitive[
     }
   ],
   "LOOT_CACHE": [
-    {
-      "t": "rect",
-      "x": 14,
-      "y": 24,
-      "w": 72,
-      "h": 54,
-      "rx": 6,
-      "sw": 8.5
-    },
-    {
-      "t": "line",
-      "x1": 14,
-      "y1": 44,
-      "x2": 86,
-      "y2": 44,
-      "sw": 8.5
-    },
-    {
-      "t": "rect",
-      "x": 40,
-      "y": 36,
-      "w": 20,
-      "h": 16,
-      "rx": 3,
-      "sw": 6.12
-    }
+    { "t": "path", "d": "M34 24 L34 15 L66 15 L66 24", "sw": 6 },
+    { "t": "rect", "x": 14, "y": 24, "w": 72, "h": 58, "rx": 6, "fill": true, "op": 0.24 },
+    { "t": "rect", "x": 14, "y": 24, "w": 72, "h": 58, "rx": 6, "sw": 6.5 },
+    { "t": "line", "x1": 14, "y1": 46, "x2": 86, "y2": 46, "sw": 6 },
+    { "t": "rect", "x": 40, "y": 38, "w": 20, "h": 16, "rx": 3, "fill": true, "op": 0.9 }
   ],
   "SHD_DEFAULT": [
     {

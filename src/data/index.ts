@@ -10,11 +10,15 @@ import type {
   ProtoTrackMission,
 } from '../types/lootwatch';
 
-export const FULL_DIVISION2_CATALOG: DivisionCatalogItem[] = [
+const STATIC_CATALOG_ITEMS: DivisionCatalogItem[] = [
   ...WEAPONS_EXOTICS_CATALOG,
   ...GEAR_CATALOG,
   ...MODS_CATALOG,
   ...TALENTS_SKILLS_SPECS_CATALOG,
+];
+
+export const FULL_DIVISION2_CATALOG: DivisionCatalogItem[] = [
+  ...STATIC_CATALOG_ITEMS,
 ];
 
 export { BUNDLED_WEEKLY_VENDORS };
@@ -27,6 +31,62 @@ function normalizeSearchText(raw: string): string {
     .replace(/['’`]/g, '')
     .replace(/[^a-z0-9+]+/g, ' ')
     .trim();
+}
+
+let catalogVersion = 0;
+const catalogListeners = new Set<() => void>();
+const staticCatalogIds = new Set(STATIC_CATALOG_ITEMS.map((i) => i.id.toLowerCase()));
+const staticCatalogNames = new Set(STATIC_CATALOG_ITEMS.map((i) => normalizeSearchText(i.name)));
+
+export function getStaticCatalogKeys(): { ids: Set<string>; names: Set<string> } {
+  return { ids: staticCatalogIds, names: staticCatalogNames };
+}
+
+export function getCatalogVersion(): number {
+  return catalogVersion;
+}
+
+export function subscribeCatalogUpdates(listener: () => void): () => void {
+  catalogListeners.add(listener);
+  return () => {
+    catalogListeners.delete(listener);
+  };
+}
+
+/**
+ * Merges newly discovered live DivGaming Open Data items into FULL_DIVISION2_CATALOG
+ * in place (preserving curated static items) and notifies subscribed UI views.
+ */
+export function mergeLiveCatalogItems(liveItems: DivisionCatalogItem[]): number {
+  if (!Array.isArray(liveItems) || liveItems.length === 0) return 0;
+
+  const existingIds = new Set(FULL_DIVISION2_CATALOG.map((i) => i.id.toLowerCase()));
+  const existingNames = new Set(
+    FULL_DIVISION2_CATALOG.map((i) => normalizeSearchText(i.name))
+  );
+
+  let added = 0;
+  for (const item of liveItems) {
+    const idKey = item.id.toLowerCase();
+    const nameKey = normalizeSearchText(item.name);
+    if (!nameKey || existingIds.has(idKey) || existingNames.has(nameKey)) continue;
+    FULL_DIVISION2_CATALOG.push(item);
+    existingIds.add(idKey);
+    existingNames.add(nameKey);
+    added += 1;
+  }
+
+  if (added > 0) {
+    catalogVersion += 1;
+    for (const listener of catalogListeners) {
+      try {
+        listener();
+      } catch {
+        // ignore subscriber errors
+      }
+    }
+  }
+  return added;
 }
 
 /**

@@ -51,6 +51,18 @@ echo [2/4] Building LootWatch NSIS Windows Installer ^(npm run tauri build^)...
 echo       ^(First Rust release build may take several minutes.^)
 echo.
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$p='C:\Users\Faden\.tauri\lootwatch.key.pub'; if(-not (Test-Path $p)){$alt=Join-Path $env:USERPROFILE '.tauri\lootwatch.key.pub'; if(Test-Path $alt){$p=$alt}}; if(Test-Path $p){$k=(Get-Content -Raw -Path $p).Trim(); if($k){$cPath=(Resolve-Path 'src-tauri\tauri.conf.json').Path; $c=Get-Content -Raw -Path $cPath | ConvertFrom-Json; $c.plugins.updater.pubkey=$k; $json=($c | ConvertTo-Json -Depth 16)+[Environment]::NewLine; [System.IO.File]::WriteAllText($cPath,$json,(New-Object System.Text.UTF8Encoding $false)); Write-Host '[OK] Verified updater pubkey in src-tauri\tauri.conf.json'}}"
+set "SIGNING_KEY_FILE=C:\Users\Faden\.tauri\lootwatch.key"
+if not exist "!SIGNING_KEY_FILE!" (
+    if exist "%USERPROFILE%\.tauri\lootwatch.key" set "SIGNING_KEY_FILE=%USERPROFILE%\.tauri\lootwatch.key"
+)
+if exist "!SIGNING_KEY_FILE!" (
+    set "TAURI_SIGNING_PRIVATE_KEY_PATH=!SIGNING_KEY_FILE!"
+    set "TAURI_SIGNING_PRIVATE_KEY_PASSWORD="
+    for /f "usebackq delims=" %%K in (`powershell -NoProfile -ExecutionPolicy Bypass -Command "(Get-Content -Raw -Path '!SIGNING_KEY_FILE!').Trim()"`) do (
+        set "TAURI_SIGNING_PRIVATE_KEY=%%K"
+    )
+    echo [OK] Loaded signing key from !SIGNING_KEY_FILE! ^(blank password^)
+)
 call npm run tauri build
 if %ERRORLEVEL% NEQ 0 (
     echo.

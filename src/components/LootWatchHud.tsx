@@ -5,6 +5,7 @@ import {
   Heart,
   Wrench,
   Compass,
+  Map as MapIcon,
   Newspaper,
   Users,
   Settings,
@@ -22,6 +23,7 @@ import { SearchTab } from './SearchTab';
 import { WishlistTab } from './WishlistTab';
 import { WorkbenchTab } from './WorkbenchTab';
 import { WalkthroughsTab } from './WalkthroughsTab';
+import { MapsTab } from './MapsTab';
 import { NewsTab } from './NewsTab';
 import { SettingsTab } from './SettingsTab';
 import { BottomTimerTicker } from './BottomTimerTicker';
@@ -104,7 +106,6 @@ interface LootWatchHudProps {
   news: DivGamingNewsArticle[];
   vendors: VendorEntry[];
   vendorUsedFallback: boolean;
-  vendorsUpdatedAt?: string;
   syncStatuses: {
     prototrack: FeedSyncStatus;
     divgaming: FeedSyncStatus;
@@ -209,7 +210,6 @@ export function LootWatchHud({
   news,
   vendors,
   vendorUsedFallback,
-  vendorsUpdatedAt,
   syncStatuses,
   isRefreshing,
   onForceRefresh,
@@ -274,6 +274,7 @@ export function LootWatchHud({
     useState<DivisionCatalogItem | null>(null);
   const [selectedBreakdownBuild, setSelectedBreakdownBuild] =
     useState<BuildRecord | null>(null);
+  const [mapsWideMode, setMapsWideMode] = useState(false);
   const [selectedWishlistId, setSelectedWishlistId] = useState<string | null>(null);
   const [selectedHappeningDetailId, setSelectedHappeningDetailId] =
     useState<string | null>(null);
@@ -339,11 +340,18 @@ export function LootWatchHud({
     return presetSpec.width;
   });
 
-  const extensionWidth = isExpandedPanelView
-    ? Math.max(0, Math.max(760, lockedBaseWidth) - lockedBaseWidth)
-    : (isBuildBreakdownOpen ? BUILD_BREAKDOWN_PANEL_WIDTH : 0) +
-      (isDetailOpen ? DETAIL_PANEL_WIDTH : 0) +
-      (isCompareOpen ? COMPARE_PANEL_WIDTH : 0);
+  const isMapsWide =
+    !isExpandedPanelView && activeTab === 'maps' && mapsWideMode;
+
+  const sidePanelExtensionWidth =
+    (isBuildBreakdownOpen ? BUILD_BREAKDOWN_PANEL_WIDTH : 0) +
+    (isDetailOpen ? DETAIL_PANEL_WIDTH : 0) +
+    (isCompareOpen ? COMPARE_PANEL_WIDTH : 0);
+
+  const extensionWidth =
+    isExpandedPanelView || isMapsWide
+      ? Math.max(0, Math.max(760, lockedBaseWidth) - lockedBaseWidth)
+      : sidePanelExtensionWidth;
 
   // Hydrate lockedBaseWidth from Rust's persisted window bounds on startup
   useEffect(() => {
@@ -406,10 +414,14 @@ export function LootWatchHud({
       setCompareItem(null);
       setOverlapStats(false);
     }
+    if (mapsWideMode && (isExpandedPanelView || activeTab !== 'maps')) {
+      setMapsWideMode(false);
+    }
   }, [
     activeTab,
     detailSourceTab,
     isExpandedPanelView,
+    mapsWideMode,
     selectedBreakdownBuild,
     selectedDetailItem,
   ]);
@@ -645,6 +657,7 @@ export function LootWatchHud({
     },
     { id: 'workbench', label: 'Builds', icon: Wrench },
     { id: 'walkthroughs', label: 'Walkthroughs', icon: Compass },
+    { id: 'maps', label: 'Maps', icon: MapIcon },
     { id: 'news', label: 'News', icon: Newspaper },
   ];
 
@@ -671,7 +684,7 @@ export function LootWatchHud({
 
   return (
     <div
-      className={`relative overflow-hidden border transition-[opacity,transform,width,border-color,box-shadow] duration-[180ms] ease-out shadow-2xl ${
+      className={`relative overflow-hidden border transition-[opacity,transform,border-color,box-shadow] duration-[200ms] ease-[cubic-bezier(0.16,1,0.3,1)] shadow-2xl ${
         fullViewport ? 'w-screen h-screen rounded-md' : 'rounded-md'
       } ${
         isClickThrough ? 'pointer-events-none select-none' : ''
@@ -754,10 +767,10 @@ export function LootWatchHud({
         {/* Primary LootWatch Overlay Column — width strictly locked when side extensions open */}
         <div
           className={`relative flex flex-col min-w-0 h-full overflow-hidden ${
-            extensionWidth > 0 ? 'shrink-0' : 'flex-1'
+            sidePanelExtensionWidth > 0 ? 'shrink-0' : 'flex-1'
           }`}
           style={
-            extensionWidth > 0
+            sidePanelExtensionWidth > 0
               ? { width: `${Math.round(lockedBaseWidth / uiScale)}px` }
               : undefined
           }
@@ -779,34 +792,50 @@ export function LootWatchHud({
             onMouseDownDrag={onMouseDownDrag}
           />
 
-          {/* Subtle Update Ready Badge (surfaced automatically by 5s silent startup check) */}
+          {/* Automatic Background App Update Banner */}
           {updateState.availableVersion &&
             (updateState.phase === 'available' ||
               updateState.phase === 'downloading' ||
-              updateState.phase === 'installing') &&
-            !isSettingsActive && (
-              <button
-                type="button"
-                onClick={() => onTabChange('settings')}
-                className="w-full px-3 py-1 bg-[var(--accent-color)]/14 hover:bg-[var(--accent-color)]/22 border-b border-[var(--accent-color)]/35 shrink-0 flex items-center justify-between gap-2 text-[10.5px] transition-colors text-left"
-              >
+              updateState.phase === 'ready-to-restart' ||
+              updateState.phase === 'installing') && (
+              <div className="w-full px-3 py-1.5 bg-[var(--accent-color)]/16 border-b border-[var(--accent-color)]/45 shrink-0 flex items-center justify-between gap-2 text-[10.5px]">
                 <span className="flex items-center gap-1.5 font-semibold text-white truncate">
                   <Download
-                    className="w-3 h-3 text-[var(--accent-color)] shrink-0"
+                    className={`w-3 h-3 text-[var(--accent-color)] shrink-0 ${
+                      updateState.phase === 'downloading' ? 'animate-pulse' : ''
+                    }`}
                     aria-hidden="true"
                   />
                   <span className="truncate">
                     {updateState.phase === 'downloading'
-                      ? `Downloading Update ${formatVersionTag(updateState.availableVersion)} (${updateState.downloadProgress}%)`
-                      : updateState.phase === 'installing'
-                        ? `Installing ${formatVersionTag(updateState.availableVersion)}...`
-                        : `Update ${formatVersionTag(updateState.availableVersion)} Ready`}
+                      ? `Downloading Update ${formatVersionTag(updateState.availableVersion)} (${updateState.downloadProgress}%)...`
+                      : updateState.phase === 'ready-to-restart'
+                        ? `Update ${formatVersionTag(updateState.availableVersion)} Ready`
+                        : updateState.phase === 'installing'
+                          ? `Restarting to apply ${formatVersionTag(updateState.availableVersion)}...`
+                          : `Update ${formatVersionTag(updateState.availableVersion)} Available`}
                   </span>
                 </span>
-                <span className="font-mono text-[9.5px] text-[var(--accent-color)] shrink-0">
-                  Open Settings →
-                </span>
-              </button>
+                {updateState.phase === 'ready-to-restart' || updateState.phase === 'available' ? (
+                  <button
+                    type="button"
+                    onClick={onInstallUpdate}
+                    className="px-2 py-0.5 rounded bg-[var(--accent-color)] text-[#090B0F] font-mono text-[9.5px] font-bold hover:brightness-110 shrink-0 transition-all"
+                  >
+                    {updateState.phase === 'ready-to-restart'
+                      ? 'Restart to Apply Update'
+                      : 'Install Update'}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onTabChange('settings')}
+                    className="font-mono text-[9.5px] text-[var(--accent-color)] shrink-0 hover:underline"
+                  >
+                    {updateState.downloadProgress}%
+                  </button>
+                )}
+              </div>
             )}
 
           {/* Click-Through Lock Strip keeping Wishlisted items visible over gameplay (Alt+K) */}
@@ -864,7 +893,7 @@ export function LootWatchHud({
 
               <div className="mx-2 mb-1.5 border-t border-white/10" />
 
-              {/* Stacked Core Navigation Tabs: Now, Search, List, Builds, Walkthroughs, News */}
+              {/* Stacked Core Navigation Tabs: Now, Search, List, Builds, Walkthroughs, Maps, News */}
               <div className="flex flex-col gap-0.5 overflow-y-auto hud-scroll">
                 {railTabs.map((tab) => {
                   const Icon = tab.icon;
@@ -959,13 +988,13 @@ export function LootWatchHud({
 
             {/* Main Tab Content */}
             <main className="flex-1 min-w-0 overflow-y-auto hud-scroll p-3">
+              <div key={activeTab} className="animate-tab-in">
               {activeTab === 'happening' && (
                 <HappeningNowTab
                   missions={protoMissions}
                   caches={protoCaches}
                   vendors={vendors}
                   vendorUsedFallback={vendorUsedFallback}
-                  vendorsUpdatedAt={vendorsUpdatedAt}
                   protoStatus={syncStatuses.prototrack}
                   wishlistedNames={wishlistedNames}
                   selectedDetailId={
@@ -1040,6 +1069,13 @@ export function LootWatchHud({
                 />
               )}
 
+              {activeTab === 'maps' && (
+                <MapsTab
+                  isWide={isMapsWide}
+                  onToggleWide={() => setMapsWideMode((prev) => !prev)}
+                />
+              )}
+
               {activeTab === 'news' && (
                 <NewsTab
                   news={news}
@@ -1070,6 +1106,7 @@ export function LootWatchHud({
                   onInstallUpdate={onInstallUpdate}
                 />
               )}
+              </div>
             </main>
           </div>
 

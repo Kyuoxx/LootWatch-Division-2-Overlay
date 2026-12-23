@@ -8,6 +8,7 @@ import {
   Users,
   Send,
   Trophy,
+  RefreshCw,
 } from 'lucide-react';
 import {
   getArcadeMuted,
@@ -92,11 +93,13 @@ export function QueueArcadeModal({
   const [selectedTetrisFriendIds, setSelectedTetrisFriendIds] = useState<string[]>([]);
   const [sendingToFriendId, setSendingToFriendId] = useState<string | null>(null);
   const [muted, setMuted] = useState<boolean>(() => getArcadeMuted());
+  const [resyncNonce, setResyncNonce] = useState(0);
 
   React.useEffect(() => {
     if (initialMatch) {
       setActiveMatch(initialMatch);
       setFriendPickerGame(null);
+      setResyncNonce(0);
     }
   }, [initialMatch]);
 
@@ -212,7 +215,7 @@ export function QueueArcadeModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-[398px] max-h-[96%] flex flex-col bg-[#0B101C] border-2 border-[#FF6B00]/65 pixel-frame overflow-hidden">
+      <div className="w-full max-w-[398px] max-h-[96%] flex flex-col bg-[#0B101C] border-2 border-[#FF6B00]/65 pixel-frame overflow-hidden animate-modal-in">
         {/* Top 8-Bit Arcade Header */}
         <div className="px-3 py-2 bg-[#070B14] border-b-2 border-white/10 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
@@ -266,6 +269,25 @@ export function QueueArcadeModal({
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
+            {activeMatch &&
+              activeMatch.mode === 'friend' &&
+              (activeMatch.gameType === 'battleship' ||
+                activeMatch.gameType === 'pool') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSelectBlip(680);
+                    setResyncNonce((n) => n + 1);
+                  }}
+                  title="Broadcast or request an immediate authoritative match state resync"
+                  aria-label="Resync Match"
+                  className="px-2 py-1 border border-cyan-400/50 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 font-pixel text-[7px] flex items-center gap-1 whitespace-nowrap transition-colors"
+                >
+                  <RefreshCw className="w-3 h-3 shrink-0" />
+                  <span>Resync Match</span>
+                </button>
+              )}
+
             <button
               type="button"
               onClick={toggleMute}
@@ -711,9 +733,11 @@ export function QueueArcadeModal({
               isHost={activeMatch.isHost}
               profile={profile}
               isLoggedIn={isLoggedIn}
+              resyncNonce={resyncNonce}
               onMatchComplete={onMatchComplete}
               onExit={() => {
                 playSelectBlip(500);
+                setResyncNonce(0);
                 setActiveMatch(null);
               }}
             />
@@ -725,9 +749,11 @@ export function QueueArcadeModal({
               isHost={activeMatch.isHost}
               profile={profile}
               isLoggedIn={isLoggedIn}
+              resyncNonce={resyncNonce}
               onMatchComplete={onMatchComplete}
               onExit={() => {
                 playSelectBlip(500);
+                setResyncNonce(0);
                 setActiveMatch(null);
               }}
             />

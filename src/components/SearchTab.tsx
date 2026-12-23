@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Search,
   X,
@@ -12,7 +12,11 @@ import {
   Layers,
   Sparkles,
 } from 'lucide-react';
-import { FULL_DIVISION2_CATALOG } from '../data';
+import {
+  FULL_DIVISION2_CATALOG,
+  getCatalogVersion,
+  subscribeCatalogUpdates,
+} from '../data';
 import {
   getWeaponClassKey,
   isArmorItem,
@@ -160,11 +164,6 @@ function getModBadgeTextTone(
   }
 }
 
-// Base searchable pool (excludes Specializations & Prototype Caches from Search)
-const SEARCHABLE_CATALOG = FULL_DIVISION2_CATALOG.filter(
-  (item) => item.category !== 'specialization' && item.category !== 'cache'
-);
-
 export function SearchTab({
   wishlistedNames,
   compact,
@@ -172,6 +171,17 @@ export function SearchTab({
   onSelectItem,
   onAddToWishlist,
 }: SearchTabProps) {
+  const [catalogVer, setCatalogVer] = useState<number>(() => getCatalogVersion());
+  useEffect(() => subscribeCatalogUpdates(() => setCatalogVer(getCatalogVersion())), []);
+
+  const searchableCatalog = useMemo(
+    () =>
+      FULL_DIVISION2_CATALOG.filter(
+        (item) => item.category !== 'specialization' && item.category !== 'cache'
+      ),
+    [catalogVer]
+  );
+
   const [query, setQuery] = useState('');
   const [primaryTab, setPrimaryTab] = useState<PrimarySearchTab>('all');
   const [weaponSub, setWeaponSub] = useState<WeaponSubSort>('all');
@@ -191,7 +201,7 @@ export function SearchTab({
     const qRaw = query.trim().toLowerCase();
     const qNorm = normalizeText(query);
 
-    const filtered = SEARCHABLE_CATALOG.filter((item) => {
+    const filtered = searchableCatalog.filter((item) => {
       // 1. Primary + secondary category filtering
       if (primaryTab === 'weapons') {
         if (!isWeaponItem(item)) return false;

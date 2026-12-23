@@ -5,7 +5,6 @@ import {
   SetupWizard,
   SETUP_COMPLETED_STORAGE_KEY,
 } from './components/SetupWizard';
-import { BuildBreakdownWindow } from './components/BuildBreakdownWindow';
 import { ArcadeInviteToastWindow } from './components/ArcadeInviteToastWindow';
 import { BootStatusToastWindow } from './components/BootStatusToastWindow';
 import { PixelGamepadIcon } from './components/ArcadePixelSprites';
@@ -25,14 +24,12 @@ import {
   getOverlayVisible,
   getStartWithWindowsEnabled,
   isTauriRuntime,
-  loadBreakdownBuildPayload,
   loadPendingArcadeInvite,
   matchesShortcutEvent,
   minimizeOverlayWindow,
   openArcadeInviteToast,
   rebindOverlayHotkey,
   saveArcadeMatchPayload,
-  saveBreakdownBuildPayload,
   saveWalkthroughGuideId,
   setDiscordRpcConfig,
   setGameExitBehavior,
@@ -44,9 +41,9 @@ import {
   subscribeArcadeInviteDecisions,
   subscribeArcadeRecordsSync,
   subscribeArcadeToastPayload,
-  subscribeBuildBreakdownSelect,
   subscribeDeepLinkAuth,
   subscribeDiscordRpcStatus,
+  subscribeDivision2ProcessStatus,
   subscribeTauriOverlayEvents,
   subscribeWalkthroughProgressSync,
   syncWatcherSettingsToRust,
@@ -56,8 +53,10 @@ import {
   checkForAppUpdate,
   closePendingUpdate,
   downloadAndInstallAppUpdate,
+  downloadAppUpdateInBackground,
   getInstalledAppVersion,
   INITIAL_APP_UPDATE_STATE,
+  relaunchAppNow,
   type AppUpdateState,
   type Update,
 } from './lib/appUpdater';
@@ -65,7 +64,10 @@ import {
   fetchDivGamingFeeds,
   fetchProtoTrackFeed,
 } from './services/externalFeeds';
-import { ensureSupabaseIconBucketIndex } from './components/icons/autoIconResolver';
+import {
+  hydrateCachedLiveCatalog,
+  syncDivGamingCatalog,
+} from './services/divgaming';
 import {
   acceptFriendRequest,
   clearAllLocalCaches,
@@ -271,53 +273,6 @@ function readStoredSettings(): OverlaySettings {
 }
 
 /**
- * Standalone floating Tauri v2 WebviewWindow (`label: 'build-breakdown'`)
- * rendered when opened via `index.html?window=build-breakdown&buildId=...`.
- */
-function BuildBreakdownPopoutApp() {
-  const stored = useMemo(() => readStoredSettings(), []);
-  const [build, setBuild] = useState<BuildRecord | null>(() => {
-    const fromPayload = loadBreakdownBuildPayload();
-    if (fromPayload) return fromPayload;
-    const params = new URLSearchParams(window.location.search);
-    const id = params.get('buildId');
-    const localBuilds = loadLocalBuilds();
-    return (id ? localBuilds.find((b) => b.id === id) : localBuilds[0]) ?? localBuilds[0] ?? null;
-  });
-
-  useEffect(() => {
-    void setWindowOpacity(Math.max(0.92, stored.opacity));
-  }, [stored.opacity]);
-
-  useEffect(() => {
-    return subscribeBuildBreakdownSelect((nextBuild) => {
-      setBuild(nextBuild);
-    });
-  }, []);
-
-  if (!build) {
-    return (
-      <div className="w-screen h-screen bg-[#0D1017] text-slate-300 flex items-center justify-center p-4 text-xs">
-        No build selected. Close this window and click a saved build in LootWatch.
-      </div>
-    );
-  }
-
-  return (
-    <BuildBreakdownWindow
-      fullViewport
-      build={build}
-      opacity={Math.max(0.92, stored.opacity)}
-      themeAccent={stored.themeAccent}
-      customThemeColor={stored.customThemeColor}
-      festiveTheme={Boolean(stored.festiveTheme)}
-      onMinimize={() => void minimizeOverlayWindow()}
-      onClose={() => void closeOverlayWindow()}
-    />
-  );
-}
-
-/**
  * Standalone frameless always-on-top Tauri v2 WebviewWindow (`label: 'arcade-invite-toast'`)
  * rendered when opened via `index.html?window=arcade-invite-toast` even if the main HUD is hidden.
  */
@@ -390,15 +345,25 @@ function ArcadeInviteToastPopoutApp() {
 }
 
 /**
- * Standalone frameless, click-through top-left Tauri v2 WebviewWindow (`label: 'boot-status-toast'`)
- * spawned at primary monitor (20, 20) for 4.5s whenever TheDivision2.exe launches.
+ * Standalone frameless, click-through top-left ReShade-style Tauri v2 WebviewWindow
+ * (`label: 'reshade-banner'`) spawned at (16, 16) once The Division 2 reaches its menu.
  */
-function BootStatusToastPopoutApp() {
+function ReshadeBannerPopoutApp() {
   const stored = useMemo(() => readStoredSettings(), []);
+  const params = useMemo(
+    () =>
+      typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search)
+        : new URLSearchParams(),
+    []
+  );
+  const version = params.get('version') || '1.0.3';
+  const hotkey = params.get('hotkey') || stored.toggleHotkey || 'F9';
   return (
     <BootStatusToastWindow
       fullViewport
-      toggleHotkey={stored.toggleHotkey}
+      version={version}
+      toggleHotkey={hotkey}
     />
   );
 }
@@ -424,14 +389,11 @@ export default function App() {
     return new URLSearchParams(window.location.search).get('window');
   }, []);
 
-  if (popoutRoute === 'build-breakdown') {
-    return <BuildBreakdownPopoutApp />;
-  }
   if (popoutRoute === 'arcade-invite-toast') {
     return <ArcadeInviteToastPopoutApp />;
   }
-  if (popoutRoute === 'boot-status-toast') {
-    return <BootStatusToastPopoutApp />;
+  if (popoutRoute === 'reshade-banner') {
+    return <ReshadeBannerPopoutApp />;
   }
 
   return <MainOverlayApp />;
@@ -445,6 +407,18 @@ function MainOverlayApp() {
 
   const [isClickThrough, setIsClickThrough] = useState(false);
   const [isOverlayVisible, setIsOverlayVisible] = useState(true);
+  const [isDocHidden, setIsDocHidden] = useState<boolean>(() =>
+    typeof document === 'undefined' ? false : document.hidden
+  );
+  const effectiveOverlayVisible = isOverlayVisible && !isDocHidden;
+
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      setIsDocHidden(document.hidden);
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, []);
   const [isPinned, setIsPinned] = useState<boolean>(() => {
     try {
       return localStorage.getItem(OVERLAY_PINNED_STORAGE_KEY) === 'true';
@@ -507,7 +481,6 @@ function MainOverlayApp() {
   const [news, setNews] = useState<DivGamingNewsArticle[]>([]);
   const [vendors, setVendors] = useState<VendorEntry[]>(BUNDLED_WEEKLY_VENDORS);
   const [vendorUsedFallback, setVendorUsedFallback] = useState(true);
-  const [vendorsUpdatedAt, setVendorsUpdatedAt] = useState<string>('Tuesday 08:00 UTC Reset');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [discordRpcStatus, setDiscordRpcStatus] = useState<DiscordRpcStatus>(() =>
     resolveFallbackDiscordRpcStatus(readStoredSettings())
@@ -608,30 +581,37 @@ function MainOverlayApp() {
     });
   }, []);
 
-  // Load ProtoTrack.gg & DivGaming feeds natively through Rust proxy (or preview fallback)
-  const refreshExternalFeeds = useCallback(async () => {
-    setIsRefreshing(true);
-    const [pt, dg] = await Promise.all([
-      fetchProtoTrackFeed(),
-      fetchDivGamingFeeds(settings.divGamingApiKeyOverride),
-    ]);
-
-    setProtoMissions(pt.missions);
-    setProtoCaches(pt.caches);
-    setProtoStatus(pt.status);
-
-    setCommunityBuilds(dg.communityBuilds);
-    setNews(dg.news);
-    setVendors(dg.vendors);
-    setVendorUsedFallback(dg.vendorUsedFallback);
-    setVendorsUpdatedAt(dg.vendorsUpdatedAt);
-    setDivGamingStatus(dg.status);
-    setIsRefreshing(false);
-  }, [settings.divGamingApiKeyOverride]);
-
+  // Hydrate cached live DivGaming catalog immediately on mount
   useEffect(() => {
-    void ensureSupabaseIconBucketIndex();
+    hydrateCachedLiveCatalog();
   }, []);
+
+  // Load ProtoTrack.gg, DivGaming feeds & live Open Data catalog sync
+  const refreshExternalFeeds = useCallback(
+    async (options?: { forceCatalogRefresh?: boolean }) => {
+      setIsRefreshing(true);
+      const [pt, dg] = await Promise.all([
+        fetchProtoTrackFeed(),
+        fetchDivGamingFeeds(settings.divGamingApiKeyOverride),
+        syncDivGamingCatalog({
+          forceRefresh: Boolean(options?.forceCatalogRefresh),
+          apiKey: settings.divGamingApiKeyOverride,
+        }).catch(() => null),
+      ]);
+
+      setProtoMissions(pt.missions);
+      setProtoCaches(pt.caches);
+      setProtoStatus(pt.status);
+
+      setCommunityBuilds(dg.communityBuilds);
+      setNews(dg.news);
+      setVendors(dg.vendors);
+      setVendorUsedFallback(dg.vendorUsedFallback);
+      setDivGamingStatus(dg.status);
+      setIsRefreshing(false);
+    },
+    [settings.divGamingApiKeyOverride]
+  );
 
   useEffect(() => {
     void refreshExternalFeeds();
@@ -673,7 +653,7 @@ function MainOverlayApp() {
   );
 
   const handleForceRefresh = useCallback(() => {
-    void refreshExternalFeeds();
+    void refreshExternalFeeds({ forceCatalogRefresh: true });
     if (authUserId) {
       void syncSupabaseTables(authUserId);
     }
@@ -1009,8 +989,8 @@ function MainOverlayApp() {
 
         const checkedAt = new Date().toISOString();
         if (foundUpdate) {
-          setUpdateState({
-            phase: 'available',
+          const baseState: AppUpdateState = {
+            phase: silent ? 'downloading' : 'available',
             currentVersion: foundUpdate.currentVersion || installedVersion,
             availableVersion: foundUpdate.version,
             releaseNotes: foundUpdate.body?.trim() || null,
@@ -1020,7 +1000,37 @@ function MainOverlayApp() {
             totalBytes: null,
             errorMessage: null,
             lastCheckedAt: checkedAt,
-          });
+          };
+          setUpdateState(baseState);
+
+          // Automatically download update silently in the background on startup check
+          if (silent) {
+            try {
+              await downloadAppUpdateInBackground(
+                foundUpdate,
+                ({ percent, downloadedBytes, totalBytes }) => {
+                  setUpdateState((prev) => ({
+                    ...prev,
+                    phase: 'downloading',
+                    downloadProgress: percent,
+                    downloadedBytes,
+                    totalBytes,
+                  }));
+                }
+              );
+              setUpdateState((prev) => ({
+                ...prev,
+                phase: 'ready-to-restart',
+                downloadProgress: 100,
+              }));
+            } catch {
+              // Keep 'available' phase so user can retry with 1 click
+              setUpdateState((prev) => ({
+                ...prev,
+                phase: 'available',
+              }));
+            }
+          }
         } else {
           setUpdateState((prev) => ({
             ...prev,
@@ -1058,6 +1068,19 @@ function MainOverlayApp() {
   }, [runAppUpdateCheck]);
 
   const handleInstallUpdate = useCallback(async () => {
+    // If update already downloaded silently in the background, relaunch immediately!
+    if (updateState.phase === 'ready-to-restart') {
+      setUpdateState((prev) => ({ ...prev, phase: 'installing' }));
+      try {
+        await relaunchAppNow();
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : String(err || 'Restart failed');
+        setUpdateState((prev) => ({ ...prev, phase: 'error', errorMessage: message }));
+      }
+      return;
+    }
+
     const update = pendingUpdateRef.current;
     if (!update || updateBusyRef.current) return;
     updateBusyRef.current = true;
@@ -1091,7 +1114,7 @@ function MainOverlayApp() {
       }));
       updateBusyRef.current = false;
     }
-  }, []);
+  }, [updateState.phase]);
 
   useEffect(() => {
     let active = true;
@@ -1113,11 +1136,19 @@ function MainOverlayApp() {
       if (active) {
         void runAppUpdateCheck({ silent: true });
       }
-    }, 5000);
+    }, 3500);
+
+    // Also silently check for updates whenever LootWatch wakes up with The Division 2
+    const unsubGameWake = subscribeDivision2ProcessStatus((running) => {
+      if (active && running && !updateBusyRef.current) {
+        void runAppUpdateCheck({ silent: true });
+      }
+    });
 
     return () => {
       active = false;
       window.clearTimeout(timer);
+      unsubGameWake();
       void closePendingUpdate(pendingUpdateRef.current);
       pendingUpdateRef.current = null;
     };
@@ -1842,8 +1873,8 @@ function MainOverlayApp() {
     setPreviewIncomingInvite(demoInvite);
   }, [authUserId, friends, profile.display_name, profile.id, profile.username]);
 
-  const handleOpenBuildBreakdown = useCallback((build: BuildRecord) => {
-    saveBreakdownBuildPayload(build);
+  const handleOpenBuildBreakdown = useCallback((_build: BuildRecord) => {
+    // Build Breakdown opens directly inside the docked right-hand extension panel.
   }, []);
 
   const applyWalkthroughActivityStatus = useCallback(
@@ -1923,7 +1954,7 @@ function MainOverlayApp() {
     onToggleStartWithWindows: handleToggleStartWithWindows,
     onToggleAutoLaunchWithGame: handleToggleAutoLaunchWithGame,
     isClickThrough,
-    isOverlayVisible,
+    isOverlayVisible: effectiveOverlayVisible,
     isPinned,
     onTogglePin: handleTogglePin,
     protoMissions,
@@ -1932,7 +1963,6 @@ function MainOverlayApp() {
     news,
     vendors,
     vendorUsedFallback,
-    vendorsUpdatedAt,
     syncStatuses: {
       prototrack: protoStatus,
       divgaming: divGamingStatus,

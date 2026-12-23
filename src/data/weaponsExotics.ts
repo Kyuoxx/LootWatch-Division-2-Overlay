@@ -13,15 +13,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance / Crit Damage / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Crit Chance / Crit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Actum Est",
@@ -42,7 +45,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "est",
       "true",
       "sons"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit)",
+      "Exotic Caches",
+      "Blueprint: True Sons Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_ouroboros",
@@ -55,15 +64,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "SMG Damage"
+        "value": "SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Damage / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Crit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Rule Them All",
@@ -85,7 +97,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "all",
       "black",
       "tusk"
-    ]
+    ],
+    "sources": [
+      "Paradise Lost Incursion & Black Tusk Kill Squads: 10% drop chance from the weekly Incursion Supply Box in Paradise Lost (1 key per character/week), 1% from each Incursion boss (Wright & Lovebirds), plus Retaliation Black Tusk Kill Squad blueprint drops",
+      "Primary Path: Clear the Paradise Lost Incursion (Meret Estate) and open the weekly Supply Box behind the Lovebirds arena (10% drop rate). Farmable Bosses: Both Wright and the Lovebirds bosses have a 1% direct drop chance on repeat clears. Blueprint Path: Hunt Elite Black Tusk Retaliation Kill Squads for the Retaliation crafting blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_eagle_bearer",
@@ -98,15 +115,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance / Crit Damage / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Crit Chance / Crit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Tenacity",
@@ -126,7 +146,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "tenacity",
       "black",
       "tusk"
-    ]
+    ],
+    "sources": [
+      "Operation Dark Hours Raid (Normal)",
+      "Dark Zone: 10% drop chance from the final Raid Chest in Operation Dark Hours (Normal, 5 keys — once per character per week), 1% from raid bosses, or ultra-rare drop in Dark Zone (cannot drop in Discovery mode)",
+      "Primary Path: Clear Operation Dark Hours on Normal difficulty and collect all 5 Raid Keys to open the final chest (10% chance per weekly clear per character). Boss Drops: Each Dark Hours boss also has a 1% direct drop chance. Alternative Path: Extremely rare drop in any Dark Zone (boosted slightly when Assault Rifles are DZ Targeted Loot) and Retaliation Elite Black Tusk Kill Squads. Does NOT drop in Countdown, The Summit, Exotic Caches, or Discovery Raid"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_ravenous",
@@ -139,15 +165,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Rifle Damage"
+        "value": "Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Crit Chance / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Geri and Freki",
@@ -170,7 +199,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "freki",
       "black",
       "tusk"
-    ]
+    ],
+    "sources": [
+      "Operation Iron Horse Raid (Normal)",
+      "Dark Zone: 10% drop chance from the final Raid Chest in Operation Iron Horse (Normal, 5 keys), 1% from Iron Horse bosses, or ultra-rare Dark Zone drop",
+      "Primary Path: Complete Operation Iron Horse on Normal difficulty with 5 keys to open the Raid Chest (10% chance per character weekly). Alternative Path: Ultra-rare drop in the Dark Zone (especially during Rifle DZ Targeted Loot) and Retaliation Elite Black Tusk Kill Squads. Does NOT drop in Countdown, The Summit, or standard Exotic Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_bighorn",
@@ -183,15 +218,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Headshot Damage / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Headshot Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Big Game Hunter",
@@ -216,7 +254,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "hunter",
       "black",
       "tusk"
-    ]
+    ],
+    "sources": [
+      "Legendary Strongholds, Legendary Summit",
+      "Dark Zone: 5% drop chance from final bosses in Legendary Strongholds (DUA, Roosevelt, Capitol, Manning, Tidal Basin) and Legendary Summit Floor 100/boss floors, plus ultra-rare Dark Zone drop",
+      "Fastest Solo/Squad Farm: Reach Floor 10 in The Summit on Legendary difficulty, eliminate the boss, check loot, and return to Lobby BEFORE clearing the remaining adds to repeat the boss. Legendary Strongholds: 5% drop chance from final bosses in District Union Arena, Roosevelt Island, Capitol Building, Manning National Zoo, and Tidal Basin. Alternative Path: Ultra-rare drop in the Dark Zone"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_capacitor",
@@ -229,15 +273,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Armor"
+        "value": "Damage to Armor",
+        "rerollable": false
       }
     ],
     "talentName": "Capacitance",
@@ -256,7 +303,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "capacitance",
       "black",
       "tusk"
-    ]
+    ],
+    "sources": [
+      "The Summit (5 Challenges) & AR Targeted Loot: Guaranteed reward for completing any 5 Summit Challenges in a single run, after which it enters Assault Rifle Targeted Loot and Exotic Caches",
+      "Guaranteed Fast Unlock: Enter The Summit on any difficulty, activate 1 Tactical + 1 Ascent Challenge at a time, and complete 5 total challenges. Post-Unlock Farm: Select Assault Rifles Targeted Loot in Heroic Countdown or open Exotic Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_scorpio",
@@ -269,15 +321,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Shotgun Damage"
+        "value": "Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Armor"
+        "value": "Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Rate of Fire / Reload Speed"
+        "value": "Damage to Targets Out of Cover / Rate of Fire / Reload Speed",
+        "rerollable": true
       }
     ],
     "talentName": "Septic Shock",
@@ -296,7 +351,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "septic",
       "shock",
       "hyenas"
-    ]
+    ],
+    "sources": [
+      "Shotgun Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Hyenas Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_bluescreen",
@@ -309,15 +370,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "LMG Damage"
+        "value": "LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Targets Out of Cover"
+        "value": "Damage to Targets Out of Cover",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Critical Hit Chance / Rate of Fire / Reload Speed"
+        "value": "Critical Hit Chance / Rate of Fire / Reload Speed",
+        "rerollable": true
       }
     ],
     "talentName": "Disruptor Rounds",
@@ -338,7 +402,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "rounds",
       "true",
       "sons"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: True Sons Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_iron_lung",
@@ -351,15 +421,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "LMG Damage"
+        "value": "LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Targets Out of Cover"
+        "value": "Damage to Targets Out of Cover",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor"
+        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Ardent",
@@ -379,7 +452,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "gun",
       "ardent",
       "cleaners"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Cleaners Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_bullet_king",
@@ -392,15 +471,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "LMG Damage"
+        "value": "LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Targets Out of Cover"
+        "value": "Damage to Targets Out of Cover",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Critical Hit Chance / Damage to Armor / Rate of Fire"
+        "value": "Critical Hit Chance / Damage to Armor / Rate of Fire",
+        "rerollable": true
       }
     ],
     "talentName": "Bullet Hell",
@@ -422,7 +504,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "fed",
       "hell",
       "rikers"
-    ]
+    ],
+    "sources": [
+      "Wall Street & The Tombs (NY Rikers Bosses) + LMG Targeted Loot",
+      "Blueprint: Rikers Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_pestilence",
@@ -435,15 +522,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "LMG Damage"
+        "value": "LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Targets Out of Cover"
+        "value": "Damage to Targets Out of Cover",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Rate of Fire / Damage to Armor / Reload Speed"
+        "value": "Rate of Fire / Damage to Armor / Reload Speed",
+        "rerollable": true
       }
     ],
     "talentName": "Plague of the Outcasts",
@@ -466,7 +556,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "of",
       "the",
       "outcasts"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_chameleon",
@@ -479,15 +574,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance / Crit Damage"
+        "value": "Damage to Targets Out of Cover / Crit Chance / Crit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Adaptive Instincts",
@@ -505,7 +603,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "adaptive",
       "instincts",
       "hyenas"
-    ]
+    ],
+    "sources": [
+      "Open World Bounties, Projects & AR Targeted Loot",
+      "Blueprint: Hyenas Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_merciless",
@@ -518,15 +621,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Rifle Damage"
+        "value": "Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Binary Trigger",
@@ -543,7 +649,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "binary",
       "trigger",
       "hyenas"
-    ]
+    ],
+    "sources": [
+      "Hyena Mission Bosses & Rifle Targeted Loot",
+      "Blueprint: Hyenas Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_sweet_dreams",
@@ -556,15 +667,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Shotgun Damage"
+        "value": "Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Armor"
+        "value": "Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Reload Speed / Swap Speed"
+        "value": "Damage to Targets Out of Cover / Reload Speed / Swap Speed",
+        "rerollable": true
       }
     ],
     "talentName": "Sandman",
@@ -583,7 +697,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "action",
       "sandman",
       "outcasts"
-    ]
+    ],
+    "sources": [
+      "Outcasts Mission Bosses & Shotgun Targeted Loot (Countdown / Summit)",
+      "Blueprint: Outcasts Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_liberty",
@@ -596,11 +715,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Pistol Damage"
+        "value": "Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Damage / Headshot Damage"
+        "value": "Damage to Targets Out of Cover / Critical Hit Damage / Headshot Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Liberty or Death",
@@ -619,7 +740,14 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "d50",
       "or",
       "death"
-    ]
+    ],
+    "sources": [
+      "True Sons Mission Exotic Crafting Quest: Defeat Kendra Nelson (Capitol Building) for Trigger & Mechanism, then clear American History Museum, ViewPoint Museum, and Space Administration HQ on Hard+ for the remaining parts",
+      "blueprint",
+      "Part 1: Defeat Captain Kendra Nelson at Capitol Building (Hard or higher). Part 2: Defeat Captain Briggs at American History Museum (Hard+). Part 3: Defeat Staff Sergeant Carl Wade at ViewPoint Museum (Hard+). Part 4 + Blueprint: Defeat Master Sergeant Steve 'Junior' Quiroz at Space Administration HQ (Hard+). Craft with a High-End D50 pistol. Once crafted, drops in Pistol Targeted Loot",
+      "Exotic Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_regulus",
@@ -632,15 +760,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Pistol Damage"
+        "value": "Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Targets Out of Cover"
+        "value": "Damage to Targets Out of Cover",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Headshot Damage / Critical Hit Damage"
+        "value": "Headshot Damage / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Regicide",
@@ -658,7 +789,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "revolver",
       "sidearm",
       "regicide"
-    ]
+    ],
+    "sources": [
+      "Operation Iron Horse Raid Exotic Project: Unlocked exclusively through the 2-week Operation Iron Horse Raid Projects ('Future Initiative' + 'Foundry Bulwark' donations, then 'The Regulus' exotic component drops from Iron Horse bosses)",
+      "Week 1 Clear: Finish Operation Iron Horse (Normal) to unlock the two Raid Gear Set donation projects. Week 2 Clear: Complete donations, then clear Iron Horse again to gather the 5 Regulus exotic components from raid bosses. Craft at the Base of Operations Crafting Bench using a Police 686 Magnum replica. Strict Iron Horse Raid Project exclusive — cannot drop in DZ, Countdown, or Exotic Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_chatterbox",
@@ -671,15 +807,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "SMG Damage"
+        "value": "SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Damage / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Critical Hit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Incessant Chatter",
@@ -698,7 +837,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "gun",
       "incessant",
       "chatter"
-    ]
+    ],
+    "sources": [
+      "Hyena Lockbox Exotic Crafting Quest: Open Hyena Lockboxes across Downtown East, Federal Triangle, and Judiciary Square for 3 exotic parts, then get the Blueprint from the Bank Headquarters secret vault",
+      "Part 1 (Loaded Canister): Open Hyena Lockboxes in Downtown East (Grand Washington Hotel or open world). Part 2 (Creative Magazine): Open Hyena Lockboxes in Federal Triangle (Jefferson Trade Center). Part 3 (Modified Mods): Open Hyena Lockboxes in Judiciary Square (District Union Arena / Police HQ). Blueprint: Run Bank Headquarters mission, grab the RFID keycard in the hidden wall panel before the vault, and open the Hyena box inside the vault. Once crafted, Chatterbox enters SMG Targeted Loot (Countdown / Summit) and Exotic Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_nemesis",
@@ -711,15 +855,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Marksman Rifle Damage"
+        "value": "Marksman Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Headshot Damage"
+        "value": "Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor / Reload Speed"
+        "value": "Damage to Targets Out of Cover / Damage to Armor / Reload Speed",
+        "rerollable": true
       }
     ],
     "talentName": "Electromagnetic Accelerator",
@@ -739,7 +886,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "action",
       "electromagnetic",
       "accelerator"
-    ]
+    ],
+    "sources": [
+      "Invaded Stronghold Weekly Exotic Quest: Deconstruct Adrestia SR1 from Tidal Basin secret room, collect 3 components from Invaded Stronghold bosses (Capitol, Roosevelt, DUA), then grab the Blueprint from Invaded Grand Washington Hotel (Puck)",
+      "Step 1 (Tally): In Tidal Basin, grab the keycard in the bunkroom after the first courtyard, open the hovercraft secret room, loot and deconstruct the Adrestia SR1. Step 2 (Components): Defeat the final bosses of Invaded Capitol Building (Scales), Invaded Roosevelt Island (Bolt), and Invaded District Union Arena (Bridle). Step 3 (Blueprint): Defeat Puck (first boss) in Invaded Grand Washington Hotel after collecting at least 2 parts. Once crafted, Nemesis unlocks in Marksman Rifle Targeted Loot and Exotic Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_lady_death",
@@ -752,15 +904,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "SMG Damage"
+        "value": "SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Damage"
+        "value": "Damage to Targets Out of Cover / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Breathe Free",
@@ -781,7 +936,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "free",
       "true",
       "sons"
-    ]
+    ],
+    "sources": [
+      "NY Open World Named Bosses & SMG Targeted Loot (Countdown / Summit)",
+      "Blueprint: True Sons Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_diamondback",
@@ -794,15 +954,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Rifle Damage"
+        "value": "Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Reload Speed / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Reload Speed / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Agonizing Bite",
@@ -822,7 +985,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "bite",
       "black",
       "tusk"
-    ]
+    ],
+    "sources": [
+      "Kenly College Library Completion & Rifle Targeted Loot",
+      "Blueprint: Black Tusk Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_backfire",
@@ -835,15 +1003,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "SMG Damage"
+        "value": "SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Damage / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Critical Hit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Payment in Kind",
@@ -863,7 +1034,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "in",
       "kind",
       "outcasts"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Outcasts Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_doctor_home",
@@ -876,15 +1053,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Rifle Damage"
+        "value": "Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Scholae Palatinae",
@@ -905,7 +1085,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "palatinae",
       "true",
       "sons"
-    ]
+    ],
+    "sources": [
+      "Season Manhunt Climax / Rifle Targeted Loot",
+      "Exotic Caches",
+      "Blueprint: True Sons Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_mantis",
@@ -918,15 +1104,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Marksman Rifle Damage"
+        "value": "Marksman Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Headshot Damage"
+        "value": "Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Red Eye",
@@ -944,7 +1133,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "red",
       "eye",
       "hyenas"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Hyenas Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_strega",
@@ -957,15 +1152,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Mark of the Hunter",
@@ -986,7 +1184,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "the",
       "hunter",
       "hyenas"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Hyenas Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_vindicator",
@@ -999,15 +1203,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Rifle Damage"
+        "value": "Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Ort's Mark",
@@ -1029,7 +1236,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "mark",
       "black",
       "tusk"
-    ]
+    ],
+    "sources": [
+      "NSA Station (Descent Vendor): Purchased directly at the NSA Station (Descent Vendor outside the Castle / White House) for 350 NSA Tech earned from Descent runs",
+      "Run Descent mode loops and defeat the Nemesis to earn NSA Tech currency. Visit the NSA Station vendor outside the Descent entrance and purchase Vindicator for 350 NSA Tech. Vendor rolls refresh every Tuesday — wait for a Damage to Targets Out of Cover 3rd attribute or recalibrate at Tinkering. Exclusive to the Descent NSA Vendor — cannot drop from Countdown, Summit, or Exotic Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_dread_edict",
@@ -1042,15 +1254,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Marksman Rifle Damage"
+        "value": "Marksman Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Headshot Damage"
+        "value": "Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Full Stop",
@@ -1074,7 +1289,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "stop",
       "true",
       "sons"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: True Sons Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_sacrum_imperium",
@@ -1087,15 +1308,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Marksman Rifle Damage"
+        "value": "Marksman Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Headshot Damage"
+        "value": "Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Chance"
+        "value": "Damage to Targets Out of Cover / Critical Hit Chance",
+        "rerollable": true
       }
     ],
     "talentName": "The Tag",
@@ -1118,7 +1342,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "the",
       "tag",
       "hyenas"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Hyenas Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_overlord_shotgun",
@@ -1131,15 +1361,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Shotgun Damage"
+        "value": "Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Armor"
+        "value": "Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Reload Speed / Critical Hit Chance"
+        "value": "Damage to Targets Out of Cover / Reload Speed / Critical Hit Chance",
+        "rerollable": true
       }
     ],
     "talentName": "Capitulate",
@@ -1158,7 +1391,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "ksg",
       "capitulate",
       "hyenas"
-    ]
+    ],
+    "sources": [
+      "Shotgun Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Hyenas Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_busy_little_bee",
@@ -1171,11 +1410,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Pistol Damage"
+        "value": "Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Busy Little Bee",
@@ -1196,7 +1437,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "45",
       "true",
       "sons"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: True Sons Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_mosquito",
@@ -1209,11 +1456,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Pistol Damage"
+        "value": "Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Swap Speed"
+        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Swap Speed",
+        "rerollable": true
       }
     ],
     "talentName": "Mosquito Song",
@@ -1230,7 +1479,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "sidearm",
       "song",
       "hyenas"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Hyenas Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_oxpecker",
@@ -1243,15 +1498,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "SMG Damage"
+        "value": "SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Damage / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Critical Hit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Symbiosis",
@@ -1269,7 +1527,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "gun",
       "symbiosis",
       "hyenas"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Hyenas Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_pakhan",
@@ -1282,15 +1546,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "LMG Damage"
+        "value": "LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Targets Out of Cover"
+        "value": "Damage to Targets Out of Cover",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor"
+        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Pakhan",
@@ -1311,7 +1578,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "74",
       "true",
       "sons"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: True Sons Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_tempest",
@@ -1324,15 +1597,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Pistol Damage"
+        "value": "Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Restrained",
@@ -1352,7 +1628,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "restrained",
       "black",
       "tusk"
-    ]
+    ],
+    "sources": [
+      "Manhunt Climax Master Mission, Floor 100 Summit",
+      "Exotic Caches",
+      "Blueprint: Black Tusk Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_shroud",
@@ -1365,15 +1647,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Marksman Rifle Damage"
+        "value": "Marksman Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Headshot Damage"
+        "value": "Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "High Priority Target",
@@ -1397,7 +1682,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "priority",
       "target",
       "outcasts"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / Summit) & Retaliation Blueprints",
+      "Blueprint: Outcasts Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_bittersweet",
@@ -1410,15 +1700,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Rifle Damage"
+        "value": "Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Headshot Damage / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Headshot Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Transfusion",
@@ -1437,7 +1730,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "m14",
       "transfusion",
       "cleaners"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Cleaners Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_the_ratel",
@@ -1450,15 +1749,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Voracious",
@@ -1479,7 +1781,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "badger",
       "voracious",
       "radal"
-    ]
+    ],
+    "sources": [
+      "Echoes of Central Park Hunt & AR Targeted Loot: Drops from the Echoes of Central Park Hunt/Containment activity, Assault Rifles Targeted Loot (Countdown / The Summit), and Exotic Caches",
+      "Primary Source: Clear Echoes of Central Park Hunt / Containment encounters. Targeted Farm: Select Assault Rifles Targeted Loot in Heroic Countdown or The Summit, or open Exotic Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_august",
@@ -1492,23 +1799,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Headshot Damage / Critical Hit Chance"
+        "value": "Damage to Targets Out of Cover / Headshot Damage / Critical Hit Chance",
+        "rerollable": true
       }
     ],
     "talentName": "Convergent",
     "description": "Convergent: Body hits build stacks; reloading at 25 stacks grants +100% Accuracy and +150% Headshot Damage for 10s.",
     "obtainGuide": "AR Targeted Loot (Countdown / Summit) & Seasonal Exotic Caches",
     "dropLocations": [
-      "AR Targeted Loot (Countdown",
-      "Summit)",
+      "AR Targeted Loot (Countdown / Summit)",
       "Seasonal Exotic Caches"
     ],
     "tags": [
@@ -1519,7 +1828,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "750",
       "rpm",
       "convergent"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / Summit)",
+      "Seasonal Exotic Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_caduceus",
@@ -1532,15 +1846,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Critical Hit Damage"
+        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Caduceus",
@@ -1557,7 +1874,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "rifle",
       "scar",
       "cleaners"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Cleaners Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_big_alejandro",
@@ -1570,15 +1893,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "LMG Damage"
+        "value": "LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Targets Out of Cover"
+        "value": "Damage to Targets Out of Cover",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor"
+        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Cover Shooter",
@@ -1600,7 +1926,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "shooter",
       "true",
       "sons"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: True Sons Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_prima_donna",
@@ -1613,15 +1945,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Marksman Rifle Damage"
+        "value": "Marksman Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Headshot Damage"
+        "value": "Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Damage / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Critical Hit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Encore Precision",
@@ -1645,7 +1980,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "ssr",
       "encore",
       "precision"
-    ]
+    ],
+    "sources": [
+      "Paradise Lost Incursion & MMR Targeted Loot: Drops from Paradise Lost Incursion clears and unlocks into the Marksman Rifle Targeted Loot pool",
+      "Clear Paradise Lost Incursion encounters and open the weekly Incursion chest. After initial unlock, farm Marksman Rifles Targeted Loot in Heroic Countdown or The Summit"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_fafnir",
@@ -1658,15 +1998,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Shotgun Damage"
+        "value": "Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Armor"
+        "value": "Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Status Effects / Reload Speed"
+        "value": "Damage to Targets Out of Cover / Status Effects / Reload Speed",
+        "rerollable": true
       }
     ],
     "talentName": "Dragon's Breath",
@@ -1683,7 +2026,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "shotgun",
       "dragon",
       "breath"
-    ]
+    ],
+    "sources": [
+      "Year 7/8 Seasonal Exotic — Shotgun Targeted Loot: Select Shotguns Targeted Loot in Heroic Countdown or The Summit, or open Exotic Caches",
+      "Best Farm: Select Shotguns Targeted Loot in Heroic Countdown or The Summit. Cache Backup: Purchase Exotic Caches from the Countdown Requisition Vendor or Global Event Vendor"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_sheriff",
@@ -1696,15 +2044,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Shotgun Damage"
+        "value": "Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Armor"
+        "value": "Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Critical Hit Damage"
+        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Tight Choke",
@@ -1725,7 +2076,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "choke",
       "black",
       "tusk"
-    ]
+    ],
+    "sources": [
+      "United Ironworks Master Climax & Shotgun Targeted Loot",
+      "Blueprint: Black Tusk Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_lullaby",
@@ -1738,15 +2094,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Shotgun Damage"
+        "value": "Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Armor"
+        "value": "Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Reload Speed / Swap Speed"
+        "value": "Damage to Targets Out of Cover / Reload Speed / Swap Speed",
+        "rerollable": true
       }
     ],
     "talentName": "Sandman",
@@ -1765,7 +2124,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "spas",
       "12",
       "sandman"
-    ]
+    ],
+    "sources": [
+      "Sweet Dreams Conversion Blueprint",
+      "Exotic Shotgun Pool"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_ruthless",
@@ -1778,15 +2142,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Rifle Damage"
+        "value": "Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Binary Trigger",
@@ -1803,7 +2170,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "binary",
       "trigger",
       "ak"
-    ]
+    ],
+    "sources": [
+      "Merciless Conversion Blueprint",
+      "Exotic Rifle Pool"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_steel_sons_acr",
@@ -1816,23 +2188,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Rifle Damage"
+        "value": "Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Precision Cadence",
     "description": "Precision Cadence: Rapid semi-auto precision shots build handling and critical burst bonuses.",
     "obtainGuide": "Rifle Targeted Loot (Countdown / Summit) & Exotic Caches",
     "dropLocations": [
-      "Rifle Targeted Loot (Countdown",
-      "Summit)",
+      "Rifle Targeted Loot (Countdown / Summit)",
       "Exotic Caches"
     ],
     "tags": [
@@ -1844,7 +2218,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "tactical",
       "precision",
       "cadence"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / Summit)",
+      "Exotic Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_damascus",
@@ -1857,19 +2236,20 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Pistol Damage"
+        "value": "Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Damage / Headshot Damage"
+        "value": "Damage to Targets Out of Cover / Critical Hit Damage / Headshot Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Quick Draw",
     "description": "Quick Draw: Drawing this sidearm grants rapid swap burst damage and bonus handling.",
     "obtainGuide": "Pistol Targeted Loot (Countdown / Summit) & Exotic Caches",
     "dropLocations": [
-      "Pistol Targeted Loot (Countdown",
-      "Summit)",
+      "Pistol Targeted Loot (Countdown / Summit)",
       "Exotic Caches"
     ],
     "tags": [
@@ -1880,7 +2260,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "m9",
       "quick",
       "draw"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / Summit)",
+      "Exotic Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_vertigo",
@@ -1893,15 +2278,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "SMG Damage"
+        "value": "SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor / Critical Hit Damage"
+        "value": "Damage to Targets Out of Cover / Damage to Armor / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Disorientation Pulse",
@@ -1923,7 +2311,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "pulse",
       "vertigo smg",
       "year 8 vertigo"
-    ]
+    ],
+    "sources": [
+      "Year 7/8 Seasonal Track & SMG Targeted Loot: Unlock on the Year 7/8 Seasonal Track / Climax Mission, then farm Submachine Guns (SMGs) Targeted Loot in Heroic Countdown or The Summit",
+      "Primary Unlock: Earn from Year 7/8 Seasonal Reward Track or Climax Mission. Targeted Farm: Select Submachine Guns (SMGs) Targeted Loot in Heroic Countdown or The Summit. Cache Backup: Open Exotic Caches from the Countdown Requisition Vendor"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_lexington",
@@ -1937,15 +2330,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance / Crit Damage / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Crit Chance / Crit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "description": "Rollable Talent (Killer / Measured / Flatline / Strained) with best-in-class AR burst.",
@@ -1962,7 +2358,14 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "lvoa"
-    ]
+    ],
+    "sources": [
+      "Veteran / Seasonal Event Reward",
+      "Event Caches: Originally granted via Veteran Appreciation / Seasonal Event rewards",
+      "farm returning Seasonal Stretch / Event Caches when active",
+      "Claim from Special Delivery Mailbox during Veteran / Anniversary events when distributed. Farm Seasonal Stretch Goal / Event Caches during special event reruns"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_kingbreaker",
@@ -1976,23 +2379,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Crit Chance / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Flatline",
     "description": "Perfect Flatline: Amplifies Weapon & Skill Damage against Pulsed enemies.",
     "obtainGuide": "AR Targeted Loot (Countdown / Summit) & Named Caches",
     "dropLocations": [
-      "AR Targeted Loot (Countdown",
-      "Summit)",
+      "AR Targeted Loot (Countdown / Summit)",
       "Named Caches"
     ],
     "tags": [
@@ -2004,7 +2409,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "408",
       "perfect",
       "flatline"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / Summit)",
+      "Named Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_dark_winter",
@@ -2018,15 +2428,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "SMG Damage"
+        "value": "SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Damage / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Critical Hit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Killer",
@@ -2050,7 +2463,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "45",
       "perfect",
       "killer"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_lefty",
@@ -2064,23 +2482,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Shotgun Damage"
+        "value": "Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Armor"
+        "value": "Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Rate of Fire / Reload Speed"
+        "value": "Damage to Targets Out of Cover / Rate of Fire / Reload Speed",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Sledgehammer",
     "description": "Perfect Sledgehammer: Damaging a target with a grenade boosts Armor Damage & slows movement.",
     "obtainGuide": "Shotgun Targeted Loot (Countdown / Summit) & Named Caches",
     "dropLocations": [
-      "Shotgun Targeted Loot (Countdown",
-      "Summit)",
+      "Shotgun Targeted Loot (Countdown / Summit)",
       "Named Caches"
     ],
     "tags": [
@@ -2092,7 +2512,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "12",
       "perfect",
       "sledgehammer"
-    ]
+    ],
+    "sources": [
+      "Shotgun Targeted Loot (Countdown / Summit)",
+      "Named Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_rock_n_roll",
@@ -2106,15 +2531,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Shotgun Damage"
+        "value": "Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Armor"
+        "value": "Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Reload Speed"
+        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Reload Speed",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly Extra",
@@ -2136,7 +2564,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "12",
       "perfectly",
       "extra"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_white_death",
@@ -2150,22 +2583,24 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Marksman Rifle Damage"
+        "value": "Marksman Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Elevated Headshot Damage"
+        "value": "Elevated Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor / Reload Speed"
+        "value": "Damage to Targets Out of Cover / Damage to Armor / Reload Speed",
+        "rerollable": true
       }
     ],
     "description": "Elevated native Headshot Damage attribute + rollable Determined talent.",
     "obtainGuide": "Marksman Rifle Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Marksman Rifle Targeted Loot (Countdown",
-      "Summit)"
+      "Marksman Rifle Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "the",
@@ -2178,7 +2613,11 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "action",
       "mmr",
       "m44"
-    ]
+    ],
+    "sources": [
+      "Marksman Rifle Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_harmony",
@@ -2192,15 +2631,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Rifle Damage"
+        "value": "Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor / Crit Chance"
+        "value": "Damage to Targets Out of Cover / Damage to Armor / Crit Chance",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly In Sync",
@@ -2221,7 +2663,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "perfectly",
       "in",
       "sync"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_orbit",
@@ -2235,11 +2682,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Pistol Damage"
+        "value": "Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Critical Hit Damage"
+        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Finisher",
@@ -2260,7 +2709,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "magnum",
       "perfect",
       "finisher"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_shield_splinterer",
@@ -2274,15 +2728,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance / Crit Damage"
+        "value": "Damage to Targets Out of Cover / Crit Chance / Crit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Optimist",
@@ -2301,7 +2758,11 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "f2000",
       "perfect",
       "optimist"
-    ]
+    ],
+    "sources": [
+      "White House Hunter Chest (8 D.C. Ivory Keys) & Cassie Mendoza"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_bakers_dozen",
@@ -2315,23 +2776,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Rifle Damage"
+        "value": "Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Lucky Shot",
     "description": "Perfect Lucky Shot: Increases magazine capacity and refund missed shots as ammo on body hits.",
     "obtainGuide": "Rifle Targeted Loot (Countdown / Summit) & Named Caches",
     "dropLocations": [
-      "Rifle Targeted Loot (Countdown",
-      "Summit)",
+      "Rifle Targeted Loot (Countdown / Summit)",
       "Named Caches"
     ],
     "tags": [
@@ -2344,7 +2807,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "lucky",
       "shot"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / Summit)",
+      "Named Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_pyromaniac",
@@ -2358,15 +2826,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance / Crit Damage"
+        "value": "Damage to Targets Out of Cover / Crit Chance / Crit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Pyromaniac",
@@ -2384,7 +2855,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "police",
       "m4",
       "perfect"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_sleipnir",
@@ -2398,15 +2874,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "LMG Damage"
+        "value": "LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Targets Out of Cover"
+        "value": "Damage to Targets Out of Cover",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Critical Hit Chance / Critical Hit Damage"
+        "value": "Critical Hit Chance / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Frenzy",
@@ -2426,7 +2905,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "mg5",
       "perfect",
       "frenzy"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_the_apartment",
@@ -2440,15 +2924,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "SMG Damage"
+        "value": "SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Damage"
+        "value": "Damage to Targets Out of Cover / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Perfectly Measured",
@@ -2471,7 +2958,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "perfectly",
       "measured"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_the_virginian",
@@ -2485,15 +2977,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Rifle Damage"
+        "value": "Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Headshot Damage"
+        "value": "Damage to Targets Out of Cover / Headshot Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Boomerang",
@@ -2514,7 +3009,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "model",
       "perfect",
       "boomerang"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_test_subject",
@@ -2528,23 +3028,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor / Crit Chance"
+        "value": "Damage to Targets Out of Cover / Damage to Armor / Crit Chance",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly In Sync",
     "description": "Perfectly In Sync: Hitting an enemy grants Skill Damage; skill damage grants Weapon Damage (doubled when both active).",
     "obtainGuide": "AR Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "AR Targeted Loot (Countdown",
-      "Summit)",
+      "AR Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -2557,7 +3059,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "perfectly",
       "in",
       "sync"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_carnage",
@@ -2571,23 +3078,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "LMG Damage"
+        "value": "LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Targets Out of Cover"
+        "value": "Damage to Targets Out of Cover",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor"
+        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Sadist",
     "description": "Perfect Sadist: Amplifies Weapon Damage against bleeding targets and inflicts Bleed every 3 kills.",
     "obtainGuide": "LMG Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "LMG Targeted Loot (Countdown",
-      "Summit)",
+      "LMG Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -2600,7 +3109,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "negev",
       "perfect",
       "sadist"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_famas_2010",
@@ -2614,15 +3128,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor / Crit Chance"
+        "value": "Damage to Targets Out of Cover / Damage to Armor / Crit Chance",
+        "rerollable": true
       }
     ],
     "description": "Rollable Talent (Fast Hands / Optimist / Strained / Killer / Measured) — top burst AR platform.",
@@ -2640,7 +3157,14 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "rifle",
       "900",
       "rpm"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / Summit / Open World)",
+      "Crafting Bench",
+      "Blueprint: Level 3/4 Control Points",
+      "Weekly Projects"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_police_m4",
@@ -2654,15 +3178,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor / Crit Chance"
+        "value": "Damage to Targets Out of Cover / Damage to Armor / Crit Chance",
+        "rerollable": true
       }
     ],
     "description": "Rollable Talent (Flatline / Optimist / Killer / Strained) with Linked Laser Pointer rail.",
@@ -2680,7 +3207,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "rifle",
       "850",
       "rpm"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / Summit / Open World)",
+      "Crafting Bench",
+      "Blueprint: Level 3/4 Control Points & Side Missions"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_carbine_7",
@@ -2694,23 +3227,24 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor / Crit Chance"
+        "value": "Damage to Targets Out of Cover / Damage to Armor / Crit Chance",
+        "rerollable": true
       }
     ],
     "description": "Laser-accurate AR platform with Linked Laser rail; recalibrate Overflowing to Flatline, Killer, or Strained.",
     "obtainGuide": "AR Targeted Loot (Countdown / Summit / Open World)",
     "dropLocations": [
-      "AR Targeted Loot (Countdown",
-      "Summit",
-      "Open World)"
+      "AR Targeted Loot (Countdown / Summit / Open World)"
     ],
     "tags": [
       "carbine",
@@ -2720,7 +3254,11 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "rifle",
       "790",
       "rpm"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / Summit / Open World)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_acs12",
@@ -2734,23 +3272,24 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Shotgun Damage"
+        "value": "Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Armor"
+        "value": "Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Rate of Fire / Reload Speed"
+        "value": "Damage to Targets Out of Cover / Rate of Fire / Reload Speed",
+        "rerollable": true
       }
     ],
     "description": "Full-auto pellet stack builder (Flatline / Brazen / Close & Personal) with Linked Laser rail.",
     "obtainGuide": "Shotgun Targeted Loot (Countdown / Summit / Open World)",
     "dropLocations": [
-      "Shotgun Targeted Loot (Countdown",
-      "Summit",
-      "Open World)"
+      "Shotgun Targeted Loot (Countdown / Summit / Open World)"
     ],
     "tags": [
       "acs",
@@ -2760,7 +3299,11 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "shotgun",
       "full",
       "auto"
-    ]
+    ],
+    "sources": [
+      "Shotgun Targeted Loot (Countdown / Summit / Open World)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_m1a_classic",
@@ -2774,15 +3317,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Rifle Damage"
+        "value": "Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor / Crit Chance"
+        "value": "Damage to Targets Out of Cover / Damage to Armor / Crit Chance",
+        "rerollable": true
       }
     ],
     "description": "Rollable Talent (Boomerang / Rifleman / Lucky Shot / Flatline) — premier hard-hitting rifle.",
@@ -2799,7 +3345,14 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "rifle",
       "semi",
       "auto"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / Summit / Open World)",
+      "Crafting Bench",
+      "Blueprint: Level 3/4 Control Points",
+      "Weekly Projects"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_gr9",
@@ -2813,23 +3366,24 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "LMG Damage"
+        "value": "LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Targets Out of Cover"
+        "value": "Damage to Targets Out of Cover",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor"
+        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "description": "Massive 200-round magazine LMG; pairs with Steady Handed, Strained, or Measured.",
     "obtainGuide": "LMG Targeted Loot (Countdown / Summit / Open World)",
     "dropLocations": [
-      "LMG Targeted Loot (Countdown",
-      "Summit",
-      "Open World)"
+      "LMG Targeted Loot (Countdown / Summit / Open World)"
     ],
     "tags": [
       "gr9",
@@ -2842,7 +3396,11 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "200",
       "round",
       "belt"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / Summit / Open World)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_model_700",
@@ -2856,23 +3414,24 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Marksman Rifle Damage"
+        "value": "Marksman Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Headshot Damage"
+        "value": "Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Damage to Armor",
+        "rerollable": true
       }
     ],
     "description": "Rollable Determined talent enables chain one-shot Headhunter clears with Hotshot.",
     "obtainGuide": "Marksman Rifle Targeted Loot (Countdown / Summit / Open World)",
     "dropLocations": [
-      "Marksman Rifle Targeted Loot (Countdown",
-      "Summit",
-      "Open World)"
+      "Marksman Rifle Targeted Loot (Countdown / Summit / Open World)"
     ],
     "tags": [
       "model",
@@ -2884,7 +3443,11 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "rifle",
       "bolt",
       "action"
-    ]
+    ],
+    "sources": [
+      "Marksman Rifle Targeted Loot (Countdown / Summit / Open World)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_tdi_kard_custom",
@@ -2898,15 +3461,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Pistol Damage"
+        "value": "Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Skill Tier"
+        "value": "Skill Tier",
+        "rerollable": false
       },
       {
         "label": "Rollable Talent",
-        "value": "Future Perfect / Sledgehammer / Preservation"
+        "value": "Future Perfect / Sledgehammer / Preservation",
+        "rerollable": true
       }
     ],
     "description": "Fixed +1 Skill Tier while held (great for extra Reviver Hive charges or Shield tier).",
@@ -2925,7 +3491,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "pistol",
       "sidearm",
       "9mm"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_the_mop",
@@ -2939,15 +3510,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Shotgun Damage"
+        "value": "Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Armor on Kill"
+        "value": "Armor on Kill",
+        "rerollable": false
       },
       {
         "label": "Rollable Talent",
-        "value": "Preservation / Brazen / Close & Personal"
+        "value": "Preservation / Brazen / Close & Personal",
+        "rerollable": true
       }
     ],
     "description": "Fixed Armor on Kill attribute; pair with Preservation for huge solo sustain.",
@@ -2964,7 +3538,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "named",
       "shotgun",
       "six12"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_the_grudge",
@@ -2978,23 +3557,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "SMG Damage"
+        "value": "SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Damage / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Critical Hit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly Vindictive",
     "description": "Perfectly Vindictive: Killing a status-affected enemy grants squad Critical Hit Chance & Critical Hit Damage.",
     "obtainGuide": "SMG Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "SMG Targeted Loot (Countdown",
-      "Summit)",
+      "SMG Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -3008,7 +3589,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "banshee",
       "perfectly",
       "vindictive"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_swap_chain",
@@ -3022,23 +3608,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "SMG Damage"
+        "value": "SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Damage"
+        "value": "Damage to Targets Out of Cover / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Unwavering",
     "description": "Perfect Unwavering: Swapping to this weapon grants maximum Weapon Handling and resets on kill.",
     "obtainGuide": "SMG Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "SMG Targeted Loot (Countdown",
-      "Summit)",
+      "SMG Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -3051,7 +3639,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "mp7",
       "perfect",
       "unwavering"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_cold_relations",
@@ -3065,23 +3658,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "SMG Damage"
+        "value": "SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Damage"
+        "value": "Damage to Targets Out of Cover / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly Strained",
     "description": "Perfectly Strained: Gains Critical Hit Damage every half-second while firing continuously.",
     "obtainGuide": "SMG Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "SMG Targeted Loot (Countdown",
-      "Summit)",
+      "SMG Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -3095,7 +3690,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "19",
       "perfectly",
       "strained"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_mechanical_animal",
@@ -3109,23 +3709,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Future Perfection",
     "description": "Future Perfection: Weapon kills grant +1 Skill Tier (up to Skill Tier 6) and trigger Overcharge.",
     "obtainGuide": "AR Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "AR Targeted Loot (Countdown",
-      "Summit)",
+      "AR Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -3138,7 +3740,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "556",
       "future",
       "perfection"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_railsplitter",
@@ -3152,15 +3759,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly Accurate",
@@ -3182,7 +3792,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "21",
       "perfectly",
       "accurate"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_burn_out",
@@ -3196,23 +3811,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect On Empty",
     "description": "Perfect On Empty: Reloading from empty grants huge Weapon Handling.",
     "obtainGuide": "AR Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "AR Targeted Loot (Countdown",
-      "Summit)",
+      "AR Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -3226,7 +3843,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "on",
       "empty"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_dare",
@@ -3240,23 +3862,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "LMG Damage"
+        "value": "LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Targets Out of Cover"
+        "value": "Damage to Targets Out of Cover",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor"
+        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Flatline",
     "description": "Perfect Flatline: Amplifies Weapon & Skill Damage against Pulsed enemies.",
     "obtainGuide": "LMG Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "LMG Targeted Loot (Countdown",
-      "Summit)",
+      "LMG Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -3269,7 +3893,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "gr9",
       "perfect",
       "flatline"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_good_times",
@@ -3283,15 +3912,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "LMG Damage"
+        "value": "LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Targets Out of Cover"
+        "value": "Damage to Targets Out of Cover",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor"
+        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Fast Hands",
@@ -3316,7 +3948,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "fast",
       "hands"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_new_reliable",
@@ -3330,23 +3967,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "LMG Damage"
+        "value": "LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Targets Out of Cover"
+        "value": "Damage to Targets Out of Cover",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor"
+        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly Optimized",
     "description": "Perfectly Optimized: Huge Weapon Handling boost for rapid LMG reloads and stability.",
     "obtainGuide": "LMG Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "LMG Targeted Loot (Countdown",
-      "Summit)",
+      "LMG Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -3361,7 +4000,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "74",
       "perfectly",
       "optimized"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_tsunami",
@@ -3375,23 +4019,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Shotgun Damage"
+        "value": "Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Armor"
+        "value": "Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Chance"
+        "value": "Damage to Targets Out of Cover / Critical Hit Chance",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Pummel",
     "description": "Perfect Pummel: Consecutive shotgun kills refill the magazine and grant amplified Weapon Damage.",
     "obtainGuide": "Shotgun Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Shotgun Targeted Loot (Countdown",
-      "Summit)",
+      "Shotgun Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -3402,7 +4048,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "12",
       "perfect",
       "pummel"
-    ]
+    ],
+    "sources": [
+      "Shotgun Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_stage_left",
@@ -3416,23 +4067,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Rifle Damage"
+        "value": "Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor / Critical Hit Chance"
+        "value": "Damage to Targets Out of Cover / Damage to Armor / Critical Hit Chance",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Sledgehammer",
     "description": "Perfect Sledgehammer: Damaging a target with a grenade boosts Damage to Armor & slows movement.",
     "obtainGuide": "Rifle Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Rifle Targeted Loot (Countdown",
-      "Summit)",
+      "Rifle Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -3443,7 +4096,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "lvoa",
       "perfect",
       "sledgehammer"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_ekims_long_stick",
@@ -3457,23 +4115,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Marksman Rifle Damage"
+        "value": "Marksman Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Headshot Damage"
+        "value": "Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Ranger",
     "description": "Perfect Ranger: Amplifies Weapon Damage based on distance to target.",
     "obtainGuide": "MMR Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "MMR Targeted Loot (Countdown",
-      "Summit)",
+      "MMR Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -3490,7 +4150,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "700",
       "perfect",
       "ranger"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_scalpel",
@@ -3504,23 +4169,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Marksman Rifle Damage"
+        "value": "Marksman Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Headshot Damage"
+        "value": "Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Chance"
+        "value": "Damage to Targets Out of Cover / Critical Hit Chance",
+        "rerollable": true
       }
     ],
     "talentName": "Future Perfection",
     "description": "Future Perfection: Kills grant +1 Skill Tier and trigger Skill Overcharge.",
     "obtainGuide": "MMR Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "MMR Targeted Loot (Countdown",
-      "Summit)",
+      "MMR Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -3535,7 +4202,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "308",
       "future",
       "perfection"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_lightning_rod",
@@ -3549,19 +4221,20 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Pistol Damage"
+        "value": "Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Critical Hit Damage"
+        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Salvage",
     "description": "Perfect Salvage: Killing an enemy with this sidearm grants a high chance to refill the magazine.",
     "obtainGuide": "Pistol Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Pistol Targeted Loot (Countdown",
-      "Summit)",
+      "Pistol Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -3573,7 +4246,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "pf45",
       "perfect",
       "salvage"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_glory_daze",
@@ -3587,23 +4265,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Crit Chance / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Near Sighted",
     "description": "Perfect Near Sighted: Huge Weapon Stability bonus at the cost of reduced optimal range.",
     "obtainGuide": "AR Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "AR Targeted Loot (Countdown",
-      "Summit)",
+      "AR Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -3616,7 +4296,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "near",
       "sighted"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_manic",
@@ -3630,23 +4315,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance / Crit Damage"
+        "value": "Damage to Targets Out of Cover / Crit Chance / Crit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly Overflowing",
     "description": "Perfectly Overflowing: Every 2 reloads from empty doubles base magazine capacity.",
     "obtainGuide": "AR Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "AR Targeted Loot (Countdown",
-      "Summit)",
+      "AR Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -3657,7 +4344,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "ak",
       "perfectly",
       "overflowing"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_invisible_hand",
@@ -3671,23 +4363,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Crit Chance / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Allegro",
     "description": "Perfect Allegro: Grants permanently increased Rate of Fire for rapid burst DPS.",
     "obtainGuide": "AR Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "AR Targeted Loot (Countdown",
-      "Summit)",
+      "AR Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -3701,7 +4395,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "cqc",
       "perfect",
       "allegro"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_savage_wolverine",
@@ -3715,15 +4414,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance / Crit Damage"
+        "value": "Damage to Targets Out of Cover / Crit Chance / Crit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly Close & Personal",
@@ -3744,7 +4446,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "perfectly",
       "close",
       "personal"
-    ]
+    ],
+    "sources": [
+      "Firewall Field Research Stage 4 Crafting Blueprint (Crafting Bench)",
+      "Blueprint: Firewall Field Research Stage 4"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_the_huntsman",
@@ -3758,15 +4465,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance / Crit Damage"
+        "value": "Damage to Targets Out of Cover / Crit Chance / Crit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Frenzy",
@@ -3786,7 +4496,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "2010",
       "perfect",
       "frenzy"
-    ]
+    ],
+    "sources": [
+      "Brooklyn Hunters Ivory Chest",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_lud",
@@ -3800,23 +4515,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Crit Chance / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Streamline",
     "description": "Perfect Streamline: Grants large Weapon Damage bonus while no skills are active or on cooldown.",
     "obtainGuide": "AR Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "AR Targeted Loot (Countdown",
-      "Summit)",
+      "AR Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -3828,7 +4545,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "mk16",
       "perfect",
       "streamline"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_caretaker",
@@ -3842,15 +4564,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance / Crit Damage"
+        "value": "Damage to Targets Out of Cover / Crit Chance / Crit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Killer",
@@ -3871,7 +4596,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "enhanced",
       "perfect",
       "killer"
-    ]
+    ],
+    "sources": [
+      "Shepherd / Seasonal Event Exclusive: Earned via the Call for Backup / Shepherd Event rewards or from returning Stretch / Event Caches",
+      "Answer Agent Calls for Backup during the Shepherd Event to earn endorsements and unlock Caretaker. Also rotates into Seasonal Stretch / Event Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_emelines_guard",
@@ -3885,23 +4615,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "SMG Damage"
+        "value": "SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Damage / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Crit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Preservation",
     "description": "Perfect Preservation: Killing an enemy repairs armor over time; headshot kills double repair.",
     "obtainGuide": "SMG Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "SMG Targeted Loot (Countdown",
-      "Summit)",
+      "SMG Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -3914,7 +4646,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "p90",
       "perfect",
       "preservation"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_safety_distance",
@@ -3928,23 +4665,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "SMG Damage"
+        "value": "SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Damage / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Crit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Outsider",
     "description": "Perfect Outsider: After killing an enemy, gain massive Optimal Range and Accuracy.",
     "obtainGuide": "SMG Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "SMG Targeted Loot (Countdown",
-      "Summit)",
+      "SMG Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -3957,7 +4696,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "mpx",
       "perfect",
       "outsider"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_the_sleigher",
@@ -3971,15 +4715,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "SMG Damage"
+        "value": "SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Damage"
+        "value": "Damage to Targets Out of Cover / Crit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Hide and Seek",
@@ -4002,7 +4749,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "hide",
       "and",
       "seek"
-    ]
+    ],
+    "sources": [
+      "Winter Holiday Event / Loot Goblin: Seasonal Winter Holiday Exclusive. Drops from the Loot Goblin (Hoarder) during Winter Events or from Stretch / Event Caches",
+      "Farm the Loot Goblin (Hoarder) spawn points in Washington D.C. during the Winter Event. Open Winter Event Projects and Stretch / Event Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_cabaret",
@@ -4016,23 +4768,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "SMG Damage"
+        "value": "SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Damage / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Crit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Thunder Strike",
     "description": "Perfect Thunder Strike: Deals heavily amplified Weapon Damage to Shocked enemies.",
     "obtainGuide": "SMG Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "SMG Targeted Loot (Countdown",
-      "Summit)",
+      "SMG Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -4045,7 +4799,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "thunder",
       "strike"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_purist",
@@ -4059,23 +4818,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "SMG Damage"
+        "value": "SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Damage / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Crit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Streamline",
     "description": "Perfect Streamline: High Weapon Damage bonus while no skills are active or on cooldown.",
     "obtainGuide": "SMG Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "SMG Targeted Loot (Countdown",
-      "Summit)",
+      "SMG Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -4089,7 +4850,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "9mm",
       "perfect",
       "streamline"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_black_friday",
@@ -4103,15 +4869,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "LMG Damage"
+        "value": "LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Targets Out of Cover"
+        "value": "Damage to Targets Out of Cover",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor"
+        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly Unhinged",
@@ -4134,7 +4903,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "m249",
       "perfectly",
       "unhinged"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_quiet_roar",
@@ -4148,23 +4922,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "LMG Damage"
+        "value": "LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Targets Out of Cover"
+        "value": "Damage to Targets Out of Cover",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor"
+        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Overwhelm",
     "description": "Perfect Overwhelm: Suppressing an enemy who is not currently suppressed stacks amplified Weapon Damage.",
     "obtainGuide": "LMG Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "LMG Targeted Loot (Countdown",
-      "Summit)",
+      "LMG Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -4179,7 +4955,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "lamg",
       "perfect",
       "overwhelm"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_tabula_rasa",
@@ -4193,23 +4974,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "LMG Damage"
+        "value": "LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Targets Out of Cover"
+        "value": "Damage to Targets Out of Cover",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor"
+        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly Steady Handed",
     "description": "Perfectly Steady Handed: Hits stack Accuracy & Stability and auto-refill the magazine from reserves.",
     "obtainGuide": "LMG Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "LMG Targeted Loot (Countdown",
-      "Summit)",
+      "LMG Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -4225,7 +5008,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "perfectly",
       "steady",
       "handed"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_big_show",
@@ -4239,23 +5027,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "LMG Damage"
+        "value": "LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Targets Out of Cover"
+        "value": "Damage to Targets Out of Cover",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor"
+        "value": "Critical Hit Chance / Critical Hit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Thunder Strike",
     "description": "Perfect Thunder Strike: Deals heavily amplified Weapon Damage to Shocked enemies.",
     "obtainGuide": "LMG Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "LMG Targeted Loot (Countdown",
-      "Summit)",
+      "LMG Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -4270,7 +5060,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "thunder",
       "strike"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_the_stinger",
@@ -4284,15 +5079,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "LMG Damage"
+        "value": "LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Targets Out of Cover"
+        "value": "Damage to Targets Out of Cover",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Critical Hit Chance / Damage to Armor"
+        "value": "Critical Hit Chance / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Overwhelm",
@@ -4313,7 +5111,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "stoner",
       "lamg",
       "overwhelm"
-    ]
+    ],
+    "sources": [
+      "Refer-a-Friend Reward",
+      "Legacy Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_artists_tool",
@@ -4327,23 +5130,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Rifle Damage"
+        "value": "Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Headshot Damage / Crit Chance"
+        "value": "Damage to Targets Out of Cover / Headshot Damage / Crit Chance",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Rifleman",
     "description": "Perfect Rifleman: Consecutive headshots build stacking amplified Weapon Damage.",
     "obtainGuide": "Rifle Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Rifle Targeted Loot (Countdown",
-      "Summit)",
+      "Rifle Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -4356,7 +5161,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "cqb",
       "perfect",
       "rifleman"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_everlasting_gaze",
@@ -4370,15 +5180,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Rifle Damage"
+        "value": "Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Status Effects / Crit Chance"
+        "value": "Damage to Targets Out of Cover / Status Effects / Crit Chance",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Perpetuation",
@@ -4400,7 +5213,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "acp",
       "perfect",
       "perpetuation"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_surge",
@@ -4414,23 +5232,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Rifle Damage"
+        "value": "Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Headshot Damage"
+        "value": "Damage to Targets Out of Cover / Headshot Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Spike",
     "description": "Perfect Spike: Headshots grant elevated Skill Damage for sustained Turret & Drone builds.",
     "obtainGuide": "Rifle Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Rifle Targeted Loot (Countdown",
-      "Summit)",
+      "Rifle Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -4440,7 +5260,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "lvoa",
       "perfect",
       "spike"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_whisper",
@@ -4454,23 +5279,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Rifle Damage"
+        "value": "Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Crit Chance / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly Behind You",
     "description": "Perfectly Behind You: Deals massive amplified Weapon Damage to enemies who are not targeting you.",
     "obtainGuide": "Rifle Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Rifle Targeted Loot (Countdown",
-      "Summit)",
+      "Rifle Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -4481,7 +5308,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "perfectly",
       "behind",
       "you"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_the_cooler",
@@ -4495,15 +5327,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Rifle Damage"
+        "value": "Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Reload Speed / Swap Speed"
+        "value": "Reload Speed / Swap Speed",
+        "rerollable": true
       }
     ],
     "talentName": "Splash",
@@ -4523,7 +5358,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "water",
       "gun",
       "splash"
-    ]
+    ],
+    "sources": [
+      "Summer Seasonal Event / Loot Goblin: Summer Event Exclusive. Drops from the Loot Goblin (Hoarder) during Summer Events or from Stretch / Event Caches",
+      "Farm the Loot Goblin (Hoarder) around DCD HQ and DZ South during Summer Event weeks. Also available via Seasonal Stretch / Event Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_power_spike_1886",
@@ -4537,15 +5377,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Rifle Damage"
+        "value": "Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Headshot Damage / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Headshot Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Technophobia",
@@ -4566,7 +5409,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "action",
       "perfect",
       "technophobia"
-    ]
+    ],
+    "sources": [
+      "Year 8 Season 4 Spearfall Track, Rifle Targeted Loot",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_commando",
@@ -4580,23 +5428,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Marksman Rifle Damage"
+        "value": "Marksman Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Headshot Damage"
+        "value": "Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Damage / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Crit Damage / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly Naked",
     "description": "Perfectly Naked: Hitting an enemy with no armor grants huge Critical Hit Chance.",
     "obtainGuide": "MMR Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "MMR Targeted Loot (Countdown",
-      "Summit)",
+      "MMR Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -4611,7 +5461,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "svd",
       "perfectly",
       "naked"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_designated_hitter",
@@ -4625,23 +5480,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Marksman Rifle Damage"
+        "value": "Marksman Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Headshot Damage"
+        "value": "Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Reload Speed"
+        "value": "Damage to Targets Out of Cover / Reload Speed",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Reformation",
     "description": "Perfect Reformation: Headshots significantly boost Skill Repair output for healers.",
     "obtainGuide": "MMR Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "MMR Targeted Loot (Countdown",
-      "Summit)",
+      "MMR Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -4656,7 +5513,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "sr",
       "perfect",
       "reformation"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_pinprick",
@@ -4670,15 +5532,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Marksman Rifle Damage"
+        "value": "Marksman Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Headshot Damage"
+        "value": "Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect First Blood",
@@ -4703,7 +5568,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "first",
       "blood"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_the_darkness",
@@ -4717,23 +5587,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Marksman Rifle Damage"
+        "value": "Marksman Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Headshot Damage"
+        "value": "Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Eyeless",
     "description": "Perfect Eyeless: Deals amplified Weapon Damage to Blinded enemies and blinds every third kill.",
     "obtainGuide": "MMR Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "MMR Targeted Loot (Countdown",
-      "Summit)",
+      "MMR Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -4749,7 +5621,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "carbon",
       "perfect",
       "eyeless"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_relic",
@@ -4763,23 +5640,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Marksman Rifle Damage"
+        "value": "Marksman Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Headshot Damage"
+        "value": "Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Determined",
     "description": "Perfect Determined: After a headshot kill, your next shot is guaranteed to count as a headshot.",
     "obtainGuide": "MMR Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "MMR Targeted Loot (Countdown",
-      "Summit)",
+      "MMR Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -4793,7 +5672,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "g28",
       "perfect",
       "determined"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_brutus",
@@ -4807,23 +5691,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Marksman Rifle Damage"
+        "value": "Marksman Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Headshot Damage"
+        "value": "Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Damage to Armor",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly Behind You",
     "description": "Perfectly Behind You: Massively amplifies Weapon Damage against enemies not targeting you (pairs with Decoy).",
     "obtainGuide": "MMR Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "MMR Targeted Loot (Countdown",
-      "Summit)",
+      "MMR Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -4839,7 +5725,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "perfectly",
       "behind",
       "you"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_oh_carol",
@@ -4853,15 +5744,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Marksman Rifle Damage"
+        "value": "Marksman Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Headshot Damage"
+        "value": "Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Reload Speed"
+        "value": "Damage to Targets Out of Cover / Reload Speed",
+        "rerollable": true
       }
     ],
     "talentName": "Glittering Light",
@@ -4886,7 +5780,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "carbine",
       "glittering",
       "light"
-    ]
+    ],
+    "sources": [
+      "Winter Holiday Event / Loot Goblin: Seasonal Winter Holiday Exclusive. Drops from the Loot Goblin (Hoarder) during Winter Events or from Stretch / Event Caches",
+      "Farm the Loot Goblin (Hoarder) spawn points in Washington D.C. during the Winter Event. Open Winter Event Projects and Stretch / Event Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_handbasket",
@@ -4900,15 +5799,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Marksman Rifle Damage"
+        "value": "Marksman Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Headshot Damage"
+        "value": "Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Damage to Armor"
+        "value": "Damage to Targets Out of Cover / Damage to Armor",
+        "rerollable": true
       }
     ],
     "description": "High-damage Named SVD platform with flexible rollable talent slot for Headhunter or Determined setups.",
@@ -4928,7 +5830,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "auto",
       "mmr",
       "svd"
-    ]
+    ],
+    "sources": [
+      "Spring / Easter Seasonal Event: Seasonal Event Exclusive. Drops from Spring/Easter Event Projects, Loot Goblin spawns, and Stretch / Event Caches",
+      "Complete Spring/Easter Event Projects or hunt the Loot Goblin while the event is active. Open Stretch / Event Caches during seasonal reruns"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_cuelebre",
@@ -4942,23 +5849,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Shotgun Damage"
+        "value": "Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Armor"
+        "value": "Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance"
+        "value": "Damage to Targets Out of Cover / Crit Chance",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Jazz Hands",
     "description": "Perfect Jazz Hands: Dramatically accelerates Reload Speed for hard-hitting M870 shell loops.",
     "obtainGuide": "Shotgun Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Shotgun Targeted Loot (Countdown",
-      "Summit)",
+      "Shotgun Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -4973,7 +5882,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "jazz",
       "hands"
-    ]
+    ],
+    "sources": [
+      "Shotgun Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_the_send_off",
@@ -4987,15 +5901,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Shotgun Damage"
+        "value": "Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Armor"
+        "value": "Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance"
+        "value": "Damage to Targets Out of Cover / Crit Chance",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly Distance",
@@ -5016,7 +5933,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "ksg",
       "perfectly",
       "distance"
-    ]
+    ],
+    "sources": [
+      "Technician Field Research Stage 4 Crafting Blueprint (Crafting Bench)",
+      "Blueprint: Technician Field Research Stage 4"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_enforcer",
@@ -5030,15 +5952,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Shotgun Damage"
+        "value": "Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Armor"
+        "value": "Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance"
+        "value": "Damage to Targets Out of Cover / Crit Chance",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Pummel",
@@ -5057,7 +5982,11 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "90",
       "perfect",
       "pummel"
-    ]
+    ],
+    "sources": [
+      "Warlords of New York Pre-Order / Legacy Named Shotgun Pool"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_boomstick",
@@ -5071,23 +6000,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Shotgun Damage"
+        "value": "Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Armor"
+        "value": "Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Reload Speed"
+        "value": "Damage to Targets Out of Cover / Reload Speed",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Pumped Up",
     "description": "Perfect Pumped Up: Reloading boosts Weapon Damage per shell loaded for lethal double-barrel burst.",
     "obtainGuide": "Shotgun Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Shotgun Targeted Loot (Countdown",
-      "Summit)",
+      "Shotgun Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -5099,7 +6030,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "pumped",
       "up"
-    ]
+    ],
+    "sources": [
+      "Shotgun Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_like_glue",
@@ -5113,23 +6049,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Shotgun Damage"
+        "value": "Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Armor"
+        "value": "Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance / Crit Damage"
+        "value": "Damage to Targets Out of Cover / Crit Chance / Crit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Brazen",
     "description": "Perfect Brazen: Grants huge amplified Weapon Damage per pellet landed on target.",
     "obtainGuide": "Shotgun Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Shotgun Targeted Loot (Countdown",
-      "Summit)",
+      "Shotgun Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -5143,7 +6081,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "90",
       "perfect",
       "brazen"
-    ]
+    ],
+    "sources": [
+      "Shotgun Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_thorn",
@@ -5157,23 +6100,25 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Shotgun Damage"
+        "value": "Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Armor"
+        "value": "Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance"
+        "value": "Damage to Targets Out of Cover / Crit Chance",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Brazen",
     "description": "Perfect Brazen: Amplifies subsequent shotgun blast damage dramatically per pellet hit.",
     "obtainGuide": "Shotgun Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Shotgun Targeted Loot (Countdown",
-      "Summit)",
+      "Shotgun Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -5186,7 +6131,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "12",
       "perfect",
       "brazen"
-    ]
+    ],
+    "sources": [
+      "Shotgun Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_backup_boomstick",
@@ -5200,22 +6150,24 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Shotgun Damage (Sidearm)"
+        "value": "Shotgun Damage (Sidearm)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Armor"
+        "value": "Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance"
+        "value": "Damage to Targets Out of Cover / Crit Chance",
+        "rerollable": true
       }
     ],
     "description": "Rollable Talent (Brazen / Pummel / Close & Personal) on a high-burst sidearm double-barrel.",
     "obtainGuide": "Pistol Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Pistol Targeted Loot (Countdown",
-      "Summit)",
+      "Pistol Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -5227,7 +6179,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "sawed",
       "off",
       "shotgun"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_mozambique_special",
@@ -5241,19 +6198,20 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Pistol Damage"
+        "value": "Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Headshot Damage / Crit Damage"
+        "value": "Damage to Targets Out of Cover / Headshot Damage / Crit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Breadbasket",
     "description": "Perfect Breadbasket: Landing body shots stacks massive Headshot Damage for your next headshot.",
     "obtainGuide": "Pistol Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Pistol Targeted Loot (Countdown",
-      "Summit)",
+      "Pistol Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -5265,7 +6223,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "m1911",
       "perfect",
       "breadbasket"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_prophet",
@@ -5279,19 +6242,20 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Pistol Damage"
+        "value": "Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Headshot Damage"
+        "value": "Damage to Targets Out of Cover / Headshot Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Determined",
     "description": "Perfect Determined: Headshot kills guarantee your next body shot lands as a full Headshot.",
     "obtainGuide": "Pistol Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Pistol Targeted Loot (Countdown",
-      "Summit)",
+      "Pistol Targeted Loot (Countdown / Summit)",
       "Named Item Caches"
     ],
     "tags": [
@@ -5304,7 +6268,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "magnum",
       "perfect",
       "determined"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_harvest",
@@ -5318,11 +6287,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Pistol Damage"
+        "value": "Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Headshot Damage"
+        "value": "Damage to Targets Out of Cover / Headshot Damage",
+        "rerollable": true
       }
     ],
     "description": "Highest base per-shot damage revolver sidearm with flexible talent slot (Determined / Flatline).",
@@ -5341,7 +6312,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "model",
       "686",
       "magnum"
-    ]
+    ],
+    "sources": [
+      "Autumn / Halloween Event / Loot Goblin: Seasonal Event Exclusive. Drops from the Loot Goblin (Hoarder) during Autumn/Halloween Events or from Stretch / Event Caches",
+      "Farm the Loot Goblin (Hoarder) in Washington D.C. during the Autumn/Halloween Event. Open Stretch / Event Caches when the seasonal pool rotates back"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_maxim_9",
@@ -5355,11 +6331,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Pistol Damage"
+        "value": "Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Headshot Damage"
+        "value": "Damage to Targets Out of Cover / Headshot Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Spike",
@@ -5378,7 +6356,11 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "suppressed",
       "perfect",
       "spike"
-    ]
+    ],
+    "sources": [
+      "Technician Specialization Skill Tree Unlock"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_p320_xcompact",
@@ -5392,11 +6374,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Pistol Damage"
+        "value": "Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance"
+        "value": "Damage to Targets Out of Cover / Crit Chance",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Preservation",
@@ -5416,7 +6400,11 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "spec",
       "perfect",
       "preservation"
-    ]
+    ],
+    "sources": [
+      "Gunner Specialization Skill Tree Unlock"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_diceros_special",
@@ -5430,11 +6418,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Pistol Damage"
+        "value": "Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Headshot Damage"
+        "value": "Damage to Targets Out of Cover / Headshot Damage",
+        "rerollable": true
       }
     ],
     "description": "Optimized revolver sidearm built for quick weakpoint bursts and reliable shield combat.",
@@ -5451,7 +6441,11 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "sidearm",
       "demolitionist",
       "spec"
-    ]
+    ],
+    "sources": [
+      "Demolitionist Specialization Skill Tree Unlock"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_sharpshooter_93r",
@@ -5465,11 +6459,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Pistol Damage"
+        "value": "Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance"
+        "value": "Damage to Targets Out of Cover / Crit Chance",
+        "rerollable": true
       }
     ],
     "description": "High-cadence 3-round burst sidearm ideal for finishing low-HP rushers between sniper shots.",
@@ -5486,7 +6482,11 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "sidearm",
       "round",
       "burst"
-    ]
+    ],
+    "sources": [
+      "Sharpshooter Specialization Skill Tree Unlock"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_survivalist_d50",
@@ -5500,11 +6500,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Pistol Damage"
+        "value": "Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Headshot Damage"
+        "value": "Damage to Targets Out of Cover / Headshot Damage",
+        "rerollable": true
       }
     ],
     "description": "Heavy caliber Survivalist sidearm designed for high single-shot punch alongside support loadouts.",
@@ -5521,7 +6523,11 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "sidearm",
       "deagle",
       "50"
-    ]
+    ],
+    "sources": [
+      "Survivalist Specialization Skill Tree Unlock"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_firestarter",
@@ -5535,15 +6541,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Shotgun Damage (Sidearm)"
+        "value": "Shotgun Damage (Sidearm)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Damage to Armor"
+        "value": "Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Status Effects / Damage to Targets Out of Cover"
+        "value": "Status Effects / Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "talentName": "Primer Rounds",
@@ -5564,7 +6573,11 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "spec",
       "primer",
       "rounds"
-    ]
+    ],
+    "sources": [
+      "Firewall Specialization Skill Tree Unlock"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_blackout_x45",
@@ -5578,11 +6591,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Pistol Damage"
+        "value": "Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Crit Chance / Headshot Damage"
+        "value": "Damage to Targets Out of Cover / Crit Chance / Headshot Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Technophobia",
@@ -5602,7 +6617,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "tactical",
       "perfect",
       "technophobia"
-    ]
+    ],
+    "sources": [
+      "Year 8 Season 4 Spearfall Track, Pistol Targeted Loot",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_quickstep",
@@ -5616,11 +6636,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Pistol Damage"
+        "value": "Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Swap Speed / Critical Hit Chance"
+        "value": "Damage to Targets Out of Cover / Swap Speed / Critical Hit Chance",
+        "rerollable": true
       }
     ],
     "talentName": "Quickstep",
@@ -5639,7 +6661,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "sidearm",
       "tactical",
       "m1911"
-    ]
+    ],
+    "sources": [
+      "Seasonal Event Exclusive (Halloween / Valentine's): Seasonal Event Exclusive (Halloween / Valentine's). Drops from mini-warhounds in The Houndsman / Bloody Houndsman bounties (join a player who still has the bounty saved) or from Stretch / Event Caches",
+      "Houndsman Bounties: Hunt mini-warhounds during The Houndsman / Bloody Houndsman seasonal bounties. Off-Season"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_rabid_d50",
@@ -5653,11 +6680,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Pistol Damage"
+        "value": "Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Headshot Damage / Critical Hit Damage"
+        "value": "Damage to Targets Out of Cover / Headshot Damage / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Rabid",
@@ -5679,7 +6708,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "50",
       "seasonal",
       "event"
-    ]
+    ],
+    "sources": [
+      "Year 7/8 Seasonal Event",
+      "Event Caches: Seasonal Event Exclusive. Drops from Seasonal Event Bounties, Event Projects, and Stretch / Event Caches",
+      "Farm active Seasonal Event Bounties and limited-time Event Projects. Open Stretch / Event Caches whenever available"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_first_bloom",
@@ -5693,15 +6728,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Assault Rifle Damage"
+        "value": "Assault Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Critical Hit Damage"
+        "value": "Damage to Targets Out of Cover / Critical Hit Chance / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "First Bloom",
@@ -5721,7 +6759,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "rifle",
       "seasonal",
       "event"
-    ]
+    ],
+    "sources": [
+      "Year 7/8 Spring Seasonal Event",
+      "Event Caches: Seasonal Event Exclusive. Complete Spring Event Projects/Bounties or open Stretch / Event Caches",
+      "Complete Spring Seasonal Event Projects and Event Bounties while the event is live. Open Stretch Goal / Event Caches during off-season rerun weeks"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_lichtenberg",
@@ -5735,15 +6779,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Rifle Damage"
+        "value": "Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable 3rd",
-        "value": "Damage to Targets Out of Cover / Status Effects / Critical Hit Chance"
+        "value": "Damage to Targets Out of Cover / Status Effects / Critical Hit Chance",
+        "rerollable": true
       }
     ],
     "talentName": "Arcing Discharge",
@@ -5764,7 +6811,13 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "variant",
       "arcing",
       "discharge"
-    ]
+    ],
+    "sources": [
+      "Year 7/8 Seasonal Event",
+      "Event Caches: Seasonal Event Exclusive. Drops from Year 7/8 Seasonal Event rewards, Event Bounties, and Stretch / Event Caches",
+      "Complete active Year 7/8 Seasonal Event tracks and limited-time Event Bounties. Open Stretch / Event Caches during seasonal rerun windows"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_acr",
@@ -5778,15 +6831,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Balanced 650 RPM assault rifle with controllable vertical recoil and flexible talent rolls.",
@@ -5802,7 +6858,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_acr_e",
@@ -5816,15 +6877,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Enhanced ACR variant with crisp stability and full four-slot weapon mod support.",
@@ -5840,7 +6904,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_ak_m",
@@ -5854,15 +6923,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Hard-hitting 600 RPM assault rifle delivering top-tier per-bullet damage.",
@@ -5878,7 +6950,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_bm_ak_m",
@@ -5892,15 +6969,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Tactical AK-M frame built for high base bullet damage and full mod customization.",
@@ -5918,7 +6998,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_mil_ak_m",
@@ -5932,15 +7017,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Heavy-hitting military AK-M platform favored for sustained DPS and Strained/Optimist setups.",
@@ -5957,7 +7045,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_aug_a3_cqc",
@@ -5971,15 +7064,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Bullpup 680 RPM assault rifle with tight handling and strong mid-range accuracy.",
@@ -5997,7 +7093,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_ctar_21",
@@ -6011,15 +7112,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "High-RPM 900 RPM bullpup assault rifle ideal for rapid Striker stack generation.",
@@ -6036,7 +7140,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_f2000",
@@ -6050,15 +7159,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "850 RPM bullpup assault rifle with flat recoil and strong burst output.",
@@ -6074,7 +7186,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_fal",
@@ -6088,15 +7205,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Heavy 650 RPM battle rifle delivering high single-shot punch with a compact magazine.",
@@ -6112,7 +7232,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_fal_sa58",
@@ -6126,15 +7251,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Modernized FAL platform with high bullet damage and steady mid-range precision.",
@@ -6152,7 +7280,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_fal_sa58_para",
@@ -6166,15 +7299,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Compact paratrooper FAL offering crisp handling and heavy per-round damage.",
@@ -6193,7 +7329,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_g36_c",
@@ -6207,15 +7348,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Compact 750 RPM assault rifle with strong reload speed and forgiving stability.",
@@ -6231,7 +7375,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_g36_enhanced",
@@ -6245,15 +7394,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Well-rounded 750 RPM G36 variant supporting every standard weapon talent.",
@@ -6270,7 +7422,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_mil_g36",
@@ -6284,15 +7441,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Reliable 750 RPM service assault rifle suited for all-around PvE DPS.",
@@ -6309,7 +7469,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_honey_badger",
@@ -6323,15 +7488,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Integrally suppressed 800 RPM carbine with high burst damage and agile handling.",
@@ -6348,7 +7516,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_mk16",
@@ -6362,15 +7535,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Steady 625 RPM assault rifle offering high per-bullet damage and easy recoil control.",
@@ -6386,7 +7562,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_socom_mk16",
@@ -6400,15 +7581,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Special-operations Mk16 frame tuned for sustained accuracy at medium range.",
@@ -6425,7 +7609,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_tactical_mk16",
@@ -6439,15 +7628,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Tactical Mk16 chassis with full rail attachments and dependable bullet damage.",
@@ -6464,7 +7656,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_custom_p416_g3",
@@ -6478,15 +7675,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "750 RPM workhorse assault rifle featuring rapid reloads and low recoil.",
@@ -6504,7 +7704,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_mil_p416",
@@ -6518,15 +7723,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Reliable 750 RPM P416 variant pairing responsive handling with open talent slots.",
@@ -6543,7 +7751,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_pdr",
@@ -6557,15 +7770,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Compact 700 RPM bullpup carbine combining high damage per shot with nimble handling.",
@@ -6581,7 +7797,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_sig_556",
@@ -6595,15 +7816,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "720 RPM precision assault rifle balancing high accuracy with strong sustained DPS.",
@@ -6620,7 +7844,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_ar_tkb_408",
@@ -6634,15 +7863,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% AR Damage"
+        "value": "15% AR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Health Damage"
+        "value": "21% Health Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Hard-hitting 600 RPM bullpup assault rifle supporting the Technician Linked Laser Pointer.",
@@ -6659,7 +7891,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "assault",
       "rifle",
       "ar"
-    ]
+    ],
+    "sources": [
+      "AR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Assault Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_aug_a3_para_xs",
@@ -6673,15 +7910,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Heavy-hitting 725 RPM submachine gun with extended range for an SMG.",
@@ -6700,7 +7940,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "submachine",
       "gun",
       "smg"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_enh_aug_a3p",
@@ -6714,15 +7959,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Balanced bullpup SMG with high per-bullet damage and steady accuracy.",
@@ -6740,7 +7988,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "submachine",
       "gun",
       "smg"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_tac_aug_a3p",
@@ -6754,15 +8007,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Tactical AUG SMG platform supporting full mod slots and flexible close-quarters talents.",
@@ -6780,7 +8036,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "submachine",
       "gun",
       "smg"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_cmmg_banshee",
@@ -6794,15 +8055,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "900 RPM premier close-range SMG with fast reloads and top burst DPS.",
@@ -6819,7 +8083,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "submachine",
       "gun",
       "smg"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_converted_smg9",
@@ -6833,15 +8102,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "825 RPM submachine gun with a generous magazine and easy recoil control.",
@@ -6857,7 +8129,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "end",
       "submachine",
       "gun"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_converted_smg9_a2",
@@ -6871,15 +8148,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Upgraded SMG-9 variant offering tight grouping and dependable close-range output.",
@@ -6896,7 +8176,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "end",
       "submachine",
       "gun"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_mp5a2",
@@ -6910,15 +8195,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Classic 800 RPM submachine gun balancing accuracy, magazine size, and burst damage.",
@@ -6934,7 +8222,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "submachine",
       "gun",
       "smg"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_mp5_n",
@@ -6948,15 +8241,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Naval MP5 variant with smooth handling and full rail customization.",
@@ -6972,7 +8268,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "submachine",
       "gun",
       "smg"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_mp5_st",
@@ -6986,15 +8287,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Versatile 800 RPM MP5 variant accepting long optics and standard SMG mods.",
@@ -7011,7 +8315,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "submachine",
       "gun",
       "smg"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_mp7",
@@ -7025,15 +8334,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "950 RPM rapid-fire personal defense weapon built for aggressive close-quarters bursts.",
@@ -7049,7 +8361,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "submachine",
       "gun",
       "smg"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_mpx",
@@ -7063,15 +8380,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "850 RPM top-tier submachine gun combining high base damage with long optimal range.",
@@ -7087,7 +8407,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "submachine",
       "gun",
       "smg"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_p90",
@@ -7101,15 +8426,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "900 RPM high-capacity SMG featuring a 50-round magazine for sustained fire.",
@@ -7125,7 +8453,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "submachine",
       "gun",
       "smg"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_police_t821",
@@ -7139,15 +8472,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Slow-firing 550 RPM SMG delivering massive per-bullet damage.",
@@ -7164,7 +8500,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "submachine",
       "gun",
       "smg"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_bm_t821",
@@ -7178,15 +8519,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Hard-hitting 550 RPM T821 frame ideal for Strained and sustained crit builds.",
@@ -7204,7 +8548,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "submachine",
       "gun",
       "smg"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_pp19",
@@ -7218,15 +8567,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "700 RPM helical-magazine SMG carrying 53 base rounds for extended engagements.",
@@ -7243,7 +8595,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "submachine",
       "gun",
       "smg"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_enh_pp19",
@@ -7257,15 +8614,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Upgraded 53-round PP-19 built for relentless sustained fire without frequent reloads.",
@@ -7283,7 +8643,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "submachine",
       "gun",
       "smg"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_police_ump45",
@@ -7297,15 +8662,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "600 RPM heavy-caliber SMG with high bullet damage and manageable recoil.",
@@ -7323,7 +8691,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "submachine",
       "gun",
       "smg"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_tac_ump45",
@@ -7337,15 +8710,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Tactical .45 ACP UMP frame suited for controlled mid-to-close range crits.",
@@ -7363,7 +8739,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "submachine",
       "gun",
       "smg"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_tommy_gun",
@@ -7377,15 +8758,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "800 RPM drum-fed classic submachine gun with a large magazine for close combat.",
@@ -7401,7 +8785,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "end",
       "submachine",
       "smg"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_m1928",
@@ -7415,15 +8804,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Heavy-hitting 600 RPM classic submachine gun packing high single-round damage.",
@@ -7439,7 +8831,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "submachine",
       "gun",
       "smg"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_vector_45",
@@ -7453,15 +8850,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "1200 RPM shredder SMG ideal for instant Striker stacks and Close & Personal bursts.",
@@ -7479,7 +8879,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "submachine",
       "gun",
       "smg"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_vector_sbr_45",
@@ -7493,15 +8898,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Short-barrel 1200 RPM .45 Vector with blazing fire rate and Linked Laser Pointer support.",
@@ -7520,7 +8928,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "submachine",
       "gun",
       "smg"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_vector_sbr_9mm",
@@ -7534,15 +8947,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "1200 RPM 9mm Vector offering a larger magazine for extended high-RPM bursts.",
@@ -7560,7 +8976,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "submachine",
       "gun",
       "smg"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_smg_tac_vector_9mm",
@@ -7574,15 +8995,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% SMG Damage"
+        "value": "15% SMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "21% Crit Chance"
+        "value": "21% Crit Chance",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Tactical 1200 RPM 9mm Vector supporting full attachments and top burst DPS.",
@@ -7601,7 +9025,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "submachine",
       "gun",
       "smg"
-    ]
+    ],
+    "sources": [
+      "SMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Submachine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_lmg_bm_m60_e6",
@@ -7615,15 +9044,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% LMG Damage"
+        "value": "15% LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% DTTOC"
+        "value": "12% DTTOC",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "100-round 500 RPM belt-fed LMG delivering massive per-bullet suppression damage.",
@@ -7643,7 +9075,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "machine",
       "gun",
       "lmg"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Light Machine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_lmg_classic_m60",
@@ -7657,15 +9094,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% LMG Damage"
+        "value": "15% LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% DTTOC"
+        "value": "12% DTTOC",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Heavy-duty 100-round LMG built for sustained fire and Unhinged or Frenzy setups.",
@@ -7683,7 +9123,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "machine",
       "gun",
       "lmg"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Light Machine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_lmg_mil_m60_e4",
@@ -7697,15 +9142,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% LMG Damage"
+        "value": "15% LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% DTTOC"
+        "value": "12% DTTOC",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Military-spec M60 belt-fed LMG pairing high bullet damage with full mod rails.",
@@ -7724,7 +9172,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "machine",
       "gun",
       "lmg"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Light Machine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_lmg_m249_b",
@@ -7738,15 +9191,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% LMG Damage"
+        "value": "15% LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% DTTOC"
+        "value": "12% DTTOC",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "550 RPM 100-round belt-fed squad automatic weapon with strong sustained output.",
@@ -7763,7 +9219,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "machine",
       "gun",
       "lmg"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Light Machine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_lmg_tac_m249_para",
@@ -7777,15 +9238,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% LMG Damage"
+        "value": "15% LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% DTTOC"
+        "value": "12% DTTOC",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Compact 100-round M249 variant balancing belt capacity with responsive handling.",
@@ -7804,7 +9268,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "machine",
       "gun",
       "lmg"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Light Machine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_lmg_mil_mk46",
@@ -7818,15 +9287,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% LMG Damage"
+        "value": "15% LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% DTTOC"
+        "value": "12% DTTOC",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "550 RPM belt-fed LMG built for steady suppression and heavy target-out-of-cover damage.",
@@ -7844,7 +9316,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "machine",
       "gun",
       "lmg"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Light Machine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_lmg_mg5",
@@ -7858,15 +9335,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% LMG Damage"
+        "value": "15% LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% DTTOC"
+        "value": "12% DTTOC",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "800 RPM high-rate-of-fire belt-fed LMG excelling at burst DPS and Fast Hands loops.",
@@ -7883,7 +9363,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "machine",
       "gun",
       "lmg"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Light Machine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_lmg_infantry_mg5",
@@ -7897,15 +9382,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% LMG Damage"
+        "value": "15% LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% DTTOC"
+        "value": "12% DTTOC",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "800 RPM Infantry MG5 variant with full mod support for rapid sustained LMG DPS.",
@@ -7923,7 +9411,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "machine",
       "gun",
       "lmg"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Light Machine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_lmg_bm_rpk74_e",
@@ -7937,15 +9430,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% LMG Damage"
+        "value": "15% LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% DTTOC"
+        "value": "12% DTTOC",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "650 RPM magazine-fed LMG offering AR-like reload speeds with LMG out-of-cover damage.",
@@ -7965,7 +9461,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "machine",
       "gun",
       "lmg"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Light Machine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_lmg_classic_rpk74",
@@ -7979,15 +9480,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% LMG Damage"
+        "value": "15% LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% DTTOC"
+        "value": "12% DTTOC",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Fast-reloading 650 RPM magazine-fed LMG suited for aggressive run-and-gun LMG builds.",
@@ -8006,7 +9510,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "machine",
       "gun",
       "lmg"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Light Machine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_lmg_mil_rpk74_m",
@@ -8020,15 +9529,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% LMG Damage"
+        "value": "15% LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% DTTOC"
+        "value": "12% DTTOC",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Modernized magazine-fed RPK-74 combining crisp reloads with high bullet damage.",
@@ -8047,7 +9559,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "machine",
       "gun",
       "lmg"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Light Machine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_lmg_custom_l86_a2",
@@ -8061,15 +9578,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% LMG Damage"
+        "value": "15% LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% DTTOC"
+        "value": "12% DTTOC",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "610 RPM bullpup magazine-fed LMG with tight accuracy and rapid reloads.",
@@ -8088,7 +9608,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "machine",
       "gun",
       "lmg"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Light Machine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_lmg_mil_l86_lsw",
@@ -8102,15 +9627,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% LMG Damage"
+        "value": "15% LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% DTTOC"
+        "value": "12% DTTOC",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Accurate magazine-fed light support weapon with quick reload cycles.",
@@ -8129,7 +9657,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "machine",
       "gun",
       "lmg"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Light Machine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_lmg_iwi_negev",
@@ -8143,15 +9676,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% LMG Damage"
+        "value": "15% LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% DTTOC"
+        "value": "12% DTTOC",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "850 RPM 100-round belt-fed LMG built for high-volume suppression and stack building.",
@@ -8169,7 +9705,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "machine",
       "gun",
       "lmg"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Light Machine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_lmg_stoner_lamg",
@@ -8183,15 +9724,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% LMG Damage"
+        "value": "15% LMG Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% DTTOC"
+        "value": "12% DTTOC",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "200-round belt-fed LMG with low recoil for uninterrupted sustained fire.",
@@ -8209,7 +9753,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "machine",
       "gun",
       "lmg"
-    ]
+    ],
+    "sources": [
+      "LMG Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Light Machine Gun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_rifle_1886",
@@ -8223,15 +9772,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Rifle Damage"
+        "value": "15% Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "17% Crit Damage"
+        "value": "17% Crit Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Lever-action heavy rifle packing massive single-shot headshot and Determined damage.",
@@ -8245,7 +9797,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "rifle"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_rifle_acr_ss",
@@ -8259,15 +9816,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Rifle Damage"
+        "value": "15% Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "17% Crit Damage"
+        "value": "17% Crit Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Semi-auto marksman-style rifle with crisp handling and steady follow-up shots.",
@@ -8282,7 +9842,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "rifle"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_rifle_lightweight_m4",
@@ -8296,15 +9861,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Rifle Damage"
+        "value": "15% Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "17% Crit Damage"
+        "value": "17% Crit Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "360 RPM fast-firing semi-auto rifle with low recoil and responsive stability.",
@@ -8319,7 +9887,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "rifle"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_rifle_lvoa_c",
@@ -8333,15 +9906,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Rifle Damage"
+        "value": "15% Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "17% Crit Damage"
+        "value": "17% Crit Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "380 RPM rapid semi-auto tactical rifle built for fast target transitions.",
@@ -8355,7 +9931,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "rifle"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_rifle_m1a_cqb",
@@ -8369,15 +9950,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Rifle Damage"
+        "value": "15% Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "17% Crit Damage"
+        "value": "17% Crit Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "320 RPM close-quarters battle rifle offering high sustained DPS at short-to-mid range.",
@@ -8392,7 +9976,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "rifle"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_rifle_socom_m1a",
@@ -8406,15 +9995,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Rifle Damage"
+        "value": "15% Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "17% Crit Damage"
+        "value": "17% Crit Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "320 RPM tactical M1A variant with full mod support and strong burst damage.",
@@ -8429,7 +10021,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "rifle"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_rifle_m16a2",
@@ -8443,15 +10040,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Rifle Damage"
+        "value": "15% Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "17% Crit Damage"
+        "value": "17% Crit Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Three-round burst rifle delivering controllable bursts with generous ammo economy.",
@@ -8465,7 +10065,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "rifle"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_rifle_mil_mk17",
@@ -8479,15 +10084,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Rifle Damage"
+        "value": "15% Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "17% Crit Damage"
+        "value": "17% Crit Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "275 RPM heavy battle rifle pairing a 20-round magazine with high per-shot damage.",
@@ -8502,7 +10110,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "rifle"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_rifle_police_mk17",
@@ -8516,15 +10129,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Rifle Damage"
+        "value": "15% Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "17% Crit Damage"
+        "value": "17% Crit Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Hard-hitting 275 RPM Mk17 platform prized for precision mid-range rifle builds.",
@@ -8539,7 +10155,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "rifle"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_rifle_resolute_mk47",
@@ -8553,15 +10174,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Rifle Damage"
+        "value": "15% Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "17% Crit Damage"
+        "value": "17% Crit Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "275 RPM 7.62 semi-auto rifle offering high base damage and solid stability.",
@@ -8576,7 +10200,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "rifle"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_rifle_sig_716",
@@ -8590,15 +10219,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Rifle Damage"
+        "value": "15% Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "17% Crit Damage"
+        "value": "17% Crit Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "320 RPM precision rifle balancing rapid cadence with strong per-round punch.",
@@ -8613,7 +10245,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "rifle"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_rifle_sig_716_cqb",
@@ -8627,15 +10264,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Rifle Damage"
+        "value": "15% Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "17% Crit Damage"
+        "value": "17% Crit Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Compact SIG 716 frame with snappy handling and reliable mid-range burst.",
@@ -8651,7 +10291,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "rifle"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_rifle_uic15_mod2",
@@ -8665,15 +10310,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Rifle Damage"
+        "value": "15% Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "17% Crit Damage"
+        "value": "17% Crit Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "240 RPM high-capacity 30-round rifle with laser-like stability and accuracy.",
@@ -8688,7 +10336,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "rifle"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_rifle_urban_mdr",
@@ -8702,15 +10355,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Rifle Damage"
+        "value": "15% Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "17% Crit Damage"
+        "value": "17% Crit Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "360 RPM bullpup battle rifle with tight grouping and fast follow-up fire.",
@@ -8725,7 +10381,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "rifle"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_rifle_usc_45",
@@ -8739,15 +10400,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Rifle Damage"
+        "value": "15% Rifle Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "17% Crit Damage"
+        "value": "17% Crit Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "420 RPM ultra-fast semi-auto carbine with minimal recoil and quick reloads.",
@@ -8763,7 +10427,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "rifle"
-    ]
+    ],
+    "sources": [
+      "Rifle Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_mmr_classic_m44",
@@ -8777,15 +10446,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% MMR Damage"
+        "value": "15% MMR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "111% Headshot Damage"
+        "value": "111% Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Heavy bolt-action sniper rifle with immense single-shot headshot potential.",
@@ -8803,7 +10475,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "marksman",
       "rifle",
       "mmr"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Marksman Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_mmr_custom_m44",
@@ -8817,15 +10494,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% MMR Damage"
+        "value": "15% MMR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "111% Headshot Damage"
+        "value": "111% Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Modernized magazine-fed M44 bolt-action rifle supporting full optic and barrel mods.",
@@ -8842,7 +10522,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "marksman",
       "rifle",
       "mmr"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Marksman Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_mmr_hunting_m44",
@@ -8856,15 +10541,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% MMR Damage"
+        "value": "15% MMR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "111% Headshot Damage"
+        "value": "111% Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "High-damage bolt-action hunting rifle suited for one-shot Hotshot and Headhunter builds.",
@@ -8881,7 +10569,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "marksman",
       "rifle",
       "mmr"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Marksman Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_mmr_m700_carbon",
@@ -8895,15 +10588,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% MMR Damage"
+        "value": "15% MMR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "111% Headshot Damage"
+        "value": "111% Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Magazine-fed bolt-action MMR combining fast reloads with heavy single-shot damage.",
@@ -8920,7 +10616,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "marksman",
       "rifle",
       "mmr"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Marksman Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_mmr_m700_tactical",
@@ -8934,15 +10635,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% MMR Damage"
+        "value": "15% MMR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "111% Headshot Damage"
+        "value": "111% Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Tactical magazine-fed M700 platform with full rail attachments for sniper setups.",
@@ -8959,7 +10663,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "marksman",
       "rifle",
       "mmr"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Marksman Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_mmr_sr1",
@@ -8973,15 +10682,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% MMR Damage"
+        "value": "15% MMR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "111% Headshot Damage"
+        "value": "111% Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Precision magazine-fed bolt-action sniper rifle built for Headhunter and Determined chains.",
@@ -8997,7 +10709,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "marksman",
       "rifle",
       "mmr"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Marksman Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_mmr_covert_srs",
@@ -9011,15 +10728,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% MMR Damage"
+        "value": "15% MMR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "111% Headshot Damage"
+        "value": "111% Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Compact bullpup bolt-action sniper rifle with agile handling and fast magazine reloads.",
@@ -9036,7 +10756,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "marksman",
       "rifle",
       "mmr"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Marksman Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_mmr_srs_a1",
@@ -9050,15 +10775,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% MMR Damage"
+        "value": "15% MMR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "111% Headshot Damage"
+        "value": "111% Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Full-length bullpup bolt-action MMR delivering crisp stability and reliable precision.",
@@ -9075,7 +10803,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "marksman",
       "rifle",
       "mmr"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Marksman Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_mmr_surplus_svd",
@@ -9089,15 +10822,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% MMR Damage"
+        "value": "15% MMR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "111% Headshot Damage"
+        "value": "111% Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "260 RPM semi-auto designated marksman rifle ideal for Aces & Eights rapid follow-ups.",
@@ -9114,7 +10850,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "marksman",
       "rifle",
       "mmr"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Marksman Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_mmr_paratrooper_svd",
@@ -9128,15 +10869,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% MMR Damage"
+        "value": "15% MMR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "111% Headshot Damage"
+        "value": "111% Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Compact 260 RPM semi-auto SVD with responsive handling and sustained sniper DPS.",
@@ -9153,7 +10897,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "marksman",
       "rifle",
       "mmr"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Marksman Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_mmr_socom_mk20_ssr",
@@ -9167,15 +10916,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% MMR Damage"
+        "value": "15% MMR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "111% Headshot Damage"
+        "value": "111% Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "275 RPM high-capacity semi-auto marksman rifle for rapid headshot strings.",
@@ -9193,7 +10945,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "marksman",
       "rifle",
       "mmr"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Marksman Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_mmr_tactical_308",
@@ -9207,15 +10964,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% MMR Damage"
+        "value": "15% MMR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "111% Headshot Damage"
+        "value": "111% Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Fast-cycling 70 RPM bolt-action MMR with quick magazine reloads and nimble handling.",
@@ -9232,7 +10992,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "marksman",
       "rifle",
       "mmr"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Marksman Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_mmr_g28",
@@ -9246,15 +11011,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% MMR Damage"
+        "value": "15% MMR Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "111% Headshot Damage"
+        "value": "111% Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "275 RPM semi-auto precision marksman rifle offering controllable follow-up shots.",
@@ -9270,7 +11038,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "marksman",
       "rifle",
       "mmr"
-    ]
+    ],
+    "sources": [
+      "MMR Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Marksman Rifle talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_sg_custom_m870_mcs",
@@ -9284,15 +11057,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Shotgun Damage"
+        "value": "15% Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% Damage to Armor"
+        "value": "12% Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Hard-hitting pump-action shotgun delivering top single-shell burst damage.",
@@ -9308,7 +11084,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "shotgun"
-    ]
+    ],
+    "sources": [
+      "Shotgun Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Shotgun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_sg_m870_express",
@@ -9322,15 +11103,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Shotgun Damage"
+        "value": "15% Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% Damage to Armor"
+        "value": "12% Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Classic pump-action shotgun prized for Hunter's Fury and Pummel one-tap playstyles.",
@@ -9345,7 +11129,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "shotgun"
-    ]
+    ],
+    "sources": [
+      "Shotgun Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Shotgun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_sg_mil_m870",
@@ -9359,15 +11148,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Shotgun Damage"
+        "value": "15% Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% Damage to Armor"
+        "value": "12% Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Heavy-hitting tactical M870 pump shotgun with full rail customization.",
@@ -9382,7 +11174,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "shotgun"
-    ]
+    ],
+    "sources": [
+      "Shotgun Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Shotgun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_sg_double_barrel",
@@ -9396,15 +11193,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Shotgun Damage"
+        "value": "15% Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% Damage to Armor"
+        "value": "12% Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Two-shell break-action shotgun unleashing devastating point-blank double blasts.",
@@ -9419,7 +11219,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "shotgun",
       "high",
       "end"
-    ]
+    ],
+    "sources": [
+      "Shotgun Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Shotgun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_sg_marine_super_90",
@@ -9433,15 +11238,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Shotgun Damage"
+        "value": "15% Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% Damage to Armor"
+        "value": "12% Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "160 RPM semi-auto tube shotgun balancing solid shell damage with fast follow-ups.",
@@ -9457,7 +11265,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "shotgun"
-    ]
+    ],
+    "sources": [
+      "Shotgun Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Shotgun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_sg_super_90",
@@ -9471,15 +11284,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Shotgun Damage"
+        "value": "15% Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% Damage to Armor"
+        "value": "12% Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Reliable 160 RPM semi-auto combat shotgun built for aggressive close-quarters clears.",
@@ -9494,7 +11310,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "shotgun"
-    ]
+    ],
+    "sources": [
+      "Shotgun Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Shotgun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_sg_tac_super_90_sbs",
@@ -9508,15 +11329,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Shotgun Damage"
+        "value": "15% Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% Damage to Armor"
+        "value": "12% Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Short-barrel Super 90 offering quick handling and high close-range DPS.",
@@ -9533,7 +11357,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "shotgun"
-    ]
+    ],
+    "sources": [
+      "Shotgun Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Shotgun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_sg_spas_12",
@@ -9547,15 +11376,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Shotgun Damage"
+        "value": "15% Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% Damage to Armor"
+        "value": "12% Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "High-damage combat shotgun with a tight pellet spread for lethal close-range hits.",
@@ -9570,7 +11402,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "shotgun"
-    ]
+    ],
+    "sources": [
+      "Shotgun Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Shotgun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_sg_sasg_12",
@@ -9584,15 +11421,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Shotgun Damage"
+        "value": "15% Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% Damage to Armor"
+        "value": "12% Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "180 RPM magazine-fed semi-auto shotgun built for fast reloads and sustained CQC pressure.",
@@ -9607,7 +11447,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "shotgun"
-    ]
+    ],
+    "sources": [
+      "Shotgun Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Shotgun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_sg_bm_sasg_12s",
@@ -9621,15 +11466,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Shotgun Damage"
+        "value": "15% Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% Damage to Armor"
+        "value": "12% Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Tactical magazine-fed SASG-12 with full attachment rails and snappy reload speed.",
@@ -9646,7 +11494,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "shotgun"
-    ]
+    ],
+    "sources": [
+      "Shotgun Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Shotgun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_sg_tac_sasg_12k",
@@ -9660,15 +11513,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Shotgun Damage"
+        "value": "15% Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% Damage to Armor"
+        "value": "12% Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Compact magazine-fed SASG-12 ideal for Striker stacking and Hunter's Fury rushes.",
@@ -9684,7 +11540,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "shotgun"
-    ]
+    ],
+    "sources": [
+      "Shotgun Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Shotgun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_sg_ksg",
@@ -9698,15 +11559,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Shotgun Damage"
+        "value": "15% Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% Damage to Armor"
+        "value": "12% Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Dual-tube 12-shell pump-action shotgun delivering heavy damage with huge reserve capacity.",
@@ -9720,7 +11584,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "shotgun",
       "high",
       "end"
-    ]
+    ],
+    "sources": [
+      "Shotgun Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Shotgun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_sg_six12",
@@ -9734,15 +11603,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Shotgun Damage"
+        "value": "15% Shotgun Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "12% Damage to Armor"
+        "value": "12% Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Revolving-cylinder bullpup shotgun offering quick full-cylinder reloads and compact handling.",
@@ -9756,7 +11628,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "shotgun"
-    ]
+    ],
+    "sources": [
+      "Shotgun Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Shotgun talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_pistol_586_magnum",
@@ -9770,15 +11647,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Pistol Damage"
+        "value": "15% Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "Open 2nd Attribute (10% DTTOC)"
+        "value": "Open 2nd Attribute (10% DTTOC)",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Heavy-caliber six-shot revolver packing high single-round damage.",
@@ -9793,7 +11673,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "pistol"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Pistol talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_pistol_686_magnum",
@@ -9807,15 +11692,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Pistol Damage"
+        "value": "15% Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "Open 2nd Attribute (10% DTTOC)"
+        "value": "Open 2nd Attribute (10% DTTOC)",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "High-impact .357 revolver suited for Bulwark Shield and Headhunter sidearm setups.",
@@ -9830,7 +11718,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "pistol"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Pistol talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_pistol_police_686",
@@ -9844,15 +11737,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Pistol Damage"
+        "value": "15% Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "Open 2nd Attribute (10% DTTOC)"
+        "value": "Open 2nd Attribute (10% DTTOC)",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Service-issue 686 revolver delivering strong headshot burst damage.",
@@ -9868,7 +11764,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "pistol"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Pistol talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_pistol_93r",
@@ -9882,15 +11783,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Pistol Damage"
+        "value": "15% Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "Open 2nd Attribute (10% DTTOC)"
+        "value": "Open 2nd Attribute (10% DTTOC)",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Three-round burst machine pistol built for fast emergency close-range suppression.",
@@ -9904,7 +11808,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "pistol"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Pistol talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_pistol_d50",
@@ -9918,15 +11827,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Pistol Damage"
+        "value": "15% Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "Open 2nd Attribute (10% DTTOC)"
+        "value": "Open 2nd Attribute (10% DTTOC)",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Massive .50-caliber semi-auto handgun delivering premier non-exotic pistol damage.",
@@ -9940,7 +11852,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "pistol"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Pistol talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_pistol_diceros",
@@ -9954,15 +11871,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Pistol Damage"
+        "value": "15% Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "Open 2nd Attribute (10% DTTOC)"
+        "value": "Open 2nd Attribute (10% DTTOC)",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Hard-hitting revolver combining high base bullet damage with crisp accuracy.",
@@ -9976,7 +11896,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "pistol"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Pistol talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_pistol_snubnosed_diceros",
@@ -9990,15 +11915,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Pistol Damage"
+        "value": "15% Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "Open 2nd Attribute (10% DTTOC)"
+        "value": "Open 2nd Attribute (10% DTTOC)",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Compact revolver with snappy draw speed and heavy close-quarters punch.",
@@ -10013,7 +11941,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "pistol"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Pistol talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_pistol_m1911",
@@ -10027,15 +11960,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Pistol Damage"
+        "value": "15% Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "Open 2nd Attribute (10% DTTOC)"
+        "value": "Open 2nd Attribute (10% DTTOC)",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Hard-hitting .45 ACP semi-auto pistol favored for steady shield DPS.",
@@ -10049,7 +11985,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "pistol"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Pistol talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_pistol_tac_m1911",
@@ -10063,15 +12004,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Pistol Damage"
+        "value": "15% Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "Open 2nd Attribute (10% DTTOC)"
+        "value": "Open 2nd Attribute (10% DTTOC)",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Railed tactical .45 M1911 supporting optic, magazine, underbarrel, and muzzle mods.",
@@ -10086,7 +12030,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "pistol"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Pistol talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_pistol_m45a1",
@@ -10100,15 +12049,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Pistol Damage"
+        "value": "15% Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "Open 2nd Attribute (10% DTTOC)"
+        "value": "Open 2nd Attribute (10% DTTOC)",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Modernized .45 ACP sidearm offering high per-shot damage and clean iron sights.",
@@ -10122,7 +12074,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "pistol"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Pistol talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_pistol_mil_m9",
@@ -10136,15 +12093,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Pistol Damage"
+        "value": "15% Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "Open 2nd Attribute (10% DTTOC)"
+        "value": "Open 2nd Attribute (10% DTTOC)",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "High-capacity 9mm service pistol with low recoil and fast follow-up shots.",
@@ -10159,7 +12119,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "pistol"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Pistol talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_pistol_officers_m9_a1",
@@ -10173,15 +12138,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Pistol Damage"
+        "value": "15% Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "Open 2nd Attribute (10% DTTOC)"
+        "value": "Open 2nd Attribute (10% DTTOC)",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "20-round 9mm tactical sidearm ideal for sustained shield engagements.",
@@ -10197,7 +12165,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "pistol"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Pistol talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_pistol_fw_pf45",
@@ -10211,15 +12184,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Pistol Damage"
+        "value": "15% Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "Open 2nd Attribute (10% DTTOC)"
+        "value": "Open 2nd Attribute (10% DTTOC)",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Balanced .45 ACP sidearm pairing a generous magazine with solid base damage.",
@@ -10235,7 +12211,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "pistol"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Pistol talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_pistol_custom_pf45",
@@ -10249,15 +12230,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Pistol Damage"
+        "value": "15% Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "Open 2nd Attribute (10% DTTOC)"
+        "value": "Open 2nd Attribute (10% DTTOC)",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "High-capacity tactical PF45 pistol with dependable handling and open talent slots.",
@@ -10272,7 +12256,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "pistol"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Pistol talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_pistol_px4_f",
@@ -10286,15 +12275,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Pistol Damage"
+        "value": "15% Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "Open 2nd Attribute (10% DTTOC)"
+        "value": "Open 2nd Attribute (10% DTTOC)",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "High-capacity 9mm sidearm built for steady control and rapid reloads.",
@@ -10310,7 +12302,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "pistol"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Pistol talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_pistol_px4_t",
@@ -10324,15 +12321,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Pistol Damage"
+        "value": "15% Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "Open 2nd Attribute (10% DTTOC)"
+        "value": "Open 2nd Attribute (10% DTTOC)",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Compact Px4 Storm variant offering responsive handling and quick draw speed.",
@@ -10348,7 +12348,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "pistol"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Pistol talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_pistol_x45",
@@ -10362,15 +12367,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Pistol Damage"
+        "value": "15% Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "Open 2nd Attribute (10% DTTOC)"
+        "value": "Open 2nd Attribute (10% DTTOC)",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "400 RPM rapid-fire semi-auto pistol with minimal recoil and smooth trigger cadence.",
@@ -10384,7 +12392,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "pistol"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Pistol talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_pistol_x45_tactical",
@@ -10398,15 +12411,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Pistol Damage"
+        "value": "15% Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "Open 2nd Attribute (10% DTTOC)"
+        "value": "Open 2nd Attribute (10% DTTOC)",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Railed 400 RPM X-45 sidearm accepting full pistol attachments.",
@@ -10421,7 +12437,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "pistol"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Pistol talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_pistol_kard_45",
@@ -10435,15 +12456,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Pistol Damage"
+        "value": "15% Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "Open 2nd Attribute (10% DTTOC)"
+        "value": "Open 2nd Attribute (10% DTTOC)",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "High-damage compact .45 ACP pistol offering top-tier non-named sidearm output.",
@@ -10458,7 +12482,12 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "pistol"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Pistol talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_he_pistol_double_barrel_sawed_off",
@@ -10472,15 +12501,18 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "15% Pistol Damage"
+        "value": "15% Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed Attribute",
-        "value": "Open 2nd Attribute (10% DTTOC)"
+        "value": "Open 2nd Attribute (10% DTTOC)",
+        "rerollable": false
       },
       {
         "label": "Best 3rd Roll",
-        "value": "10% Damage to Targets Out of Cover"
+        "value": "10% Damage to Targets Out of Cover",
+        "rerollable": true
       }
     ],
     "description": "Sidearm break-action shotgun delivering devastating point-blank backup bursts.",
@@ -10497,6 +12529,11 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "high",
       "end",
       "pistol"
-    ]
+    ],
+    "sources": [
+      "Pistol Targeted Loot (Countdown / The Summit / Open World)",
+      "Supports all standard Pistol talents and can be recalibrated/optimized at the Tinkering Station"
+    ],
+    "coreType": "Red"
   }
 ];

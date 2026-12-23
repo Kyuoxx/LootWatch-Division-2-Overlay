@@ -49,7 +49,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "kingbreaker",
       "dare"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Kingbreaker, Dare"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_strained",
@@ -93,7 +98,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "rifle",
       "perfect",
       "lud"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Lud"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_optimist",
@@ -140,7 +150,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "pistol",
       "perfect",
       "shield splinterer"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Shield Splinterer"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_killer",
@@ -187,7 +202,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "pistol",
       "perfect",
       "dark winter"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Dark Winter"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_measured",
@@ -230,7 +250,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "lmg",
       "perfect",
       "the apartment"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: The Apartment"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_fast_hands",
@@ -278,7 +303,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "pistol",
       "perfect",
       "good times"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Good Times"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_ranger",
@@ -325,7 +355,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "pistol",
       "perfect",
       "ekim's long stick"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Ekim's Long Stick"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_in_sync",
@@ -376,7 +411,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "test subject",
       "harmony"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Test Subject, Harmony"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_determined",
@@ -422,7 +462,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "relic",
       "prophet"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Relic, Prophet"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_brazen",
@@ -463,7 +508,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "shotgun",
       "perfect",
       "thorn"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Thorn"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_sadist",
@@ -510,7 +560,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "pistol",
       "perfect",
       "carnage"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Carnage"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_ignited",
@@ -557,7 +612,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "pistol",
       "perfect",
       "pyromaniac"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Pyromaniac"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_eyeless",
@@ -604,7 +664,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "pistol",
       "perfect",
       "the darkness"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: The Darkness"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_vindictive",
@@ -651,7 +716,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "pistol",
       "perfect",
       "the grudge"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: The Grudge"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_close_personal",
@@ -700,7 +770,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "the mop",
       "the virginian"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: The Mop, The Virginian"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_preservation",
@@ -747,7 +822,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "pistol",
       "perfect",
       "emeline's guard"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Emeline's Guard"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_future_perfect",
@@ -797,7 +877,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "pistol",
       "mechanical animal",
       "scalpel"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Mechanical Animal, Scalpel"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_streamline",
@@ -847,7 +932,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "caretaker",
       "purist"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Caretaker, Purist"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_steady_handed",
@@ -892,7 +982,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "rifle",
       "perfect",
       "tabula rasa"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Tabula Rasa"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_frenzy",
@@ -933,7 +1028,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "lmg",
       "perfect",
       "sleipnir"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Sleipnir"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_boomerang",
@@ -964,7 +1064,11 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "talent",
       "weapon",
       "rifle"
-    ]
+    ],
+    "sources": [
+      "Extract into your Tinkering / Recalibration Library from any Lv.40 Weapon drop"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_rifleman",
@@ -1005,7 +1109,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "rifle",
       "perfect",
       "artist's tool"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Artist's Tool"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_pummel",
@@ -1046,7 +1155,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "shotgun",
       "perfect",
       "tsunami"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Tsunami"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_spike",
@@ -1093,7 +1207,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "pistol",
       "perfect",
       "surge"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Surge"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_reformation",
@@ -1140,7 +1259,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "pistol",
       "perfect",
       "designated hitter"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Designated Hitter"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_sledgehammer",
@@ -1190,7 +1314,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "lefty",
       "stage left"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Lefty, Stage Left"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_perpetuation",
@@ -1237,7 +1366,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "pistol",
       "perfect",
       "everlasting gaze"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Everlasting Gaze"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_lucky_shot",
@@ -1281,7 +1415,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "pistol",
       "perfect",
       "baker's dozen"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Baker's Dozen"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_unhinged",
@@ -1322,7 +1461,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "lmg",
       "perfect",
       "black friday"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Black Friday"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_finisher",
@@ -1363,7 +1507,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "pistol",
       "perfect",
       "orbit"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Orbit"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_thunder_strike",
@@ -1411,7 +1560,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "pistol",
       "perfect",
       "lightning rod"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Lightning Rod"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_behind_you",
@@ -1461,7 +1615,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "perfectly",
       "whisper",
       "brutus"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Whisper, Brutus"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_pressure_point",
@@ -1509,7 +1668,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "pistol",
       "perfect",
       "the stinger"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: The Stinger"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_breadbasket",
@@ -1556,7 +1720,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "pistol",
       "perfect",
       "stage left"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Stage Left"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_overwhelm",
@@ -1597,7 +1766,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "lmg",
       "perfect",
       "quiet roar"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Quiet Roar"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_first_blood",
@@ -1639,7 +1813,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "mmr",
       "perfect",
       "pinprick"
-    ]
+    ],
+    "sources": [
+      "Recalibration Library (Weapon Talent)",
+      "Perfect version rolls exclusively on: Pinprick"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_w_naked",
@@ -1670,7 +1849,11 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "talent",
       "weapon",
       "mmr"
-    ]
+    ],
+    "sources": [
+      "Extract into your Tinkering / Recalibration Library from any Lv.40 Weapon drop"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "talent_c_obliterate",
@@ -1712,6 +1895,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "high-chc ar / smg / lmg builds",
       "perfect",
       "equalizer"
+    ],
+    "sources": [
+      "Recalibration Library (Chest Talent)",
+      "Perfect version rolls exclusively on: Equalizer"
     ]
   },
   {
@@ -1755,6 +1942,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "all weapon & skill dps builds",
       "perfect",
       "the sacrifice"
+    ],
+    "sources": [
+      "Recalibration Library (Chest Talent)",
+      "Perfect version rolls exclusively on: The Sacrifice"
     ]
   },
   {
@@ -1797,6 +1988,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "technician linked laser pointer builds",
       "perfect",
       "closer"
+    ],
+    "sources": [
+      "Recalibration Library (Chest Talent)",
+      "Perfect version rolls exclusively on: Closer"
     ]
   },
   {
@@ -1839,6 +2034,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "mmr / rifle / pistol headshot builds",
       "perfect",
       "chainkiller"
+    ],
+    "sources": [
+      "Recalibration Library (Chest Talent)",
+      "Perfect version rolls exclusively on: Chainkiller"
     ]
   },
   {
@@ -1881,6 +2080,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "solo / dark zone / hardcore builds",
       "perfect",
       "zero f's"
+    ],
+    "sources": [
+      "Recalibration Library (Chest Talent)",
+      "Perfect version rolls exclusively on: Zero F's"
     ]
   },
   {
@@ -1923,6 +2126,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "bonus armor close-range builds",
       "perfect",
       "hunter-killer"
+    ],
+    "sources": [
+      "Recalibration Library (Chest Talent)",
+      "Perfect version rolls exclusively on: Hunter-Killer"
     ]
   },
   {
@@ -1965,6 +2172,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "8x+ scoped rifle / ar / mmr builds",
       "perfect",
       "pristine example"
+    ],
+    "sources": [
+      "Recalibration Library (Chest Talent)",
+      "Perfect version rolls exclusively on: Pristine Example"
     ]
   },
   {
@@ -1998,6 +2209,9 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "chest",
       "chest armor",
       "skill damage & repair builds"
+    ],
+    "sources": [
+      "Extract into your Tinkering / Recalibration Library from any Lv.40 Chest drop"
     ]
   },
   {
@@ -2040,6 +2254,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "team support / healer / skill builds",
       "perfect",
       "ferocious calm"
+    ],
+    "sources": [
+      "Recalibration Library (Chest Talent)",
+      "Perfect version rolls exclusively on: Ferocious Calm"
     ]
   },
   {
@@ -2082,6 +2300,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "hybrid skill-weapon builds",
       "perfect",
       "door-kicker's knock"
+    ],
+    "sources": [
+      "Recalibration Library (Chest Talent)",
+      "Perfect version rolls exclusively on: Door-Kicker's Knock"
     ]
   },
   {
@@ -2124,6 +2346,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "bulwark tank / raid support builds",
       "perfect",
       "pointman"
+    ],
+    "sources": [
+      "Recalibration Library (Chest Talent)",
+      "Perfect version rolls exclusively on: Pointman"
     ]
   },
   {
@@ -2166,6 +2392,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "lmg / unhinged / merciless builds",
       "perfect",
       "vedmedytsya vest"
+    ],
+    "sources": [
+      "Recalibration Library (Chest Talent)",
+      "Perfect version rolls exclusively on: Vedmedytsya Vest"
     ]
   },
   {
@@ -2199,6 +2429,9 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "chest",
       "chest armor",
       "crowd control / legendary turret builds"
+    ],
+    "sources": [
+      "Extract into your Tinkering / Recalibration Library from any Lv.40 Chest drop"
     ]
   },
   {
@@ -2241,6 +2474,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "status effect / vile builds",
       "perfect",
       "cherished"
+    ],
+    "sources": [
+      "Recalibration Library (Chest Talent)",
+      "Perfect version rolls exclusively on: Cherished"
     ]
   },
   {
@@ -2274,6 +2511,9 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "chest",
       "chest armor",
       "skill spam / jammer / explosive builds"
+    ],
+    "sources": [
+      "Extract into your Tinkering / Recalibration Library from any Lv.40 Chest drop"
     ]
   },
   {
@@ -2316,6 +2556,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "firewall / survivalist / dz utility",
       "perfect",
       "everyday carrier"
+    ],
+    "sources": [
+      "Recalibration Library (Chest Talent)",
+      "Perfect version rolls exclusively on: Everyday Carrier"
     ]
   },
   {
@@ -2349,6 +2593,9 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "chest",
       "chest armor",
       "dedicated healer builds"
+    ],
+    "sources": [
+      "Extract into your Tinkering / Recalibration Library from any Lv.40 Chest drop"
     ]
   },
   {
@@ -2382,6 +2629,9 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "chest",
       "chest armor",
       "support / tank builds"
+    ],
+    "sources": [
+      "Extract into your Tinkering / Recalibration Library from any Lv.40 Chest drop"
     ]
   },
   {
@@ -2415,6 +2665,9 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "chest",
       "chest armor",
       "explosive skill builds"
+    ],
+    "sources": [
+      "Extract into your Tinkering / Recalibration Library from any Lv.40 Chest drop"
     ]
   },
   {
@@ -2456,6 +2709,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "all red dps / sniper / rifle builds",
       "perfect",
       "the gift"
+    ],
+    "sources": [
+      "Recalibration Library (Backpack Talent)",
+      "Perfect version rolls exclusively on: The Gift"
     ]
   },
   {
@@ -2498,6 +2755,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "solo / aggressive dps builds",
       "perfect",
       "backbone"
+    ],
+    "sources": [
+      "Recalibration Library (Backpack Talent)",
+      "Perfect version rolls exclusively on: Backbone"
     ]
   },
   {
@@ -2539,6 +2800,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "solo speedfarm / intimidate builds",
       "perfect",
       "liquid engineer"
+    ],
+    "sources": [
+      "Recalibration Library (Backpack Talent)",
+      "Perfect version rolls exclusively on: Liquid Engineer"
     ]
   },
   {
@@ -2581,6 +2846,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "cqc / pvp / tank / intimidate builds",
       "perfect",
       "matador"
+    ],
+    "sources": [
+      "Recalibration Library (Backpack Talent)",
+      "Perfect version rolls exclusively on: Matador"
     ]
   },
   {
@@ -2612,6 +2881,9 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "talent",
       "backpack",
       "cover-based lmg / rifle / ar builds"
+    ],
+    "sources": [
+      "Extract into your Tinkering / Recalibration Library from any Lv.40 Backpack drop"
     ]
   },
   {
@@ -2653,6 +2925,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "fixer drone / mender seeker dps",
       "perfect",
       "henri"
+    ],
+    "sources": [
+      "Recalibration Library (Backpack Talent)",
+      "Perfect version rolls exclusively on: Henri"
     ]
   },
   {
@@ -2694,6 +2970,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "shotgun & mmr team support builds",
       "perfect",
       "the setup"
+    ],
+    "sources": [
+      "Recalibration Library (Backpack Talent)",
+      "Perfect version rolls exclusively on: The Setup"
     ]
   },
   {
@@ -2736,6 +3016,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "turret / drone / seeker skill builds",
       "perfect",
       "percussive maintenance"
+    ],
+    "sources": [
+      "Recalibration Library (Backpack Talent)",
+      "Perfect version rolls exclusively on: Percussive Maintenance"
     ]
   },
   {
@@ -2778,6 +3062,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "active-shooting skill dps builds",
       "perfect",
       "force multiplier"
+    ],
+    "sources": [
+      "Recalibration Library (Backpack Talent)",
+      "Perfect version rolls exclusively on: Force Multiplier"
     ]
   },
   {
@@ -2819,6 +3107,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "status / ongoing directive / bleed builds",
       "perfect",
       "anarchist's cookbook"
+    ],
+    "sources": [
+      "Recalibration Library (Backpack Talent)",
+      "Perfect version rolls exclusively on: Anarchist's Cookbook"
     ]
   },
   {
@@ -2862,6 +3154,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "explosive / bleed / status skill builds",
       "perfect",
       "strategic alignment"
+    ],
+    "sources": [
+      "Recalibration Library (Backpack Talent)",
+      "Perfect version rolls exclusively on: Strategic Alignment"
     ]
   },
   {
@@ -2893,6 +3189,9 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "talent",
       "backpack",
       "headshot ar / rifle / mmr builds"
+    ],
+    "sources": [
+      "Extract into your Tinkering / Recalibration Library from any Lv.40 Backpack drop"
     ]
   },
   {
@@ -2935,6 +3234,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "status cc / foam / burn builds",
       "perfect",
       "the courier"
+    ],
+    "sources": [
+      "Recalibration Library (Backpack Talent)",
+      "Perfect version rolls exclusively on: The Courier"
     ]
   },
   {
@@ -2966,6 +3269,9 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "talent",
       "backpack",
       "weapon-swap burst builds"
+    ],
+    "sources": [
+      "Extract into your Tinkering / Recalibration Library from any Lv.40 Backpack drop"
     ]
   },
   {
@@ -3007,6 +3313,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "high-rpm crit sustain builds",
       "perfect",
       "devil's due"
+    ],
+    "sources": [
+      "Recalibration Library (Backpack Talent)",
+      "Perfect version rolls exclusively on: Devil's Due"
     ]
   },
   {
@@ -3048,6 +3358,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "cc tank / support builds",
       "perfect",
       "lavoisier"
+    ],
+    "sources": [
+      "Recalibration Library (Backpack Talent)",
+      "Perfect version rolls exclusively on: Lavoisier"
     ]
   },
   {
@@ -3079,6 +3393,9 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "talent",
       "backpack",
       "cover-to-cover support / tank builds"
+    ],
+    "sources": [
+      "Extract into your Tinkering / Recalibration Library from any Lv.40 Backpack drop"
     ]
   },
   {
@@ -3120,6 +3437,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "squad skill / raid utility builds",
       "perfect",
       "hermano"
+    ],
+    "sources": [
+      "Recalibration Library (Backpack Talent)",
+      "Perfect version rolls exclusively on: Hermano"
     ]
   },
   {
@@ -3151,6 +3472,9 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "talent",
       "backpack",
       "bulwark shield tank builds"
+    ],
+    "sources": [
+      "Extract into your Tinkering / Recalibration Library from any Lv.40 Backpack drop"
     ]
   },
   {
@@ -3182,6 +3506,9 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "talent",
       "backpack",
       "pure healer builds"
+    ],
+    "sources": [
+      "Extract into your Tinkering / Recalibration Library from any Lv.40 Backpack drop"
     ]
   },
   {
@@ -3223,6 +3550,10 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "skill cooldown reset builds",
       "perfect",
       "battery pack"
+    ],
+    "sources": [
+      "Recalibration Library (Backpack Talent)",
+      "Perfect version rolls exclusively on: Battery Pack"
     ]
   },
   {
@@ -3267,6 +3598,9 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "pulse",
       "ammo",
       "regen"
+    ],
+    "sources": [
+      "Activate at the Quartermaster desk inside the Base of Operations (White House) or Haven. Unlock points via Field Research & Invaded Missions"
     ]
   },
   {
@@ -3311,6 +3645,9 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "hive",
       "linked",
       "laser"
+    ],
+    "sources": [
+      "Activate at the Quartermaster desk inside the Base of Operations (White House) or Haven. Unlock points via Field Research & Invaded Missions"
     ]
   },
   {
@@ -3353,6 +3690,9 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "drone",
       "stability",
       "handling"
+    ],
+    "sources": [
+      "Activate at the Quartermaster desk inside the Base of Operations (White House) or Haven. Unlock points via Field Research & Invaded Missions"
     ]
   },
   {
@@ -3397,6 +3737,9 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "duration",
       "armor",
       "kit"
+    ],
+    "sources": [
+      "Activate at the Quartermaster desk inside the Base of Operations (White House) or Haven. Unlock points via Field Research & Invaded Missions"
     ]
   },
   {
@@ -3441,6 +3784,9 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "seeker",
       "incendiary",
       "grenade"
+    ],
+    "sources": [
+      "Activate at the Quartermaster desk inside the Base of Operations (White House) or Haven. Unlock points via Field Research & Invaded Missions"
     ]
   },
   {
@@ -3484,6 +3830,9 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "ignore",
       "explosion",
       "cd"
+    ],
+    "sources": [
+      "Activate at the Quartermaster desk inside the Base of Operations (White House) or Haven. Unlock points via Field Research & Invaded Missions"
     ]
   },
   {
@@ -3533,7 +3882,13 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "howl",
       "the howl",
       "central park"
-    ]
+    ],
+    "sources": [
+      "Unlock with SHD Tech at the Quartermaster in the White House or Haven",
+      "specialization variants unlock in their skill trees",
+      "The Howl unlocks via the Echoes of Central Park campaign"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "shd_turret",
@@ -3575,7 +3930,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "sniper",
       "artillery",
       "demo"
-    ]
+    ],
+    "sources": [
+      "Unlock with SHD Tech at the Quartermaster in the White House (Base of Operations) or Haven in Lower Manhattan",
+      "specialization variants unlock in their respective skill trees"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "shd_hive",
@@ -3622,7 +3982,13 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "technician",
       "leech",
       "central park"
-    ]
+    ],
+    "sources": [
+      "Unlock with SHD Tech at the Quartermaster in the White House or Haven",
+      "Artificer unlocks via Technician",
+      "Leech Hive unlocks via Echoes of Central Park Guardian bosses"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "shd_chem_launcher",
@@ -3665,7 +4031,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "firestarter",
       "oxidizer",
       "riot"
-    ]
+    ],
+    "sources": [
+      "Unlock with SHD Tech at the Quartermaster in the White House (Base of Operations) or Haven in Lower Manhattan",
+      "specialization variants unlock in their respective skill trees"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "shd_firefly",
@@ -3705,7 +4076,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "blinder",
       "burster",
       "demolisher"
-    ]
+    ],
+    "sources": [
+      "Unlock with SHD Tech at the Quartermaster in the White House (Base of Operations) or Haven in Lower Manhattan",
+      "specialization variants unlock in their respective skill trees"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "shd_seeker_mine",
@@ -3751,7 +4127,13 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "survivalist",
       "blackout",
       "central park"
-    ]
+    ],
+    "sources": [
+      "Unlock with SHD Tech at the Quartermaster in the White House or Haven",
+      "Mender unlocks via Survivalist",
+      "Blackout Seeker unlocks via Echoes of Central Park Guardian bosses"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "shd_drone",
@@ -3801,7 +4183,13 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "gas bomber",
       "corrosive",
       "central park"
-    ]
+    ],
+    "sources": [
+      "Unlock base variants at the Quartermaster",
+      "Tactician via Sharpshooter",
+      "Trophy System & Gas Bomber Drones unlock via Echoes of Central Park Guardian bosses"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "shd_shield",
@@ -3845,7 +4233,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "deflector",
       "striker",
       "firewall"
-    ]
+    ],
+    "sources": [
+      "Unlock with SHD Tech at the Quartermaster in the White House (Base of Operations) or Haven in Lower Manhattan",
+      "specialization variants unlock in their respective skill trees"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "shd_decoy",
@@ -3889,7 +4282,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "unlock",
       "hides",
       "player"
-    ]
+    ],
+    "sources": [
+      "Unlock with SHD Tech at the Quartermaster in the White House (Base of Operations) or Haven in Lower Manhattan",
+      "specialization variants unlock in their respective skill trees"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "shd_trap",
@@ -3934,7 +4332,13 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "shrapnel",
       "schaeffer",
       "central park"
-    ]
+    ],
+    "sources": [
+      "Unlock Shock Trap via WONY",
+      "Repair/Shrapnel via Legacy Manhunts",
+      "Corrosive Trap unlocks via Echoes of Central Park Guardian bosses"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "shd_sticky_bomb",
@@ -3975,7 +4379,12 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "variants",
       "explosive",
       "jupiter"
-    ]
+    ],
+    "sources": [
+      "Unlock with SHD Tech at the Quartermaster in the White House (Base of Operations) or Haven in Lower Manhattan",
+      "specialization variants unlock in their respective skill trees"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "shd_smart_cover",
@@ -4015,6 +4424,11 @@ export const TALENTS_SKILLS_SPECS_CATALOG: DivisionCatalogItem[] = [
       "variants",
       "precision",
       "fortified"
-    ]
+    ],
+    "sources": [
+      "Unlock with SHD Tech at the Quartermaster in the White House (Base of Operations) or Haven in Lower Manhattan",
+      "specialization variants unlock in their respective skill trees"
+    ],
+    "coreType": "Yellow"
   }
 ];

@@ -1,23 +1,18 @@
-import { useState } from 'react';
+import { useMemo } from 'react';
 import {
   RefreshCw,
   Plus,
   Check,
   Package,
-  Store,
   Clock,
-  ChevronDown,
-  ChevronUp,
 } from 'lucide-react';
 import { Division2AutoIcon } from './Division2AutoIcon';
 import { SecretVendorsBanner } from './SecretVendorsBanner';
 import type {
-  CatalogCategory,
   FeedSyncStatus,
   ProtoTrackCache,
   ProtoTrackMission,
   VendorEntry,
-  VendorItem,
 } from '../types/lootwatch';
 
 interface HappeningNowTabProps {
@@ -25,7 +20,6 @@ interface HappeningNowTabProps {
   caches: ProtoTrackCache[];
   vendors: VendorEntry[];
   vendorUsedFallback: boolean;
-  vendorsUpdatedAt?: string;
   protoStatus: FeedSyncStatus;
   wishlistedNames: Set<string>;
   selectedDetailId?: string | null;
@@ -36,6 +30,23 @@ interface HappeningNowTabProps {
   onTrackMission: (mission: ProtoTrackMission) => void;
   onSelectMissionDetail?: (mission: ProtoTrackMission) => void;
   onSelectCacheDetail?: (cache: ProtoTrackCache) => void;
+}
+
+function cleanLootText(raw?: string): string {
+  return (raw || '')
+    .replace(/\s+/g, ' ')
+    .replace(/,\s*(show|click)\b.*$/i, '')
+    .trim();
+}
+
+function isCacheOrRequisitionEntry(missionName?: string, targetLoot?: string): boolean {
+  return /\b(cache|requisition|schematic|blueprint)s?\b/i.test(
+    `${missionName || ''} ${targetLoot || ''}`
+  );
+}
+
+function isSchematicEntry(raw?: string): boolean {
+  return /\b(schematic|blueprint)s?\b/i.test(raw || '');
 }
 
 function formatCleanLastSeen(raw?: string, fallback?: string): string {
@@ -50,37 +61,11 @@ function formatCleanLastSeen(raw?: string, fallback?: string): string {
   return fallback ?? 'Current Rotation';
 }
 
-function inferVendorItemIconCategory(item: VendorItem): CatalogCategory {
-  if (item.rarity === 'Exotic') return 'exotic';
-  if (item.rarity === 'Gear Set') return 'gear_set';
-  if (item.rarity === 'Mod') return 'gear_mod';
-  if (item.slot.toLowerCase().includes('cache')) return 'cache';
-  if (item.slot.toLowerCase().includes('weapon')) return 'weapon';
-  if (item.rarity === 'Named') return 'named_gear';
-  return 'brand';
-}
-
-function getVendorRarityTextClass(rarity: VendorItem['rarity']): string {
-  switch (rarity) {
-    case 'Exotic':
-      return 'text-orange-300';
-    case 'Named':
-      return 'text-amber-300';
-    case 'Gear Set':
-      return 'text-emerald-300';
-    case 'Mod':
-      return 'text-sky-200';
-    default:
-      return 'text-white';
-  }
-}
-
 export function HappeningNowTab({
   missions,
   caches,
   vendors,
   vendorUsedFallback,
-  vendorsUpdatedAt,
   protoStatus,
   wishlistedNames,
   selectedDetailId = null,
@@ -93,22 +78,78 @@ export function HappeningNowTab({
   onSelectCacheDetail,
 }: HappeningNowTabProps) {
   const pad = compact ? 'p-2' : 'p-2.5';
-  const [expandedVendorIds, setExpandedVendorIds] = useState<Set<string>>(
-    () => new Set(['td2_vendor_white_house', 'td2_vendor_countdown', 'td2_vendor_clan'])
-  );
 
-  const toggleVendorExpanded = (vendorId: string) => {
-    setExpandedVendorIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(vendorId)) next.delete(vendorId);
-      else next.add(vendorId);
-      return next;
-    });
-  };
+  const { escalationMissions, escalationCaches } = useMemo(() => {
+    const cleanMissions: ProtoTrackMission[] = [];
+    const separatedCaches: ProtoTrackCache[] = [];
+    const seenCacheKeys = new Set<string>();
+
+    const pushUniqueCache = (cache: ProtoTrackCache) => {
+      const cleanedName = cleanLootText(cache.name);
+      const cleanedVendor = cleanLootText(cache.vendor);
+      const cleanedContents = (cache.contents || '')
+        .replace(/,\s*(show|click)\b.*?(?=\)|\.|$)/gi, '')
+        .trim();
+      const key = `${cache.id}|${cleanedName.toLowerCase()}`;
+      const nameKey = `name:${cleanedName.toLowerCase()}`;
+      if (!cleanedName || seenCacheKeys.has(key) || seenCacheKeys.has(nameKey)) return;
+      seenCacheKeys.add(key);
+      seenCacheKeys.add(nameKey);
+      separatedCaches.push({
+        ...cache,
+        name: cleanedName,
+        vendor: cleanedVendor || cache.vendor,
+        contents: cleanedContents || cache.contents,
+      });
+    };
+
+    for (const mission of missions) {
+      const cleanedMissionName = cleanLootText(mission.missionName);
+      const cleanedTargetLoot = cleanLootText(mission.targetLoot);
+      if (isCacheOrRequisitionEntry(cleanedMissionName, cleanedTargetLoot)) {
+        const isSchematic = isSchematicEntry(`${cleanedMissionName} ${cleanedTargetLoot}`);
+        const cacheName = /\b(cache|requisition|schematic|blueprint)s?\b/i.test(
+          cleanedTargetLoot
+        )
+          ? cleanedTargetLoot
+          : /\b(cache|requisition|schematic|blueprint)s?\b/i.test(cleanedMissionName)
+            ? `${cleanedMissionName}: ${cleanedTargetLoot}`
+            : cleanedTargetLoot;
+        pushUniqueCache({
+          id: `sep-${isSchematic ? 'schematic' : 'cache'}-${mission.id}`,
+          name: cacheName,
+          vendor: isSchematic ? 'Escalation Schematic' : 'Escalation Requisition',
+          contents: isSchematic
+            ? `Escalation schematic / blueprint drop (${cleanedTargetLoot}).`
+            : `Daily Escalation Requisition pool (${cleanedTargetLoot}).`,
+          cost: isSchematic ? 'Schematic' : 'Daily Vendor',
+          resetCycle: 'Daily',
+          iconUrl: mission.iconUrl,
+          lastSeen: mission.lastSeen || mission.rewardNote || 'Daily Rotation',
+          appearances: mission.appearances,
+        });
+      } else {
+        cleanMissions.push({
+          ...mission,
+          missionName: cleanedMissionName || mission.missionName,
+          targetLoot: cleanedTargetLoot || mission.targetLoot,
+        });
+      }
+    }
+
+    for (const cache of caches) {
+      pushUniqueCache(cache);
+    }
+
+    return {
+      escalationMissions: cleanMissions,
+      escalationCaches: separatedCaches,
+    };
+  }, [missions, caches]);
 
   return (
     <div className="space-y-3.5">
-      {/* Cassie Mendoza & Danny Weaver Secret Vendor Tracker (Top of Happening Now) */}
+      {/* 1. Collapsible Secret Vendors (Cassie Mendoza & Danny Weaver) */}
       <SecretVendorsBanner
         vendors={vendors}
         vendorUsedFallback={vendorUsedFallback}
@@ -116,7 +157,7 @@ export function HappeningNowTab({
         isOverlayVisible={isOverlayVisible}
       />
 
-      {/* All 5 Daily Escalation Missions */}
+      {/* 2. Escalation Targeted Loot (Active Missions Only) */}
       <section aria-label="Escalation Targeted Loot Missions">
         <div className="flex items-center justify-between gap-2 mb-2">
           <div className="min-w-0">
@@ -125,7 +166,7 @@ export function HappeningNowTab({
                 Escalation Targeted Loot
               </h2>
               <span className="text-[10px] font-mono tabular-nums text-indigo-300/80">
-                · {missions.length} Missions
+                · {escalationMissions.length} Missions
               </span>
             </div>
             <div className="text-[10px] text-indigo-300/90 truncate">
@@ -147,7 +188,7 @@ export function HappeningNowTab({
           </button>
         </div>
 
-        {missions.length === 0 ? (
+        {escalationMissions.length === 0 ? (
           <div className="p-3 rounded bg-[#141724] border border-amber-500/30 space-y-1.5 text-[11px]">
             <div className="font-semibold text-amber-300">
               {isRefreshing
@@ -163,7 +204,7 @@ export function HappeningNowTab({
           </div>
         ) : (
           <div className="space-y-1.5">
-            {missions.map((mission) => {
+            {escalationMissions.map((mission) => {
               const tracked = wishlistedNames.has(mission.targetLoot.toLowerCase());
               const isSelected = selectedDetailId === mission.id;
               const lastSeenText = formatCleanLastSeen(
@@ -197,7 +238,6 @@ export function HappeningNowTab({
                       name={mission.targetLoot}
                       category={mission.targetCategory}
                       modColor={mission.modColor}
-                      remoteUrl={mission.iconUrl}
                       size={compact ? 'sm' : 'md'}
                     />
                     <div className="min-w-0 space-y-0.5">
@@ -251,30 +291,33 @@ export function HappeningNowTab({
         )}
       </section>
 
-      {/* Escalation Requisition Vendor Caches & Schematics (Live from ProtoTrack.gg) */}
-      <section aria-label="Escalation Requisition Caches">
+      {/* 3. Escalation Requisition Caches & Schematics */}
+      <section aria-label="Escalation Requisition Caches and Schematics">
         <div className="flex items-center justify-between gap-2 mb-1.5">
-          <div className="flex items-center gap-1.5">
-            <Package className="w-3.5 h-3.5 text-purple-400" aria-hidden="true" />
-            <h2 className="text-xs font-semibold text-slate-200">
-              Escalation Requisition Caches
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Package className="w-3.5 h-3.5 text-purple-400 shrink-0" aria-hidden="true" />
+            <h2 className="text-xs font-semibold text-slate-200 truncate">
+              Escalation Requisition Caches &amp; Schematics
             </h2>
           </div>
-          <span className="text-[10px] font-mono tabular-nums text-purple-300/80">
-            {caches.length} Active
+          <span className="text-[10px] font-mono tabular-nums text-purple-300/80 shrink-0 whitespace-nowrap">
+            {escalationCaches.length} Active
           </span>
         </div>
 
-        {caches.length === 0 ? (
+        {escalationCaches.length === 0 ? (
           <div className="p-2.5 rounded bg-[#141724] border border-white/10 text-[10.5px] text-slate-400">
             {isRefreshing
-              ? 'Loading live Escalation vendor & schematic caches…'
-              : 'Waiting for live Escalation caches from prototrack.gg.'}
+              ? 'Loading live Escalation requisition caches & schematics…'
+              : 'Waiting for live Escalation caches & schematics from prototrack.gg.'}
           </div>
         ) : (
           <div className="space-y-1.5">
-            {caches.map((cache) => {
+            {escalationCaches.map((cache) => {
               const isSelected = selectedDetailId === cache.id;
+              const isSchematic = isSchematicEntry(
+                `${cache.name} ${cache.vendor} ${cache.cost}`
+              );
               const lastSeenText = formatCleanLastSeen(
                 cache.lastSeen,
                 `${cache.resetCycle} Rotation`
@@ -292,19 +335,28 @@ export function HappeningNowTab({
                       onSelectCacheDetail(cache);
                     }
                   }}
-                  title="Click to inspect Escalation Cache contents & drop details"
-                  className={`${pad} rounded bg-gradient-to-r from-[#1E142D] to-[#141726] border flex items-start gap-2.5 transition-colors ${
+                  title={
+                    isSchematic
+                      ? 'Click to inspect Escalation Schematic / blueprint details'
+                      : 'Click to inspect Escalation Requisition Cache contents & drop details'
+                  }
+                  className={`${pad} rounded bg-gradient-to-r ${
+                    isSchematic
+                      ? 'from-[#10222E] to-[#131826]'
+                      : 'from-[#1E142D] to-[#141726]'
+                  } border flex items-start gap-2.5 transition-colors ${
                     onSelectCacheDetail ? 'cursor-pointer' : ''
                   } ${
                     isSelected
                       ? 'border-[var(--accent-color)] ring-1 ring-[var(--accent-color)]/45 bg-white/[0.06]'
-                      : 'border-purple-500/30 hover:border-purple-400/75'
+                      : isSchematic
+                        ? 'border-cyan-500/30 hover:border-cyan-400/75'
+                        : 'border-purple-500/30 hover:border-purple-400/75'
                   }`}
                 >
                   <Division2AutoIcon
                     name={cache.name}
-                    category="cache"
-                    remoteUrl={cache.iconUrl}
+                    category={isSchematic ? 'schematic' : 'cache'}
                     size="sm"
                   />
                   <div className="min-w-0 flex-1 space-y-1">
@@ -312,7 +364,11 @@ export function HappeningNowTab({
                       <span className="text-xs font-semibold text-white truncate">
                         {cache.name}
                       </span>
-                      <span className="font-mono text-[10px] text-amber-300 font-semibold shrink-0 tabular-nums">
+                      <span
+                        className={`font-mono text-[10px] font-semibold shrink-0 tabular-nums ${
+                          isSchematic ? 'text-cyan-300' : 'text-amber-300'
+                        }`}
+                      >
                         {cache.cost}
                       </span>
                     </div>
@@ -320,7 +376,13 @@ export function HappeningNowTab({
                       {cache.contents}
                     </p>
                     <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-purple-500/15 border border-purple-400/25 text-[9.5px] font-mono text-purple-200 whitespace-nowrap">
+                      <span
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9.5px] font-mono whitespace-nowrap ${
+                          isSchematic
+                            ? 'bg-cyan-500/15 border-cyan-400/25 text-cyan-200'
+                            : 'bg-purple-500/15 border-purple-400/25 text-purple-200'
+                        }`}
+                      >
                         <Clock className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
                         <span>Last Seen:</span>
                         <span className="text-white font-semibold">{lastSeenText}</span>
@@ -335,132 +397,6 @@ export function HappeningNowTab({
             })}
           </div>
         )}
-      </section>
-
-      {/* Weekly Vendors (Live Tuesday 08:00 UTC Reset Inventory) */}
-      <section aria-label="Weekly Vendors" className="space-y-2 pt-1">
-        <div className="space-y-0.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <Store className="w-3.5 h-3.5 text-[var(--accent-color)]" aria-hidden="true" />
-              <h2 className="text-xs font-semibold text-slate-200">
-                Weekly Vendors
-              </h2>
-            </div>
-            <div className="flex items-center gap-1.5 text-[10px] font-mono tabular-nums">
-              <span
-                className={
-                  vendorUsedFallback ? 'text-amber-300/90' : 'text-emerald-300/95'
-                }
-              >
-                {vendorUsedFallback ? 'Offline Catalog' : 'Live Reset'}
-              </span>
-              <span className="text-slate-600">·</span>
-              <span className="text-slate-400">{vendors.length} Vendors</span>
-            </div>
-          </div>
-          {vendorsUpdatedAt && (
-            <div className="flex items-center gap-1 text-[10px] font-mono text-slate-400">
-              <Clock className="w-2.5 h-2.5 text-[var(--accent-color)] shrink-0" aria-hidden="true" />
-              <span>Vendors Updated:</span>
-              <span className="text-slate-200 font-semibold truncate">
-                {vendorsUpdatedAt}
-              </span>
-            </div>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          {vendors.map((vendor) => {
-            const isExpanded = expandedVendorIds.has(vendor.id);
-            const namedOrExoticCount = vendor.items.filter(
-              (item) => item.rarity === 'Exotic' || item.rarity === 'Named'
-            ).length;
-
-            return (
-              <div
-                key={vendor.id}
-                className="rounded bg-[#13161F] border border-white/10 overflow-hidden"
-              >
-                <button
-                  type="button"
-                  onClick={() => toggleVendorExpanded(vendor.id)}
-                  aria-expanded={isExpanded}
-                  className="w-full text-left px-3 py-2 bg-white/[0.025] hover:bg-white/[0.05] transition-colors flex items-center justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <h3 className="text-xs font-semibold text-white truncate">
-                        {vendor.vendorName}
-                      </h3>
-                      {namedOrExoticCount > 0 && (
-                        <span className="px-1.5 py-0.2 rounded bg-amber-500/15 border border-amber-400/30 text-[9px] font-mono font-semibold text-amber-300 shrink-0">
-                          {namedOrExoticCount} Named
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-[10px] text-slate-400 truncate">
-                      {vendor.location} · {vendor.currency}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0 text-slate-400">
-                    <span className="font-mono text-[10px] tabular-nums">
-                      {vendor.items.length}
-                    </span>
-                    {isExpanded ? (
-                      <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
-                    ) : (
-                      <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-                    )}
-                  </div>
-                </button>
-
-                {isExpanded && (
-                  <div className="border-t border-white/[0.08] divide-y divide-white/[0.06]">
-                    {vendor.items.map((item) => (
-                      <div
-                        key={item.id}
-                        className="px-3 py-2 flex items-start justify-between gap-2"
-                      >
-                        <div className="flex items-start gap-2 min-w-0">
-                          <Division2AutoIcon
-                            name={item.name}
-                            category={inferVendorItemIconCategory(item)}
-                            size="sm"
-                          />
-                          <div className="min-w-0">
-                            <div
-                              className={`text-xs font-semibold truncate ${getVendorRarityTextClass(
-                                item.rarity
-                              )}`}
-                            >
-                              {item.name}
-                            </div>
-                            <div className="text-[9.5px] text-slate-400 truncate">
-                              {item.rarity} · {item.slot}
-                            </div>
-                            <div className="font-mono text-[10px] text-slate-300 mt-0.5 leading-snug">
-                              {item.rolls}
-                            </div>
-                            {item.talent && (
-                              <div className="text-[10px] text-sky-300 mt-0.5">
-                                Talent: {item.talent}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        <span className="font-mono text-[9.5px] text-[var(--accent-color)] shrink-0">
-                          {item.price}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
       </section>
     </div>
   );

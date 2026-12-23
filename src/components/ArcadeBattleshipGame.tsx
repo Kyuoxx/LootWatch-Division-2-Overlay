@@ -17,6 +17,19 @@ import {
   PixelTrophySprite,
   type ShipTypeId,
 } from './ArcadePixelSprites';
+import {
+  ARCADE_ACK_RETRY_MS,
+  computeFleetHash,
+  createReliableTurnSender,
+  getArcadeRoomChannelName,
+  shouldApplyIncomingTurn,
+  type AckTurnPayload,
+  type FleetReadyAckPayload,
+  type FleetReadyPayload,
+  type ReliableTurnSender,
+  type ResyncRequestPayload,
+  type StateSyncPayload,
+} from '../lib/arcadeSync';
 import type { AgentProfile, ArcadeGameType, FriendRecord } from '../types/lootwatch';
 
 const GRID_SIZE = 10;
@@ -43,6 +56,24 @@ interface PlacedShip {
   row: number;
   col: number;
   orientation: 'H' | 'V';
+}
+
+interface BattleshipLastShot {
+  shooterId: string;
+  r: number;
+  c: number;
+  result: ShotResult;
+  sunkShipId: ShipTypeId | null;
+  sunkShipName?: string;
+}
+
+interface BattleshipSyncState {
+  phase: 'PLAYING' | 'GAME_OVER';
+  shotsByPlayer: Record<string, Record<string, ShotResult>>;
+  sunkByPlayer: Record<string, ShipTypeId[]>;
+  fleetHashes: Record<string, string>;
+  winnerId: string | null;
+  lastShot: BattleshipLastShot | null;
 }
 
 type ShotResult = 'hit' | 'miss';
@@ -136,6 +167,7 @@ export interface ArcadeBattleshipGameProps {
   isHost: boolean;
   profile: AgentProfile;
   isLoggedIn: boolean;
+  resyncNonce?: number;
   onMatchComplete: (params: {
     friendId: string;
     gameType: ArcadeGameType;
@@ -152,6 +184,7 @@ export function ArcadeBattleshipGame({
   isHost,
   profile,
   isLoggedIn,
+  resyncNonce = 0,
   onMatchComplete,
   onExit,
 }: ArcadeBattleshipGameProps) {
@@ -188,16 +221,30 @@ export function ArcadeBattleshipGame({
 
   const channelRef = useRef<ReturnType<NonNullable<typeof supabase>['channel']> | null>(null);
   const myFleetRef = useRef(myFleet);
+  const myShotsRef = useRef(myShotsOnEnemy);
   const enemyShotsRef = useRef(enemyShotsOnMe);
+  const sunkEnemyRef = useRef(sunkEnemyShipIds);
   const myReadyRef = useRef(false);
   const opponentReadyRef = useRef(false);
+  const opponentFleetRef = useRef<PlacedShip[] | null>(null);
+  const myFleetHashRef = useRef<string | null>(null);
+  const opponentFleetHashRef = useRef<string | null>(null);
+  const fleetReadyRetryRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const turnNumberRef = useRef(0);
+  const lastAppliedTurnRef = useRef(0);
+  const activePlayerIdRef = useRef<string>('');
+  const turnSenderRef = useRef<ReliableTurnSender<BattleshipSyncState> | null>(null);
   const reportedRef = useRef(false);
   const aiTargetsRef = useRef<Array<{ r: number; c: number }>>([]);
   const pendingTimerRef = useRef<number | null>(null);
+  const turnSwitchTimerRef = useRef<number | null>(null);
 
   myFleetRef.current = myFleet;
+  myShotsRef.current = myShotsOnEnemy;
   enemyShotsRef.current = enemyShotsOnMe;
+  sunkEnemyRef.current = sunkEnemyShipIds;
 
+  const opponentId = friend?.friend_user_id ?? '';
   const isLiveMultiplayer =
     mode === 'friend' && Boolean(friend) && Boolean(roomId) && Boolean(supabase) && isLoggedIn;
 
@@ -325,153 +372,94 @@ export function ArcadeBattleshipGame({
     []
   );
 
-  // Supabase Realtime Broadcast channel for Live 2-Player Battleship
-  useEffect(() => {
-    if (!isLiveMultiplayer || !supabase || !roomId) return;
-    const client = supabase;
-    const ch = client
-      .channel(`arcade-match-${roomId}`, {
-        config: { broadcast: { self: false } },
-      })
-      .on('broadcast', { event: 'bs_ready' }, () => {
-        opponentReadyRef.current = true;
-        setOpponentReady(true);
-        setMpStatus(`${friend?.display_name ?? 'Opponent'} locked fleet!`);
-        if (myReadyRef.current) {
-          setPhase('PLAYING');
-          setActiveBoardView(isHost ? 'enemy' : 'mine');
-          flashBanner(
-            isHost ? 'YOUR TURN — FIRE!' : 'ENEMY TURN — INCOMING...',
-            isHost ? 'player' : 'enemy'
-          );
-        }
-      })
-      .on('broadcast', { event: 'bs_shot' }, ({ payload }) => {
-        const p = payload as { r: number; c: number };
-        if (typeof p?.r !== 'number' || typeof p?.c !== 'number') return;
-        const key = cellKey(p.r, p.c);
-        if (enemyShotsRef.current[key]) return;
-
-        // Check against my fleet
-        const hitShip = myFleetRef.current.find((s) =>
-          getShipCells(s).some((cell) => cell.r === p.r && cell.c === p.c)
-        );
-        const result: ShotResult = hitShip ? 'hit' : 'miss';
-        const nextEnemyShots: Record<string, ShotResult> = {
-          ...enemyShotsRef.current,
-          [key]: result,
-        };
-        setEnemyShotsOnMe(nextEnemyShots);
-        setActiveBoardView('mine');
-
-        let sunkShipId: ShipTypeId | null = null;
-        if (hitShip) {
-          const isNowSunk = getShipCells(hitShip).every(
-            (cell) => nextEnemyShots[cellKey(cell.r, cell.c)] === 'hit'
-          );
-          if (isNowSunk) sunkShipId = hitShip.id;
-        }
-
-        const totalMyCells = FLEET_DEFS.reduce((acc, s) => acc + s.size, 0);
-        const hitCount = Object.values(nextEnemyShots).filter((v) => v === 'hit').length;
-        const iLost = hitCount >= totalMyCells;
-
-        void ch.send({
-          type: 'broadcast',
-          event: 'bs_result',
-          payload: {
-            r: p.r,
-            c: p.c,
-            result,
-            sunkShipId,
-            gameOver: iLost,
-          },
-        });
-
-        if (sunkShipId) {
-          playShipSunk();
-          flashBanner(`OUR ${hitShip?.name.toUpperCase()} SUNK!`, 'sunk', 1500);
-        } else if (result === 'hit') {
-          playHitExplosion();
-        } else {
-          playWaterSplash();
-        }
-
-        if (iLost) {
-          finishMatch(false);
-        } else {
-          window.setTimeout(() => {
-            setMyTurn(true);
-            setActiveBoardView('enemy');
-            flashBanner('YOUR TURN — FIRE!', 'player');
-          }, 950);
-        }
-      })
-      .on('broadcast', { event: 'bs_result' }, ({ payload }) => {
-        const p = payload as {
-          r: number;
-          c: number;
-          result: ShotResult;
-          sunkShipId?: ShipTypeId | null;
-          gameOver?: boolean;
-        };
-        if (typeof p?.r !== 'number' || typeof p?.c !== 'number') return;
-        const key = cellKey(p.r, p.c);
-        setMyShotsOnEnemy((prev) => ({ ...prev, [key]: p.result }));
-
-        if (p.sunkShipId) {
-          playShipSunk();
-          setSunkEnemyShipIds((prev) =>
-            prev.includes(p.sunkShipId!) ? prev : [...prev, p.sunkShipId!]
-          );
-          const def = FLEET_DEFS.find((d) => d.id === p.sunkShipId);
-          flashBanner(`ENEMY ${def?.name.toUpperCase() ?? 'SHIP'} SUNK!`, 'sunk', 1500);
-        } else if (p.result === 'hit') {
-          playHitExplosion();
-        } else {
-          playWaterSplash();
-        }
-
-        if (p.gameOver) {
-          finishMatch(true);
-        } else {
-          setMyTurn(false);
-          flashBanner('ENEMY TURN — INCOMING...', 'enemy');
-        }
-      })
-      .on('broadcast', { event: 'bs_rematch' }, () => {
-        resetMatchState();
-      })
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') {
-          setMpStatus(`Connected to ${friend?.display_name ?? 'Friend'} — place ships`);
-        }
-      });
-
-    channelRef.current = ch;
-    return () => {
-      channelRef.current = null;
-      void client.removeChannel(ch);
-    };
-  }, [finishMatch, flashBanner, friend?.display_name, isHost, isLiveMultiplayer, roomId]);
-
-  // Clean up any AI timer on unmount
-  useEffect(() => {
-    return () => {
-      if (pendingTimerRef.current !== null) {
-        window.clearTimeout(pendingTimerRef.current);
-      }
-    };
+  const clearFleetRetry = useCallback(() => {
+    if (fleetReadyRetryRef.current !== null) {
+      clearInterval(fleetReadyRetryRef.current);
+      fleetReadyRetryRef.current = null;
+    }
   }, []);
+
+  const broadcastFleetReady = useCallback(() => {
+    if (!channelRef.current || !roomId || !myReadyRef.current || !myFleetHashRef.current) {
+      return;
+    }
+    const payload: FleetReadyPayload<PlacedShip> = {
+      matchId: roomId,
+      senderId: profile.id,
+      fleet: myFleetRef.current,
+      fleetHash: myFleetHashRef.current,
+    };
+    void channelRef.current.send({
+      type: 'broadcast',
+      event: 'FLEET_READY',
+      payload,
+    });
+  }, [profile.id, roomId]);
+
+  const startMultiplayerTurnOne = useCallback(() => {
+    if (!roomId || !opponentId) return;
+    if (turnNumberRef.current >= 1) return;
+
+    const starterId = isHost ? profile.id : opponentId;
+    turnNumberRef.current = 1;
+    activePlayerIdRef.current = starterId;
+    setPhase('PLAYING');
+    setMyTurn(starterId === profile.id);
+    setActiveBoardView(starterId === profile.id ? 'enemy' : 'mine');
+    flashBanner(
+      starterId === profile.id ? 'YOUR TURN — FIRE!' : 'ENEMY TURN — INCOMING...',
+      starterId === profile.id ? 'player' : 'enemy'
+    );
+
+    if (isHost) {
+      lastAppliedTurnRef.current = 1;
+      const initialState: BattleshipSyncState = {
+        phase: 'PLAYING',
+        shotsByPlayer: {
+          [profile.id]: {},
+          [opponentId]: {},
+        },
+        sunkByPlayer: {
+          [profile.id]: [],
+          [opponentId]: [],
+        },
+        fleetHashes: {
+          [profile.id]: myFleetHashRef.current ?? '',
+          [opponentId]: opponentFleetHashRef.current ?? '',
+        },
+        winnerId: null,
+        lastShot: null,
+      };
+      turnSenderRef.current?.send({
+        matchId: roomId,
+        turnNumber: 1,
+        nextActivePlayerId: profile.id,
+        senderId: profile.id,
+        fullState: initialState,
+      });
+    }
+  }, [flashBanner, isHost, opponentId, profile.id, roomId]);
 
   const resetMatchState = useCallback(() => {
     if (pendingTimerRef.current !== null) {
       window.clearTimeout(pendingTimerRef.current);
       pendingTimerRef.current = null;
     }
+    if (turnSwitchTimerRef.current !== null) {
+      window.clearTimeout(turnSwitchTimerRef.current);
+      turnSwitchTimerRef.current = null;
+    }
+    clearFleetRetry();
+    turnSenderRef.current?.cancel();
     reportedRef.current = false;
     myReadyRef.current = false;
     opponentReadyRef.current = false;
+    opponentFleetRef.current = null;
+    myFleetHashRef.current = null;
+    opponentFleetHashRef.current = null;
+    turnNumberRef.current = 0;
+    lastAppliedTurnRef.current = 0;
+    activePlayerIdRef.current = '';
     aiTargetsRef.current = [];
     setOpponentReady(false);
     setMyFleet(generateRandomFleet());
@@ -485,24 +473,255 @@ export function ArcadeBattleshipGame({
     setMyTurn(mode === 'ai' ? true : isHost);
     setPhase('PLACEMENT');
     playSelectBlip(660);
-  }, [isHost, mode]);
+  }, [clearFleetRetry, isHost, mode]);
+
+  // Supabase Realtime Broadcast channel for Live 2-Player Battleship
+  useEffect(() => {
+    if (!isLiveMultiplayer || !supabase || !roomId || !opponentId) return;
+    const client = supabase;
+    const ch = client.channel(getArcadeRoomChannelName(roomId), {
+      config: { broadcast: { self: false } },
+    });
+
+    const sendStateSync = (payload: StateSyncPayload<BattleshipSyncState>) => {
+      void ch.send({
+        type: 'broadcast',
+        event: 'STATE_SYNC',
+        payload,
+      });
+    };
+
+    const sendAck = (turnNumber: number) => {
+      const ack: AckTurnPayload = {
+        matchId: roomId,
+        turnNumber,
+        senderId: profile.id,
+      };
+      void ch.send({
+        type: 'broadcast',
+        event: 'ACK_TURN',
+        payload: ack,
+      });
+    };
+
+    turnSenderRef.current = createReliableTurnSender<BattleshipSyncState>(
+      sendStateSync,
+      ARCADE_ACK_RETRY_MS
+    );
+
+    ch.on('broadcast', { event: 'FLEET_READY' }, ({ payload }) => {
+      const p = payload as FleetReadyPayload<PlacedShip> | undefined;
+      if (!p || p.matchId !== roomId || p.senderId === profile.id) return;
+      if (!Array.isArray(p.fleet) || typeof p.fleetHash !== 'string') return;
+      if (computeFleetHash(p.fleet) !== p.fleetHash) return;
+
+      opponentFleetRef.current = p.fleet;
+      opponentFleetHashRef.current = p.fleetHash;
+      opponentReadyRef.current = true;
+      setOpponentReady(true);
+      setMpStatus(`${friend?.display_name ?? 'Opponent'} locked fleet!`);
+
+      const ackPayload: FleetReadyAckPayload = {
+        matchId: roomId,
+        senderId: profile.id,
+        fleetHash: p.fleetHash,
+      };
+      void ch.send({
+        type: 'broadcast',
+        event: 'FLEET_READY_ACK',
+        payload: ackPayload,
+      });
+
+      if (myReadyRef.current && turnNumberRef.current === 0) {
+        startMultiplayerTurnOne();
+      }
+    })
+      .on('broadcast', { event: 'FLEET_READY_ACK' }, ({ payload }) => {
+        const p = payload as FleetReadyAckPayload | undefined;
+        if (!p || p.matchId !== roomId || p.senderId === profile.id) return;
+        if (myFleetHashRef.current && p.fleetHash === myFleetHashRef.current) {
+          clearFleetRetry();
+        }
+      })
+      .on('broadcast', { event: 'STATE_SYNC' }, ({ payload }) => {
+        const p = payload as StateSyncPayload<BattleshipSyncState> | undefined;
+        if (!p || p.matchId !== roomId || p.senderId === profile.id) return;
+
+        // Always ACK valid turn packets so the sender stops 1.5s retries even on duplicates
+        if (Number.isFinite(p.turnNumber) && p.turnNumber >= 1) {
+          sendAck(p.turnNumber);
+        }
+        if (!shouldApplyIncomingTurn(p.turnNumber, lastAppliedTurnRef.current)) {
+          return;
+        }
+
+        const state = p.fullState;
+        if (!state || !state.shotsByPlayer || !state.sunkByPlayer) return;
+
+        // Cancel any older pending retries we might have had
+        turnSenderRef.current?.ack(p.turnNumber);
+        turnSenderRef.current?.rememberState(p);
+
+        lastAppliedTurnRef.current = p.turnNumber;
+        turnNumberRef.current = p.turnNumber;
+        activePlayerIdRef.current = p.nextActivePlayerId;
+
+        const nextMyShots = state.shotsByPlayer[profile.id] ?? {};
+        const nextEnemyShots = state.shotsByPlayer[opponentId] ?? {};
+        const nextSunkEnemy = state.sunkByPlayer[profile.id] ?? [];
+
+        setMyShotsOnEnemy(nextMyShots);
+        setEnemyShotsOnMe(nextEnemyShots);
+        setSunkEnemyShipIds(nextSunkEnemy);
+
+        if (state.lastShot && state.lastShot.shooterId !== profile.id) {
+          if (state.lastShot.sunkShipId) {
+            playShipSunk();
+            flashBanner(
+              `OUR ${(state.lastShot.sunkShipName ?? state.lastShot.sunkShipId).toUpperCase()} SUNK!`,
+              'sunk',
+              1500
+            );
+          } else if (state.lastShot.result === 'hit') {
+            playHitExplosion();
+          } else {
+            playWaterSplash();
+          }
+          setActiveBoardView('mine');
+        }
+
+        if (state.phase === 'GAME_OVER' && state.winnerId) {
+          setMyTurn(false);
+          finishMatch(state.winnerId === profile.id);
+          return;
+        }
+
+        setPhase('PLAYING');
+        const isNowMyTurn = p.nextActivePlayerId === profile.id;
+        setMyTurn(isNowMyTurn);
+        setMpStatus(`Turn ${p.turnNumber} synced`);
+
+        if (turnSwitchTimerRef.current !== null) {
+          window.clearTimeout(turnSwitchTimerRef.current);
+          turnSwitchTimerRef.current = null;
+        }
+
+        if (isNowMyTurn) {
+          if (state.lastShot && state.lastShot.shooterId !== profile.id) {
+            turnSwitchTimerRef.current = window.setTimeout(() => {
+              setActiveBoardView('enemy');
+              flashBanner('YOUR TURN — FIRE!', 'player');
+            }, 850);
+          } else {
+            setActiveBoardView('enemy');
+            flashBanner('YOUR TURN — FIRE!', 'player');
+          }
+        } else {
+          flashBanner('ENEMY TURN — INCOMING...', 'enemy');
+        }
+      })
+      .on('broadcast', { event: 'ACK_TURN' }, ({ payload }) => {
+        const p = payload as AckTurnPayload | undefined;
+        if (!p || p.matchId !== roomId || p.senderId === profile.id) return;
+        turnSenderRef.current?.ack(p.turnNumber);
+      })
+      .on('broadcast', { event: 'RESYNC_REQUEST' }, ({ payload }) => {
+        const p = payload as ResyncRequestPayload | undefined;
+        if (!p || p.matchId !== roomId || p.senderId === profile.id) return;
+        const resent = turnSenderRef.current?.resendCurrent() ?? false;
+        if (!resent && myReadyRef.current && turnNumberRef.current === 0) {
+          broadcastFleetReady();
+        }
+      })
+      .on('broadcast', { event: 'bs_rematch' }, () => {
+        resetMatchState();
+      })
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          setMpStatus(`Connected to ${friend?.display_name ?? 'Friend'} — place ships`);
+        }
+      });
+
+    channelRef.current = ch;
+    return () => {
+      clearFleetRetry();
+      turnSenderRef.current?.cancel();
+      turnSenderRef.current = null;
+      if (turnSwitchTimerRef.current !== null) {
+        window.clearTimeout(turnSwitchTimerRef.current);
+        turnSwitchTimerRef.current = null;
+      }
+      channelRef.current = null;
+      void client.removeChannel(ch);
+    };
+  }, [
+    broadcastFleetReady,
+    clearFleetRetry,
+    finishMatch,
+    flashBanner,
+    friend?.display_name,
+    isLiveMultiplayer,
+    opponentId,
+    profile.id,
+    resetMatchState,
+    roomId,
+    startMultiplayerTurnOne,
+  ]);
+
+  // Manual "Resync Match" button from Arcade header
+  useEffect(() => {
+    if (!isLiveMultiplayer || !roomId || resyncNonce <= 0) return;
+    const ch = channelRef.current;
+    if (!ch) return;
+
+    const resent = turnSenderRef.current?.resendCurrent() ?? false;
+    if (myReadyRef.current && turnNumberRef.current === 0) {
+      broadcastFleetReady();
+    }
+    const req: ResyncRequestPayload = {
+      matchId: roomId,
+      senderId: profile.id,
+      knownTurnNumber: turnNumberRef.current,
+    };
+    void ch.send({
+      type: 'broadcast',
+      event: 'RESYNC_REQUEST',
+      payload: req,
+    });
+    setMpStatus(resent ? `Resynced turn ${turnNumberRef.current}` : 'Requested match resync...');
+    flashBanner('RESYNCING MATCH...', 'player', 900);
+  }, [broadcastFleetReady, flashBanner, isLiveMultiplayer, profile.id, resyncNonce, roomId]);
+
+  // Clean up any AI timer on unmount
+  useEffect(() => {
+    return () => {
+      clearFleetRetry();
+      if (pendingTimerRef.current !== null) {
+        window.clearTimeout(pendingTimerRef.current);
+      }
+      if (turnSwitchTimerRef.current !== null) {
+        window.clearTimeout(turnSwitchTimerRef.current);
+      }
+    };
+  }, [clearFleetRetry]);
 
   const handleLockFleet = () => {
     playSelectBlip(820);
     myReadyRef.current = true;
     if (isLiveMultiplayer) {
-      void channelRef.current?.send({
-        type: 'broadcast',
-        event: 'bs_ready',
-        payload: { by: profile.id },
-      });
-      if (opponentReadyRef.current) {
-        setPhase('PLAYING');
-        setActiveBoardView(isHost ? 'enemy' : 'mine');
-        flashBanner(
-          isHost ? 'YOUR TURN — FIRE!' : 'ENEMY TURN — INCOMING...',
-          isHost ? 'player' : 'enemy'
-        );
+      myFleetHashRef.current = computeFleetHash(myFleetRef.current);
+      broadcastFleetReady();
+      clearFleetRetry();
+      fleetReadyRetryRef.current = setInterval(() => {
+        if (myReadyRef.current && turnNumberRef.current === 0) {
+          broadcastFleetReady();
+        } else {
+          clearFleetRetry();
+        }
+      }, ARCADE_ACK_RETRY_MS);
+
+      if (opponentReadyRef.current && opponentFleetRef.current) {
+        startMultiplayerTurnOne();
       } else {
         setPhase('WAITING_OPPONENT');
         setMpStatus(`Waiting for ${friend?.display_name ?? 'Friend'} to lock fleet...`);
@@ -610,12 +829,99 @@ export function ArcadeBattleshipGame({
     if (myShotsOnEnemy[key]) return;
 
     if (isLiveMultiplayer) {
+      const oppFleet = opponentFleetRef.current;
+      if (!oppFleet || !roomId || !opponentId) {
+        setMpStatus('Waiting for opponent fleet sync...');
+        return;
+      }
+      if (activePlayerIdRef.current && activePlayerIdRef.current !== profile.id) {
+        return;
+      }
+
+      const hitShip = oppFleet.find((s) =>
+        getShipCells(s).some((cell) => cell.r === r && cell.c === c)
+      );
+      const result: ShotResult = hitShip ? 'hit' : 'miss';
+      const nextMyShots: Record<string, ShotResult> = {
+        ...myShotsRef.current,
+        [key]: result,
+      };
+      setMyShotsOnEnemy(nextMyShots);
+
+      let sunkShipId: ShipTypeId | null = null;
+      let nextSunkEnemy = sunkEnemyRef.current;
+      if (hitShip) {
+        const isNowSunk = getShipCells(hitShip).every(
+          (cell) => nextMyShots[cellKey(cell.r, cell.c)] === 'hit'
+        );
+        if (isNowSunk) {
+          sunkShipId = hitShip.id;
+          nextSunkEnemy = nextSunkEnemy.includes(hitShip.id)
+            ? nextSunkEnemy
+            : [...nextSunkEnemy, hitShip.id];
+          setSunkEnemyShipIds(nextSunkEnemy);
+          playShipSunk();
+          flashBanner(`ENEMY ${hitShip.name.toUpperCase()} SUNK!`, 'sunk', 1500);
+        } else {
+          playHitExplosion();
+        }
+      } else {
+        playWaterSplash();
+      }
+
+      const totalCells = FLEET_DEFS.reduce((acc, s) => acc + s.size, 0);
+      const myHits = Object.values(nextMyShots).filter((v) => v === 'hit').length;
+      const iWon = myHits >= totalCells;
+
+      const nextTurn = turnNumberRef.current + 1;
+      const nextActivePlayerId = iWon ? '' : opponentId;
+      turnNumberRef.current = nextTurn;
+      lastAppliedTurnRef.current = nextTurn;
+      activePlayerIdRef.current = nextActivePlayerId;
       setMyTurn(false);
-      void channelRef.current?.send({
-        type: 'broadcast',
-        event: 'bs_shot',
-        payload: { r, c },
+
+      const nextSunkByOpponent = Array.from(
+        getSunkShipIds(myFleetRef.current, enemyShotsRef.current)
+      );
+      const fullState: BattleshipSyncState = {
+        phase: iWon ? 'GAME_OVER' : 'PLAYING',
+        shotsByPlayer: {
+          [profile.id]: nextMyShots,
+          [opponentId]: enemyShotsRef.current,
+        },
+        sunkByPlayer: {
+          [profile.id]: nextSunkEnemy,
+          [opponentId]: nextSunkByOpponent,
+        },
+        fleetHashes: {
+          [profile.id]: myFleetHashRef.current ?? '',
+          [opponentId]: opponentFleetHashRef.current ?? '',
+        },
+        winnerId: iWon ? profile.id : null,
+        lastShot: {
+          shooterId: profile.id,
+          r,
+          c,
+          result,
+          sunkShipId,
+          sunkShipName: hitShip?.name,
+        },
+      };
+
+      turnSenderRef.current?.send({
+        matchId: roomId,
+        turnNumber: nextTurn,
+        nextActivePlayerId,
+        senderId: profile.id,
+        fullState,
       });
+
+      if (iWon) {
+        finishMatch(true);
+      } else {
+        setMpStatus(`Turn ${nextTurn} sent — awaiting enemy`);
+        flashBanner('ENEMY TURN — INCOMING...', 'enemy');
+      }
       return;
     }
 

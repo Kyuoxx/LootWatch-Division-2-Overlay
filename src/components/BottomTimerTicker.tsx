@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   getDailyResetCountdown,
   getIncursionResetCountdown,
+  getPolarLightEventCountdown,
   getWeeklyResetCountdown,
 } from '../lib/resetTimers';
 
@@ -56,6 +57,7 @@ export function BottomTimerTicker({
   const daily = useMemo(() => getDailyResetCountdown(now), [now]);
   const weekly = useMemo(() => getWeeklyResetCountdown(now), [now]);
   const incursion = useMemo(() => getIncursionResetCountdown(now), [now]);
+  const polarLight = useMemo(() => getPolarLightEventCountdown(now), [now]);
 
   // Trigger a fresh ProtoTrack/DivGaming fetch whenever any reset boundary is crossed
   // (using targetUtcTimestamp comparison so waking from hidden/F9 never misses a reset)
@@ -125,6 +127,19 @@ export function BottomTimerTicker({
               {incursion.formatted}
             </strong>
           </span>
+          {!polarLight.ended && (
+            <>
+              <span className="text-slate-600 shrink-0" aria-hidden="true">
+                •
+              </span>
+              <span className="text-cyan-200 truncate">
+                POLAR{' '}
+                <strong className="text-cyan-300 font-semibold">
+                  {polarLight.days}d {String(polarLight.hours).padStart(2, '0')}h
+                </strong>
+              </span>
+            </>
+          )}
         </div>
       </footer>
     );
@@ -162,6 +177,19 @@ export function BottomTimerTicker({
       <span className="text-slate-600" aria-hidden="true">
         •
       </span>
+      {!polarLight.ended && (
+        <>
+          <span className="text-cyan-200/95">
+            POLAR LIGHT EVENT ENDS:{' '}
+            <strong className="text-cyan-300 font-semibold">
+              {polarLight.formatted}
+            </strong>
+          </span>
+          <span className="text-slate-600" aria-hidden="true">
+            •
+          </span>
+        </>
+      )}
     </div>
   );
 

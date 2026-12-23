@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Minus, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowLeft, Minus, RefreshCw, Volume2, VolumeX, X } from 'lucide-react';
 import {
   getArcadeMuted,
   playSelectBlip,
@@ -74,6 +74,11 @@ export function ArcadeGamePopoutWindow({
   onMouseDownDrag,
 }: ArcadeGamePopoutWindowProps) {
   const [muted, setMuted] = useState<boolean>(() => getArcadeMuted());
+  const [resyncNonce, setResyncNonce] = useState(0);
+
+  React.useEffect(() => {
+    setResyncNonce(0);
+  }, [match.roomId, match.gameType]);
 
   React.useEffect(() => {
     if (!fullViewport || embedded) return;
@@ -147,7 +152,7 @@ export function ArcadeGamePopoutWindow({
     match.gameType === 'tetris'
       ? 'max-w-[650px]'
       : match.gameType === 'pool'
-        ? 'max-w-[500px]'
+        ? 'max-w-[580px]'
         : match.gameType === 'battleship'
           ? 'max-w-[460px]'
           : match.gameType === 'connect4'
@@ -225,6 +230,23 @@ export function ArcadeGamePopoutWindow({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {match.mode === 'friend' &&
+            (match.gameType === 'battleship' || match.gameType === 'pool') && (
+              <button
+                type="button"
+                onClick={() => {
+                  playSelectBlip(680);
+                  setResyncNonce((n) => n + 1);
+                }}
+                title="Broadcast or request an immediate authoritative match state resync"
+                aria-label="Resync Match"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded border border-cyan-400/50 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 font-pixel text-[7px] whitespace-nowrap transition-colors cursor-pointer"
+              >
+                <RefreshCw className="w-3 h-3 shrink-0" />
+                <span>Resync Match</span>
+              </button>
+            )}
+
           <button
             type="button"
             onClick={toggleMute}
@@ -298,6 +320,7 @@ export function ArcadeGamePopoutWindow({
               isHost={match.isHost}
               profile={profile}
               isLoggedIn={isLoggedIn}
+              resyncNonce={resyncNonce}
               onMatchComplete={onMatchComplete}
               onExit={handleBack}
             />
@@ -309,6 +332,7 @@ export function ArcadeGamePopoutWindow({
               isHost={match.isHost}
               profile={profile}
               isLoggedIn={isLoggedIn}
+              resyncNonce={resyncNonce}
               onMatchComplete={onMatchComplete}
               onExit={handleBack}
             />

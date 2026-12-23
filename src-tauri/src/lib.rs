@@ -75,7 +75,7 @@ pub struct OverlayState {
     pub base_overlay_width: Mutex<Option<f64>>,
     pub active_extension_width: Mutex<f64>,
     pub saved_window_bounds: Mutex<Option<SavedWindowBounds>>,
-    pub boot_toast_generation: AtomicU64,
+    pub reshade_banner_generation: AtomicU64,
     pub focus_blur_generation: AtomicU64,
     pub discord_rpc_enabled: AtomicBool,
     pub discord_client_id: Mutex<String>,
@@ -112,7 +112,7 @@ impl Default for OverlayState {
             base_overlay_width: Mutex::new(None),
             active_extension_width: Mutex::new(0.0),
             saved_window_bounds: Mutex::new(None),
-            boot_toast_generation: AtomicU64::new(0),
+            reshade_banner_generation: AtomicU64::new(0),
             focus_blur_generation: AtomicU64::new(0),
             discord_rpc_enabled: AtomicBool::new(true),
             discord_client_id: Mutex::new(DISCORD_RPC_CLIENT_ID.to_string()),
@@ -587,9 +587,9 @@ fn refocus_division2_window(app: &tauri::AppHandle) {
     }
 }
 
-/// Returns true if ANY LootWatch window (`main`, `walkthrough-guide`, `build-breakdown`,
-/// `arcade-invite-toast`, `boot-status-toast`, or any window owned by this process) currently
-/// holds OS focus so auto-hide NEVER triggers when interacting with secondary LootWatch windows.
+/// Returns true if ANY LootWatch window (`main`, `arcade-invite-toast`, `reshade-banner`,
+/// or any window owned by this process) currently holds OS focus so auto-hide NEVER triggers
+/// when interacting with LootWatch.
 fn is_any_lootwatch_window_focused(app: &tauri::AppHandle) -> bool {
     for win in app.webview_windows().values() {
         if win.is_focused().unwrap_or(false) {
@@ -670,24 +670,10 @@ fn is_foreground_window_division2(app: &tauri::AppHandle) -> bool {
     }
 }
 
-/// Closes any leftover secondary pop-out windows (`arcade-game`, `walkthrough-guide`,
-/// `build-breakdown`) on startup and whenever the main overlay hides so no orphaned
-/// window can ever stay stuck on top of The Division 2.
-fn close_secondary_popout_windows(app: &tauri::AppHandle) {
-    for label in ["arcade-game", "walkthrough-guide", "build-breakdown"] {
-        if let Some(win) = app.get_webview_window(label) {
-            let _ = win.hide();
-            let _ = win.close();
-            let _ = win.destroy();
-        }
-    }
-}
-
 /// Hides the main overlay smoothly when the user clicks back into The Division 2
 /// without calling SetForegroundWindow again (the game already has OS focus).
 fn hide_main_window_on_focus_loss(app: &tauri::AppHandle, window: &WebviewWindow) {
     capture_and_save_main_bounds(app, window);
-    close_secondary_popout_windows(app);
     let state = app.state::<OverlayState>();
     state.overlay_visible.store(false, Ordering::SeqCst);
     let _ = window.emit("overlay-visibility-changed", false);
@@ -699,7 +685,6 @@ fn hide_main_window_on_focus_loss(app: &tauri::AppHandle, window: &WebviewWindow
         if !state.overlay_visible.load(Ordering::SeqCst) {
             let hide_handle = app_handle.clone();
             let _ = app_handle.run_on_main_thread(move || {
-                close_secondary_popout_windows(&hide_handle);
                 if let Some(main_win) = hide_handle.get_webview_window("main") {
                     let _ = main_win.hide();
                 }
@@ -712,7 +697,6 @@ fn hide_main_window_on_focus_loss(app: &tauri::AppHandle, window: &WebviewWindow
 /// CSS fade animation to complete, then smoothly refocuses The Division 2 without Alt+Tab.
 fn hide_main_window_with_fade(app: &tauri::AppHandle, window: &WebviewWindow) {
     capture_and_save_main_bounds(app, window);
-    close_secondary_popout_windows(app);
     let state = app.state::<OverlayState>();
     state.focus_blur_generation.fetch_add(1, Ordering::SeqCst);
     state.overlay_visible.store(false, Ordering::SeqCst);
@@ -725,7 +709,6 @@ fn hide_main_window_with_fade(app: &tauri::AppHandle, window: &WebviewWindow) {
         if !state.overlay_visible.load(Ordering::SeqCst) {
             let hide_handle = app_handle.clone();
             let _ = app_handle.run_on_main_thread(move || {
-                close_secondary_popout_windows(&hide_handle);
                 if let Some(main_win) = hide_handle.get_webview_window("main") {
                     let _ = main_win.hide();
                 }
@@ -1998,7 +1981,6 @@ fn minimize_overlay(
 ) -> Result<(), String> {
     if window.label() == "main" {
         capture_and_save_main_bounds(&app, &window);
-        close_secondary_popout_windows(&app);
         state.focus_blur_generation.fetch_add(1, Ordering::SeqCst);
         state.overlay_visible.store(false, Ordering::SeqCst);
         let _ = window.emit("overlay-visibility-changed", false);
@@ -2156,13 +2138,15 @@ fn accept_arcade_invite_and_show_main(
     Ok(())
 }
 
-/// Spawns a sleek 240x54 borderless, always-on-top, click-through top-left notification
-/// ("LootWatch is Online") at primary monitor (x: 20, y: 20) whenever The Division 2 boots,
-/// then automatically closes the toast after 4.5 seconds so it never blocks gameplay HUDs.
-fn spawn_boot_status_toast(app: &tauri::AppHandle) -> Result<(), String> {
+/// Spawns a sleek 340x64 borderless, always-on-top, click-through ReShade-style top-left
+/// notification banner (`label: "reshade-banner"`) at primary monitor (x: 16, y: 16) once
+/// The Division 2's main game window reaches the interactive menu phase.
+/// Keeps it visible for 6 seconds, plays the smooth exit animation, and destroys the window
+/// completely so 0 MB RAM remains afterward.
+fn spawn_reshade_banner(app: &tauri::AppHandle) -> Result<(), String> {
     let generation = app
         .state::<OverlayState>()
-        .boot_toast_generation
+        .reshade_banner_generation
         .fetch_add(1, Ordering::SeqCst)
         + 1;
 
@@ -2174,57 +2158,94 @@ fn spawn_boot_status_toast(app: &tauri::AppHandle) -> Result<(), String> {
             let scale = monitor.scale_factor().max(1.0);
             let origin_x = (monitor.position().x as f64) / scale;
             let origin_y = (monitor.position().y as f64) / scale;
-            (origin_x + 20.0, origin_y + 20.0)
+            (origin_x + 16.0, origin_y + 16.0)
         })
-        .unwrap_or((20.0, 20.0));
+        .unwrap_or((16.0, 16.0));
 
-    if let Some(existing) = app.get_webview_window("boot-status-toast") {
+    let app_version = app.package_info().version.to_string();
+    let hotkey_label = app
+        .state::<OverlayState>()
+        .toggle_hotkey_label
+        .lock()
+        .map(|g| g.clone())
+        .unwrap_or_else(|_| "F9".to_string());
+    let encoded_hotkey: String = hotkey_label
+        .bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' => (b as char).to_string(),
+            _ => format!("%{b:02X}"),
+        })
+        .collect();
+    let banner_url = format!(
+        "index.html?window=reshade-banner&version={app_version}&hotkey={encoded_hotkey}"
+    );
+
+    if let Some(existing) = app.get_webview_window("reshade-banner") {
         let _ = existing.set_position(Position::Logical(LogicalPosition::new(toast_x, toast_y)));
-        let _ = existing.set_size(Size::Logical(LogicalSize::new(240.0, 54.0)));
+        let _ = existing.set_size(Size::Logical(LogicalSize::new(340.0, 64.0)));
         let _ = existing.set_ignore_cursor_events(true);
         let _ = existing.set_always_on_top(true);
-        let _ = apply_native_window_opacity(&existing, 0.96);
+        let _ = apply_native_window_opacity(&existing, 0.97);
         let _ = existing.show();
     } else {
         let toast = WebviewWindowBuilder::new(
             app,
-            "boot-status-toast",
-            WebviewUrl::App("index.html?window=boot-status-toast".into()),
+            "reshade-banner",
+            WebviewUrl::App(banner_url.into()),
         )
-        .title("LootWatch is Online")
-        .inner_size(240.0, 54.0)
+        .title("LootWatch is Active")
+        .inner_size(340.0, 64.0)
         .position(toast_x, toast_y)
         .resizable(false)
         .transparent(false)
-        .background_color(Color(13, 15, 20, 255))
+        .background_color(Color(11, 13, 18, 255))
         .decorations(false)
         .always_on_top(true)
         .skip_taskbar(true)
         .shadow(false)
         .focused(false)
         .build()
-        .map_err(|e| format!("Failed to create boot status toast window: {e}"))?;
+        .map_err(|e| format!("Failed to create reshade-banner window: {e}"))?;
 
         let _ = toast.set_ignore_cursor_events(true);
-        let _ = apply_native_window_opacity(&toast, 0.96);
+        let _ = apply_native_window_opacity(&toast, 0.97);
         let _ = toast.show();
         let _ = toast.set_always_on_top(true);
     }
 
     let app_handle = app.clone();
     tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(Duration::from_millis(4500)).await;
-        let current_gen = app_handle
+        // Keep visible for 6 seconds, then trigger smooth slide/fade-out and destroy window (0 MB RAM)
+        tokio::time::sleep(Duration::from_millis(6000)).await;
+        if app_handle
             .state::<OverlayState>()
-            .boot_toast_generation
-            .load(Ordering::SeqCst);
-        if current_gen != generation {
+            .reshade_banner_generation
+            .load(Ordering::SeqCst)
+            != generation
+        {
             return;
         }
-        let close_handle = app_handle.clone();
+        let exit_handle = app_handle.clone();
         let _ = app_handle.run_on_main_thread(move || {
-            if let Some(toast_win) = close_handle.get_webview_window("boot-status-toast") {
-                let _ = toast_win.close();
+            if let Some(toast_win) = exit_handle.get_webview_window("reshade-banner") {
+                let _ = toast_win.emit("reshade-banner-exit", true);
+            }
+        });
+
+        tokio::time::sleep(Duration::from_millis(260)).await;
+        if app_handle
+            .state::<OverlayState>()
+            .reshade_banner_generation
+            .load(Ordering::SeqCst)
+            != generation
+        {
+            return;
+        }
+        let destroy_handle = app_handle.clone();
+        let _ = app_handle.run_on_main_thread(move || {
+            if let Some(toast_win) = destroy_handle.get_webview_window("reshade-banner") {
+                let _ = toast_win.hide();
+                let _ = toast_win.destroy();
             }
         });
     });
@@ -2233,8 +2254,8 @@ fn spawn_boot_status_toast(app: &tauri::AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn show_boot_status_toast(app: tauri::AppHandle) -> Result<(), String> {
-    spawn_boot_status_toast(&app)
+fn show_reshade_banner(app: tauri::AppHandle) -> Result<(), String> {
+    spawn_reshade_banner(&app)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -2354,14 +2375,11 @@ pub fn run() {
                         let state = window.state::<OverlayState>();
                         if state.minimize_to_tray_on_close.load(Ordering::SeqCst) {
                             api.prevent_close();
-                            close_secondary_popout_windows(window.app_handle());
                             state.focus_blur_generation.fetch_add(1, Ordering::SeqCst);
                             state.overlay_visible.store(false, Ordering::SeqCst);
                             let _ = window.hide();
                             let _ = window.emit("overlay-visibility-changed", false);
                             refocus_division2_window(window.app_handle());
-                        } else {
-                            close_secondary_popout_windows(window.app_handle());
                         }
                     }
                     WindowEvent::Focused(true) => {
@@ -2401,7 +2419,7 @@ pub fn run() {
                                     return;
                                 }
                                 // Never hide when focus stays inside ANY LootWatch window
-                                // (main, walkthrough-guide, build-breakdown, toasts, etc.)
+                                // (main, arcade-invite-toast, reshade-banner, etc.)
                                 if is_any_lootwatch_window_focused(&app_handle) {
                                     return;
                                 }
@@ -2551,8 +2569,10 @@ pub fn run() {
                 std::thread::spawn(move || {
                     let mut sys = System::new();
                     let mut game_was_detected = false;
+                    let mut main_window_first_seen: Option<Instant> = None;
+                    let mut reshade_banner_shown_for_session = false;
 
-                    let scan_division2 = |sys_ref: &mut System| -> (bool, Vec<u32>) {
+                    let scan_division2 = |sys_ref: &mut System| -> (bool, bool, Vec<u32>) {
                         sys_ref.refresh_processes_specifics(
                             ProcessesToUpdate::All,
                             true,
@@ -2573,21 +2593,23 @@ pub fn run() {
                             .collect();
 
                         let visible_game_win_pid = find_division2_visible_window_pid();
+                        let has_visible_window = visible_game_win_pid.is_some();
                         if let Some(win_pid) = visible_game_win_pid {
                             if win_pid != 0 && !matched_pids.contains(&win_pid) {
                                 matched_pids.push(win_pid);
                             }
                         }
 
-                        let running = !matched_pids.is_empty() || visible_game_win_pid.is_some();
-                        (running, matched_pids)
+                        let running = !matched_pids.is_empty() || has_visible_window;
+                        (running, has_visible_window, matched_pids)
                     };
 
                     // Brief settle so main window & tray finish mounting before the initial scan
                     std::thread::sleep(Duration::from_millis(400));
 
                     loop {
-                        let (is_running, matched_pids) = scan_division2(&mut sys);
+                        let (is_running, has_visible_window, matched_pids) =
+                            scan_division2(&mut sys);
 
                         let state = watcher_handle.state::<OverlayState>();
                         state.division2_running.store(is_running, Ordering::SeqCst);
@@ -2597,6 +2619,8 @@ pub fn run() {
 
                         if !game_was_detected && is_running {
                             game_was_detected = true;
+                            main_window_first_seen = None;
+                            reshade_banner_shown_for_session = false;
                             state
                                 .discord_session_start
                                 .store(current_unix_secs(), Ordering::SeqCst);
@@ -2608,8 +2632,8 @@ pub fn run() {
                                 state.auto_open_on_game_start.load(Ordering::SeqCst);
                             let app_main = watcher_handle.clone();
                             let _ = watcher_handle.run_on_main_thread(move || {
-                                // In --wait-for-game mode, show the top-left "LootWatch is Online" toast
-                                // and keep the main overlay hidden in the background ready for F9.
+                                // In --wait-for-game mode, keep main overlay hidden ready for F9;
+                                // the ReShade-style banner fires once the main game window finishes loading.
                                 if !in_wait_mode && should_auto_open {
                                     if let Some(window) = app_main.get_webview_window("main") {
                                         let st = app_main.state::<OverlayState>();
@@ -2622,12 +2646,32 @@ pub fn run() {
                                         let _ = window.emit("overlay-visibility-changed", true);
                                     }
                                 }
-                                let _ = spawn_boot_status_toast(&app_main);
                             });
-                        } else if game_was_detected && !is_running {
+                        }
+
+                        // Wait until "Tom Clancy's The Division 2" has a visible main DirectX window
+                        // AND has passed its initial splash/loading phase (~10s after appearing, or
+                        // once it becomes the active foreground window after brief settle) before
+                        // firing the ReShade-style top-left banner.
+                        if is_running && !reshade_banner_shown_for_session && has_visible_window {
+                            let seen_at = *main_window_first_seen.get_or_insert_with(Instant::now);
+                            let elapsed = seen_at.elapsed();
+                            let is_fg = is_foreground_window_division2(&watcher_handle);
+                            if elapsed >= Duration::from_secs(10)
+                                || (is_fg && elapsed >= Duration::from_secs(3))
+                            {
+                                reshade_banner_shown_for_session = true;
+                                let app_banner = watcher_handle.clone();
+                                let _ = watcher_handle.run_on_main_thread(move || {
+                                    let _ = spawn_reshade_banner(&app_banner);
+                                });
+                            }
+                        }
+
+                        if game_was_detected && !is_running {
                             // Wait 2 seconds and confirm TheDivision2.exe is still gone before exiting
                             std::thread::sleep(Duration::from_millis(2000));
-                            let (still_running, still_pids) = scan_division2(&mut sys);
+                            let (still_running, _still_win, still_pids) = scan_division2(&mut sys);
                             state.division2_running.store(still_running, Ordering::SeqCst);
                             if let Ok(mut pid_guard) = state.division2_pids.lock() {
                                 *pid_guard = still_pids;
@@ -2640,6 +2684,8 @@ pub fn run() {
                             }
 
                             game_was_detected = false;
+                            main_window_first_seen = None;
+                            reshade_banner_shown_for_session = false;
                             state.discord_session_start.store(0, Ordering::SeqCst);
                             if let Ok(mut guard) = state.discord_activity_state.lock() {
                                 *guard = "In Free Roam".to_string();
@@ -2661,7 +2707,6 @@ pub fn run() {
                             {
                                 let app_main = watcher_handle.clone();
                                 let _ = watcher_handle.run_on_main_thread(move || {
-                                    close_secondary_popout_windows(&app_main);
                                     if let Some(window) = app_main.get_webview_window("main") {
                                         capture_and_save_main_bounds(&app_main, &window);
                                         let st = app_main.state::<OverlayState>();
@@ -2674,7 +2719,6 @@ pub fn run() {
                             } else {
                                 let app_main = watcher_handle.clone();
                                 let _ = watcher_handle.run_on_main_thread(move || {
-                                    close_secondary_popout_windows(&app_main);
                                     if let Some(window) = app_main.get_webview_window("main") {
                                         capture_and_save_main_bounds(&app_main, &window);
                                     }
@@ -2718,9 +2762,6 @@ pub fn run() {
                     }
                 });
             }
-
-            // Close any leftover secondary pop-out windows on startup so none stay stuck above gameplay.
-            close_secondary_popout_windows(app.handle());
 
             if let Some(persisted) = load_persisted_window_bounds(app.handle()) {
                 if let Ok(mut guard) = app.state::<OverlayState>().saved_window_bounds.lock() {
@@ -2776,7 +2817,7 @@ pub fn run() {
             show_arcade_invite_toast,
             hide_arcade_invite_toast,
             accept_arcade_invite_and_show_main,
-            show_boot_status_toast
+            show_reshade_banner
         ])
         .run(tauri::generate_context!())
         .expect("Error while running LootWatch Tauri overlay");

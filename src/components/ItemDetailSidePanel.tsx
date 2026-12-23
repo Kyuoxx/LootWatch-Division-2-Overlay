@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   X,
   MapPin,
@@ -12,11 +12,16 @@ import {
   Layers,
   Sliders,
   Lock,
+  RefreshCw,
   ChevronDown,
+  Shield,
+  Zap,
+  Flame,
 } from 'lucide-react';
 import { Division2AutoIcon } from './Division2AutoIcon';
 import {
   getItemDetailBlueprint,
+  type BaseStatTile,
   type ItemStatBar,
   type RollableAttributeEntry,
   type StatBarColor,
@@ -50,6 +55,46 @@ const ATTR_COLOR_TEXT: Record<RollableAttributeEntry['color'], string> = {
   blue: 'text-sky-300',
   yellow: 'text-amber-300',
   neutral: 'text-slate-200',
+};
+
+const CORE_BANNER_STYLES: Record<
+  'Red' | 'Blue' | 'Yellow' | 'Omni',
+  { container: string; dot: string; text: string; sub: string }
+> = {
+  Red: {
+    container: 'bg-red-950/65 border-red-500/60 shadow-[inset_0_0_0_1px_rgba(239,68,68,0.18)]',
+    dot: 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)]',
+    text: 'text-red-200',
+    sub: 'text-red-300/90',
+  },
+  Blue: {
+    container: 'bg-blue-950/65 border-blue-500/60 shadow-[inset_0_0_0_1px_rgba(59,130,246,0.18)]',
+    dot: 'bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]',
+    text: 'text-blue-200',
+    sub: 'text-blue-300/90',
+  },
+  Yellow: {
+    container: 'bg-amber-950/60 border-amber-400/60 shadow-[inset_0_0_0_1px_rgba(251,191,36,0.18)]',
+    dot: 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)]',
+    text: 'text-amber-200',
+    sub: 'text-amber-300/90',
+  },
+  Omni: {
+    container:
+      'bg-gradient-to-r from-red-950/70 via-blue-950/70 to-amber-950/70 border-white/35 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]',
+    dot: 'bg-gradient-to-tr from-red-500 via-blue-400 to-amber-400',
+    text: 'text-white',
+    sub: 'text-slate-200',
+  },
+};
+
+const BASE_TILE_VALUE_CLASSES: Record<NonNullable<BaseStatTile['accent']>, string> = {
+  red: 'text-red-300',
+  blue: 'text-sky-300',
+  yellow: 'text-amber-300',
+  emerald: 'text-emerald-300',
+  sky: 'text-cyan-300',
+  neutral: 'text-white',
 };
 
 export function computeStatDelta(
@@ -132,6 +177,12 @@ export function ItemDetailSidePanel({
   widthPx,
 }: ItemDetailSidePanelProps) {
   const [showAllTalents, setShowAllTalents] = useState(false);
+  const [whereToFindOpen, setWhereToFindOpen] = useState(false);
+
+  useEffect(() => {
+    setShowAllTalents(false);
+    setWhereToFindOpen(false);
+  }, [item.id]);
 
   const blueprint = useMemo(() => getItemDetailBlueprint(item), [item]);
   const compareBlueprint = useMemo(
@@ -148,6 +199,9 @@ export function ItemDetailSidePanel({
     : blueprint.availableTalents.slice(0, 5);
 
   const isOverlapping = Boolean(overlapStats && compareItem && compareBlueprint);
+  const lockedAttrCount = blueprint.rollableAttributes.filter((a) => !a.rerollable).length;
+  const rerollableAttrCount = blueprint.rollableAttributes.filter((a) => a.rerollable).length;
+  const coreStyle = blueprint.coreType ? CORE_BANNER_STYLES[blueprint.coreType] : null;
 
   return (
     <aside
@@ -242,16 +296,84 @@ export function ItemDetailSidePanel({
             </div>
           </div>
 
-          {/* Concise Green "Where It Drops" Box */}
-          <div className="px-3 py-2 rounded bg-emerald-950/50 border border-emerald-500/35 text-[11px] leading-snug space-y-1">
-            <div className="flex items-center gap-1.5 font-semibold text-emerald-300">
-              <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Where It Drops</span>
+          {/* Blatant Item Core Callout Banner */}
+          {blueprint.coreType && coreStyle && (
+            <div
+              className={`flex items-center justify-between gap-2 px-3 py-2 rounded border ${coreStyle.container}`}
+              role="status"
+              aria-label={blueprint.coreBannerText}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                {blueprint.coreType === 'Red' && (
+                  <Flame className="w-4 h-4 text-red-400 shrink-0" aria-hidden="true" />
+                )}
+                {blueprint.coreType === 'Blue' && (
+                  <Shield className="w-4 h-4 text-blue-400 shrink-0" aria-hidden="true" />
+                )}
+                {blueprint.coreType === 'Yellow' && (
+                  <Zap className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+                )}
+                {blueprint.coreType === 'Omni' && (
+                  <span className="flex items-center gap-0.5 shrink-0" aria-hidden="true">
+                    <span className="w-2.5 h-2.5 rounded-full bg-red-500 ring-1 ring-black/40" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-blue-500 ring-1 ring-black/40" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400 ring-1 ring-black/40" />
+                  </span>
+                )}
+                <div className="min-w-0">
+                  <div
+                    className={`text-[11.5px] font-extrabold tracking-wide uppercase truncate ${coreStyle.text}`}
+                    style={{ fontFamily: 'var(--font-display)' }}
+                  >
+                    {blueprint.coreBannerText}
+                  </div>
+                </div>
+              </div>
+              <span
+                className={`w-2.5 h-2.5 rounded-full shrink-0 ${coreStyle.dot}`}
+                aria-hidden="true"
+              />
             </div>
-            <p className="text-emerald-100/95">{item.obtainGuide}</p>
-            {item.dropLocations.length > 0 && (
-              <div className="text-[10px] text-emerald-300/85 pt-0.5">
-                Sources: {item.dropLocations.join(' · ')}
+          )}
+
+          {/* Collapsible "Where to Find ▾" Pull-Out Checklist */}
+          <div className="rounded bg-[#111816]/85 border border-emerald-500/30 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setWhereToFindOpen((prev) => !prev)}
+              aria-expanded={whereToFindOpen}
+              className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left hover:bg-emerald-500/10 transition-colors"
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+                <span className="text-[11px] font-semibold text-emerald-300 truncate">
+                  Where to Find
+                </span>
+                <span className="font-mono text-[9.5px] text-emerald-200/75 bg-emerald-500/15 border border-emerald-500/30 rounded px-1.5 py-0.2 shrink-0">
+                  {blueprint.sources.length}
+                </span>
+              </div>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-emerald-300 shrink-0 transition-transform duration-150 ${
+                  whereToFindOpen ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {whereToFindOpen && (
+              <div className="px-3 pb-2.5 pt-1.5 border-t border-emerald-500/20 space-y-1.5 text-[11px] leading-snug animate-accordion-in">
+                <ul className="space-y-1">
+                  {blueprint.sources.map((src, idx) => (
+                    <li key={`${src}-${idx}`} className="flex items-start gap-2 text-emerald-100/95">
+                      <span
+                        className="mt-[5px] w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>{src}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
           </div>
@@ -300,6 +422,30 @@ export function ItemDetailSidePanel({
                 <span className="w-2.5 h-2 rounded-xs bg-[#00E5FF] shrink-0" />
                 <span className="text-[#00E5FF] font-semibold truncate">{compareItem.name}</span>
               </div>
+            </div>
+          )}
+
+          {/* Base Weapon / Armor Stats Tile Grid */}
+          {blueprint.baseStatsGrid.length > 0 && (
+            <div className="grid grid-cols-3 gap-1.5">
+              {blueprint.baseStatsGrid.map((tile, idx) => (
+                <div
+                  key={`${tile.label}-${idx}`}
+                  className="px-2 py-1.5 rounded bg-black/40 border border-white/[0.08] flex flex-col justify-between min-w-0"
+                >
+                  <span className="text-[9px] uppercase tracking-wider text-slate-400 truncate">
+                    {tile.label}
+                  </span>
+                  <span
+                    className={`font-mono tabular-nums text-[11px] font-bold truncate mt-0.5 ${
+                      BASE_TILE_VALUE_CLASSES[tile.accent ?? 'neutral']
+                    }`}
+                    title={tile.value}
+                  >
+                    {tile.value}
+                  </span>
+                </div>
+              ))}
             </div>
           )}
 
@@ -406,40 +552,61 @@ export function ItemDetailSidePanel({
 
             {visibleTalents.length > 0 && (
               <div className="divide-y divide-white/[0.07] rounded bg-black/25 border border-white/[0.07]">
-                {visibleTalents.map((talent, idx) => (
-                  <div key={`${talent.name}-${idx}`} className="p-2.5 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        {talent.locked && (
-                          <Lock
-                            className="w-3 h-3 text-[#FF8C3A] shrink-0"
-                            aria-hidden="true"
-                          />
-                        )}
-                        <span
-                          className={`text-[11.5px] font-semibold truncate ${
-                            talent.locked ? 'text-[#FF8C3A]' : 'text-sky-300'
-                          }`}
-                        >
-                          {talent.name}
-                        </span>
+                {visibleTalents.map((talent, idx) => {
+                  const isLocked = Boolean(talent.locked || talent.rerollable === false);
+                  return (
+                    <div key={`${talent.name}-${idx}`} className="p-2.5 space-y-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          {isLocked ? (
+                            <Lock
+                              className="w-3 h-3 text-amber-400 shrink-0"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <RefreshCw
+                              className="w-3 h-3 text-emerald-400 shrink-0"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span
+                            className={`text-[11.5px] font-semibold truncate ${
+                              isLocked ? 'text-amber-200' : 'text-sky-300'
+                            }`}
+                          >
+                            {talent.name}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {talent.slotLabel && (
+                            <span className="text-[9.5px] text-slate-400">
+                              {talent.slotLabel}
+                            </span>
+                          )}
+                          {isLocked ? (
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/45 text-[8.5px] font-bold tracking-wider uppercase text-amber-300">
+                              <Lock className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                              Locked
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-[8.5px] font-bold tracking-wider uppercase text-emerald-300">
+                              <RefreshCw className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                              Rerollable
+                            </span>
+                          )}
+                        </div>
                       </div>
-                      {talent.slotLabel && (
-                        <span className="text-[9.5px] text-slate-400 shrink-0">
-                          {talent.slotLabel}
-                        </span>
+                      <p className="text-[10.5px] text-slate-200 leading-relaxed">
+                        {talent.description}
+                      </p>
+                      {talent.perfectLabel && (
+                        <div className="text-[9.5px] text-amber-300/90">
+                          Named variant: {talent.perfectLabel}
+                        </div>
                       )}
                     </div>
-                    <p className="text-[10.5px] text-slate-200 leading-relaxed">
-                      {talent.description}
-                    </p>
-                    {talent.perfectLabel && (
-                      <div className="text-[9.5px] text-amber-300/90">
-                        Named variant: {talent.perfectLabel}
-                      </div>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 
@@ -465,47 +632,75 @@ export function ItemDetailSidePanel({
           </section>
         )}
 
-        {/* 4. Rollable Attributes (Directly Under Stat Graph — Weapons & Armor) */}
+        {/* 4. Attributes & Recalibration (Explicit LOCKED vs REROLLABLE Tags) */}
         {blueprint.rollableAttributes.length > 0 && (
           <section className="p-3 rounded bg-[#131722] border border-white/10 space-y-2">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
                 <Sliders
                   className="w-3.5 h-3.5 text-amber-300 shrink-0"
                   aria-hidden="true"
                 />
-                <span>Rollable Attributes</span>
+                <span>Attributes &amp; Recalibration</span>
               </div>
-              <span className="font-mono text-[9.5px] text-slate-400">
-                Max Lv.40 Rolls
-              </span>
+              <div className="flex items-center gap-1.5 font-mono text-[9px] shrink-0">
+                {lockedAttrCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-amber-300 uppercase font-bold">
+                    {lockedAttrCount} Locked
+                  </span>
+                )}
+                {rerollableAttrCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 uppercase font-bold">
+                    {rerollableAttrCount} Rerollable
+                  </span>
+                )}
+              </div>
             </div>
 
             <div className="divide-y divide-white/[0.06] rounded bg-black/25 border border-white/[0.07]">
               {blueprint.rollableAttributes.map((attr, idx) => (
                 <div
                   key={`${attr.group}-${attr.name}-${idx}`}
-                  className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-[10.5px]"
+                  className={`flex items-center justify-between gap-2 px-2.5 py-1.5 text-[10.5px] ${
+                    !attr.rerollable ? 'bg-amber-500/[0.04]' : ''
+                  }`}
                 >
-                  <div className="min-w-0 flex items-center gap-1.5">
-                    <span className="text-[9.5px] font-mono text-slate-500 shrink-0 w-[62px]">
-                      {attr.group}
-                    </span>
-                    <span
-                      className={`truncate ${
-                        attr.native ? 'text-white font-semibold' : 'text-slate-300'
-                      }`}
-                    >
-                      {attr.name}
-                    </span>
-                    {attr.native && (
-                      <span className="text-[9px] text-emerald-400 font-medium shrink-0">
-                        Native
+                  <div className="min-w-0 flex items-center gap-1.5 flex-1">
+                    {!attr.rerollable ? (
+                      <span
+                        className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded bg-amber-500/15 border border-amber-500/45 text-[8px] font-bold tracking-wider uppercase text-amber-300 shrink-0 w-[64px] justify-center"
+                        title="Fixed roll — cannot be recalibrated"
+                      >
+                        <Lock className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                        Locked
+                      </span>
+                    ) : (
+                      <span
+                        className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-[8px] font-bold tracking-wider uppercase text-emerald-300 shrink-0 w-[64px] justify-center"
+                        title="Can be recalibrated at the Tinker Station"
+                      >
+                        <RefreshCw className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                        Reroll
                       </span>
                     )}
+                    <div className="min-w-0 flex flex-col">
+                      <span
+                        className={`truncate ${
+                          !attr.rerollable || attr.native
+                            ? 'text-white font-semibold'
+                            : 'text-slate-200'
+                        }`}
+                      >
+                        {attr.name}
+                      </span>
+                      <span className="text-[9px] text-slate-500 leading-tight truncate">
+                        {attr.group}
+                        {attr.native ? ' · Native' : ''}
+                      </span>
+                    </div>
                   </div>
                   <span
-                    className={`font-mono tabular-nums font-semibold shrink-0 ${
+                    className={`font-mono tabular-nums font-semibold shrink-0 text-right ${
                       ATTR_COLOR_TEXT[attr.color]
                     }`}
                   >

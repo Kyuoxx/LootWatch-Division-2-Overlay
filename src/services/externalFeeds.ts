@@ -347,6 +347,29 @@ function parseProtoHistoryElement(el: Element | null): {
  * faction icon alt labels, target loot brand/gear set/weapon names & icons, plus
  * `.tl-vendor-grid .tl-vendor-card` and `.tl-schematic-caches .tl-schematic-row`.
  */
+function cleanProtoLabel(raw: string): string {
+  return raw
+    .replace(/\s+/g, ' ')
+    .replace(/,\s*(show|click)\b.*$/i, '')
+    .trim();
+}
+
+function isEscalationCacheEntry(missionName: string, targetLoot: string): boolean {
+  return /\b(cache|requisition|schematic|blueprint)s?\b/i.test(`${missionName} ${targetLoot}`);
+}
+
+function isSchematicEntry(missionName: string, targetLoot: string): boolean {
+  return /\b(schematic|blueprint)s?\b/i.test(`${missionName} ${targetLoot}`);
+}
+
+function buildEscalationCacheName(missionName: string, targetLoot: string): string {
+  if (/\b(cache|requisition|schematic|blueprint)s?\b/i.test(targetLoot)) return targetLoot;
+  if (/\b(cache|requisition|schematic|blueprint)s?\b/i.test(missionName)) {
+    return `${missionName}: ${targetLoot}`;
+  }
+  return targetLoot;
+}
+
 function parseProtoTrackEscalationHtml(raw: string): ParsedProtoTrackResult | null {
   if (typeof DOMParser === 'undefined') return null;
 
@@ -388,25 +411,21 @@ function parseProtoTrackEscalationHtml(raw: string): ParsedProtoTrackResult | nu
 
     if (!missionCell || !lootCell) continue;
 
-    const missionName = (
+    const missionName = cleanProtoLabel(
       missionCell.querySelector('.tl-mission span')?.textContent ??
-      missionCell.querySelector('.tl-mission')?.textContent ??
-      missionCell.textContent ??
-      ''
-    )
-      .replace(/\s+/g, ' ')
-      .trim();
+        missionCell.querySelector('.tl-mission')?.textContent ??
+        missionCell.textContent ??
+        ''
+    );
 
     const lootImg = lootCell.querySelector('.tl-loot img, img');
-    const targetLoot = (
+    const targetLoot = cleanProtoLabel(
       lootCell.querySelector('.tl-loot span')?.textContent ??
-      lootImg?.getAttribute('data-loot') ??
-      lootImg?.getAttribute('alt') ??
-      lootCell.textContent ??
-      ''
-    )
-      .replace(/\s+/g, ' ')
-      .trim();
+        lootImg?.getAttribute('data-loot') ??
+        lootImg?.getAttribute('alt') ??
+        lootCell.textContent ??
+        ''
+    );
 
     if (!missionName || !targetLoot) continue;
     const dedupeKey = missionName.toLowerCase();
@@ -426,6 +445,25 @@ function parseProtoTrackEscalationHtml(raw: string): ParsedProtoTrackResult | nu
 
     const iconUrl = normalizeProtoIcon(lootImg?.getAttribute('src'));
     const parsedHistory = parseProtoHistoryElement(historyCell);
+
+    if (isEscalationCacheEntry(missionName, targetLoot)) {
+      const cacheName = buildEscalationCacheName(missionName, targetLoot);
+      const isSchematic = isSchematicEntry(missionName, targetLoot);
+      caches.push({
+        id: `pt-esc-${isSchematic ? 'schematic' : 'cache'}-${idx}-${dedupeKey.replace(/\W+/g, '-')}`,
+        name: cacheName,
+        vendor: isSchematic ? 'Escalation Schematic' : 'Escalation Requisition',
+        contents: isSchematic
+          ? `Escalation schematic / blueprint drop (${targetLoot}).`
+          : `Daily Escalation Requisition pool (${targetLoot}).`,
+        cost: isSchematic ? 'Schematic' : 'Daily Vendor',
+        resetCycle: 'Daily',
+        iconUrl,
+        lastSeen: parsedHistory.lastSeen || lootDateText || 'Daily Rotation',
+        appearances: parsedHistory.appearances,
+      });
+      continue;
+    }
 
     missions.push({
       id: `pt-esc-${idx}-${dedupeKey.replace(/\W+/g, '-')}`,
@@ -452,18 +490,16 @@ function parseProtoTrackEscalationHtml(raw: string): ParsedProtoTrackResult | nu
     doc.querySelectorAll('.tl-vendor-grid article.tl-vendor-card, .tl-vendor-card')
   );
   for (const [idx, card] of vendorCards.entries()) {
-    const cacheType = (card.querySelector('.tl-cache-type')?.textContent ?? '')
-      .replace(/\s+/g, ' ')
-      .trim();
+    const cacheType = cleanProtoLabel(
+      card.querySelector('.tl-cache-type')?.textContent ?? ''
+    );
     const lootImg = card.querySelector('.tl-loot img, img');
-    const lootName = (
+    const lootName = cleanProtoLabel(
       card.querySelector('.tl-loot span')?.textContent ??
-      lootImg?.getAttribute('data-loot') ??
-      lootImg?.getAttribute('alt') ??
-      ''
-    )
-      .replace(/\s+/g, ' ')
-      .trim();
+        lootImg?.getAttribute('data-loot') ??
+        lootImg?.getAttribute('alt') ??
+        ''
+    );
     const parsedHistory = parseProtoHistoryElement(card.querySelector('.tl-history'));
 
     if (!cacheType && !lootName) continue;
@@ -486,19 +522,17 @@ function parseProtoTrackEscalationHtml(raw: string): ParsedProtoTrackResult | nu
   );
   for (const [gIdx, group] of schematicGroups.entries()) {
     const groupTitle =
-      (group.querySelector('h4, h3')?.textContent ?? '').replace(/\s+/g, ' ').trim() ||
+      cleanProtoLabel(group.querySelector('h4, h3')?.textContent ?? '') ||
       'Schematic Cache';
     const rows = Array.from(group.querySelectorAll('li.tl-schematic-row, li'));
     for (const [rIdx, row] of rows.entries()) {
       const img = row.querySelector('.tl-loot img, img');
-      const name = (
+      const name = cleanProtoLabel(
         row.querySelector('.tl-loot span')?.textContent ??
-        img?.getAttribute('data-loot') ??
-        img?.getAttribute('alt') ??
-        ''
-      )
-        .replace(/\s+/g, ' ')
-        .trim();
+          img?.getAttribute('data-loot') ??
+          img?.getAttribute('alt') ??
+          ''
+      );
       const parsedHistory = parseProtoHistoryElement(row.querySelector('.tl-history'));
       if (!name) continue;
       caches.push({
@@ -515,7 +549,7 @@ function parseProtoTrackEscalationHtml(raw: string): ParsedProtoTrackResult | nu
     }
   }
 
-  if (missions.length === 0) return null;
+  if (missions.length === 0 && caches.length === 0) return null;
 
   const overviewEl = doc.querySelector('section.tl-mission-overview');
   const excerptSource = overviewEl ? overviewEl.outerHTML : raw;
@@ -580,10 +614,25 @@ function parseProtoTrackCurrentTxt(raw: string): ParsedProtoTrackResult | null {
     if (section === 'missions') {
       const colonIdx = itemText.indexOf(':');
       if (colonIdx <= 0) continue;
-      const missionName = itemText.slice(0, colonIdx).trim();
-      const targetLoot = itemText.slice(colonIdx + 1).trim();
+      const missionName = cleanProtoLabel(itemText.slice(0, colonIdx));
+      const targetLoot = cleanProtoLabel(itemText.slice(colonIdx + 1));
       if (!missionName || !targetLoot) continue;
       const key = missionName.toLowerCase();
+      if (isEscalationCacheEntry(missionName, targetLoot)) {
+        const isSchematic = isSchematicEntry(missionName, targetLoot);
+        caches.push({
+          id: `pt-txt-esc-${isSchematic ? 'schematic' : 'cache'}-${caches.length}-${key.replace(/\W+/g, '-')}`,
+          name: buildEscalationCacheName(missionName, targetLoot),
+          vendor: isSchematic ? 'Escalation Schematic' : 'Escalation Requisition',
+          contents: isSchematic
+            ? `Escalation schematic / blueprint drop (${targetLoot}).`
+            : `Daily Escalation Requisition pool (${targetLoot}).`,
+          cost: isSchematic ? 'Schematic' : 'Daily Vendor',
+          resetCycle: 'Daily',
+          lastSeen: lootDateText || 'Daily Rotation',
+        });
+        continue;
+      }
       missions.push({
         id: `pt-txt-${missions.length}-${key.replace(/\W+/g, '-')}`,
         missionName,
@@ -598,8 +647,12 @@ function parseProtoTrackCurrentTxt(raw: string): ParsedProtoTrackResult | null {
       });
     } else if (section === 'vendors') {
       const colonIdx = itemText.indexOf(':');
-      const label = colonIdx > 0 ? itemText.slice(0, colonIdx).trim() : 'Vendor Cache';
-      const loot = colonIdx > 0 ? itemText.slice(colonIdx + 1).trim() : itemText;
+      const label = cleanProtoLabel(
+        colonIdx > 0 ? itemText.slice(0, colonIdx) : 'Vendor Cache'
+      );
+      const loot = cleanProtoLabel(
+        colonIdx > 0 ? itemText.slice(colonIdx + 1) : itemText
+      );
       caches.push({
         id: `pt-txt-vendor-${caches.length}`,
         name: `Prototype ${label} Cache: ${loot}`,
@@ -614,7 +667,7 @@ function parseProtoTrackCurrentTxt(raw: string): ParsedProtoTrackResult | null {
         section === 'talent' ? 'Talent Schematics' : 'Attribute Schematics';
       caches.push({
         id: `pt-txt-schem-${caches.length}`,
-        name: itemText,
+        name: cleanProtoLabel(itemText),
         vendor: vendorLabel,
         contents: `${vendorLabel} active in current Escalation rotation.`,
         cost: 'Schematic',
@@ -624,7 +677,7 @@ function parseProtoTrackCurrentTxt(raw: string): ParsedProtoTrackResult | null {
     }
   }
 
-  if (missions.length === 0) return null;
+  if (missions.length === 0 && caches.length === 0) return null;
 
   return {
     missions,
@@ -652,14 +705,33 @@ function parseProtoTrackJson(raw: string): ParsedProtoTrackResult | null {
         for (const entry of node) {
           if (entry && typeof entry === 'object') {
             const rec = entry as Record<string, unknown>;
-            const missionName = String(
-              rec.missionName ?? rec.mission ?? rec.location ?? ''
-            ).trim();
-            const targetLoot = String(
-              rec.targetLoot ?? rec.target_loot ?? rec.loot ?? ''
-            ).trim();
+            const missionName = cleanProtoLabel(
+              String(rec.missionName ?? rec.mission ?? rec.location ?? '')
+            );
+            const targetLoot = cleanProtoLabel(
+              String(rec.targetLoot ?? rec.target_loot ?? rec.loot ?? '')
+            );
             if (missionName && targetLoot) {
               const key = missionName.toLowerCase();
+              const iconUrl = normalizeProtoIcon(
+                String(rec.iconUrl ?? rec.icon_url ?? rec.icon ?? '')
+              );
+              if (isEscalationCacheEntry(missionName, targetLoot)) {
+                const isSchematic = isSchematicEntry(missionName, targetLoot);
+                caches.push({
+                  id: `pt-json-${isSchematic ? 'schematic' : 'cache'}-${caches.length}-${key.replace(/\W+/g, '-')}`,
+                  name: buildEscalationCacheName(missionName, targetLoot),
+                  vendor: isSchematic ? 'Escalation Schematic' : 'Escalation Requisition',
+                  contents: isSchematic
+                    ? `Escalation schematic / blueprint drop (${targetLoot}).`
+                    : `Daily Escalation Requisition pool (${targetLoot}).`,
+                  cost: isSchematic ? 'Schematic' : 'Daily Vendor',
+                  resetCycle: 'Daily',
+                  iconUrl,
+                  lastSeen: 'Daily Rotation',
+                });
+                continue;
+              }
               missions.push({
                 id: `pt-json-${missions.length}-${key.replace(/\W+/g, '-')}`,
                 missionName,
@@ -668,9 +740,7 @@ function parseProtoTrackJson(raw: string): ParsedProtoTrackResult | null {
                 ),
                 targetLoot,
                 targetCategory: inferCategory(targetLoot),
-                iconUrl: normalizeProtoIcon(
-                  String(rec.iconUrl ?? rec.icon_url ?? rec.icon ?? '')
-                ),
+                iconUrl,
                 difficulty: `Escalation Mission ${missions.length + 1}`,
                 rewardNote: 'ProtoTrack.gg Live JSON',
               });
@@ -686,7 +756,7 @@ function parseProtoTrackJson(raw: string): ParsedProtoTrackResult | null {
     };
 
     visit(data);
-    if (missions.length === 0) return null;
+    if (missions.length === 0 && caches.length === 0) return null;
     return {
       missions,
       caches,

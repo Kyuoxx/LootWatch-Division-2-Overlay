@@ -21,6 +21,7 @@ export interface AvailableTalentEntry {
   name: string;
   description: string;
   locked?: boolean;
+  rerollable?: boolean;
   slotLabel?: string;
   perfectLabel?: string;
 }
@@ -31,6 +32,13 @@ export interface RollableAttributeEntry {
   maxRoll: string;
   color: 'red' | 'blue' | 'yellow' | 'neutral';
   native?: boolean;
+  rerollable: boolean;
+}
+
+export interface BaseStatTile {
+  label: string;
+  value: string;
+  accent?: 'red' | 'blue' | 'yellow' | 'emerald' | 'sky' | 'neutral';
 }
 
 export interface RecommendedBuildSpec {
@@ -50,12 +58,17 @@ export interface RecommendedBuildSpec {
 export interface ItemDetailBlueprint {
   kind: 'weapon' | 'armor' | 'mod' | 'talent' | 'other';
   sectionTitle: string;
+  coreType: 'Red' | 'Blue' | 'Yellow' | 'Omni' | null;
+  coreLabel: string;
+  coreBannerText: string;
+  baseStatsGrid: BaseStatTile[];
   statBars: ItemStatBar[];
   coreSummary: string;
   modCompatibility: string;
   availableTalents: AvailableTalentEntry[];
   availableTalentsNote?: string;
   rollableAttributes: RollableAttributeEntry[];
+  sources: string[];
   showRecommendedBuild: boolean;
   recommendedBuild: RecommendedBuildSpec;
 }
@@ -467,6 +480,11 @@ function buildWeaponStatBars(item: DivisionCatalogItem): ItemStatBar[] {
 }
 
 function detectArmorCoreType(item: DivisionCatalogItem): 'red' | 'blue' | 'yellow' | 'tri' {
+  if (item.coreType === 'Omni') return 'tri';
+  if (item.coreType === 'Red') return 'red';
+  if (item.coreType === 'Blue') return 'blue';
+  if (item.coreType === 'Yellow') return 'yellow';
+
   const lowerName = item.name.toLowerCase();
   if (lowerName.includes('memento') || lowerName.includes('ninjabike')) return 'tri';
 
@@ -694,7 +712,8 @@ function getAvailableTalentsForItem(
             name: item.talentName ?? `${item.name} Exotic Talent`,
             description: item.description,
             locked: true,
-            slotLabel: 'Locked Exotic Talent',
+            rerollable: false,
+            slotLabel: 'Exotic Talent',
           },
         ],
       };
@@ -713,7 +732,8 @@ function getAvailableTalentsForItem(
             name: item.talentName,
             description: matchedCatalog?.description ?? item.description,
             locked: true,
-            slotLabel: 'Locked Named / Perfect Talent',
+            rerollable: false,
+            slotLabel: 'Perfect Talent',
           },
         ],
       };
@@ -737,9 +757,10 @@ function getAvailableTalentsForItem(
         name: t.name,
         description: t.description.split('• Perfect')[0].trim(),
         perfectLabel: t.perfectName,
+        rerollable: true,
         slotLabel: `${weaponClass} Talent`,
       })),
-      note: `${compatible.length} rollable & recalibratable ${weaponClass} talents`,
+      note: `${compatible.length} rerollable ${weaponClass} talents at the Tinkering Station`,
     };
   }
 
@@ -752,7 +773,8 @@ function getAvailableTalentsForItem(
             name: item.talentName ?? `${item.name} Exotic Talent`,
             description: item.description,
             locked: true,
-            slotLabel: `Locked Exotic ${item.slot ?? 'Armor'} Talent`,
+            rerollable: false,
+            slotLabel: `Exotic ${item.slot ?? 'Armor'} Talent`,
           },
         ],
       };
@@ -767,6 +789,7 @@ function getAvailableTalentsForItem(
             name: `${item.name} · ${tier.label}`,
             description: tier.value,
             locked: true,
+            rerollable: false,
             slotLabel: 'Gear Set Bonus',
           });
         });
@@ -775,12 +798,13 @@ function getAvailableTalentsForItem(
           name: item.talentName ?? `${item.name} Set Talent`,
           description: item.description,
           locked: true,
+          rerollable: false,
           slotLabel: 'Gear Set Talent',
         });
       }
       return {
         talents: entries,
-        note: 'Gear Set Chest & Backpack slots roll their dedicated Set Talents',
+        note: 'Gear Set Chest & Backpack slots carry fixed Set Talents',
       };
     }
 
@@ -799,7 +823,8 @@ function getAvailableTalentsForItem(
             name: item.talentName,
             description: matchedCatalog?.description ?? item.description,
             locked: true,
-            slotLabel: `Locked Named ${item.slot ?? 'Armor'} Talent`,
+            rerollable: false,
+            slotLabel: `Perfect ${item.slot ?? 'Armor'} Talent`,
           },
         ],
       };
@@ -815,9 +840,10 @@ function getAvailableTalentsForItem(
           name: t.name,
           description: t.description.split('• Perfect')[0].trim(),
           perfectLabel: t.perfectName,
+          rerollable: true,
           slotLabel: 'Chest Talent',
         })),
-        note: `${chestTalents.length} rollable Chest talents`,
+        note: `${chestTalents.length} rerollable Chest talents`,
       };
     }
 
@@ -831,9 +857,10 @@ function getAvailableTalentsForItem(
           name: t.name,
           description: t.description.split('• Perfect')[0].trim(),
           perfectLabel: t.perfectName,
+          rerollable: true,
           slotLabel: 'Backpack Talent',
         })),
-        note: `${bpTalents.length} rollable Backpack talents`,
+        note: `${bpTalents.length} rerollable Backpack talents`,
       };
     }
 
@@ -849,9 +876,10 @@ function getAvailableTalentsForItem(
           name: t.name,
           description: t.description.split('• Perfect')[0].trim(),
           perfectLabel: t.perfectName,
+          rerollable: true,
           slotLabel: t.subtype,
         })),
-        note: `Chest & Backpack pieces from ${item.name} can roll any of these ${armorTalents.length} talents`,
+        note: `Chest & Backpack pieces from ${item.name} can recalibrate any of these ${armorTalents.length} talents`,
       };
     }
 
@@ -870,33 +898,33 @@ function getAvailableTalentsForItem(
 // =========================================================================
 
 const WEAPON_THIRD_ATTRIBUTES: RollableAttributeEntry[] = [
-  { group: '3rd Attribute', name: 'Damage to Targets Out of Cover', maxRoll: '+10.0%', color: 'red', native: true },
-  { group: '3rd Attribute', name: 'Damage to Armor', maxRoll: '+6.0%', color: 'red' },
-  { group: '3rd Attribute', name: 'Critical Hit Chance', maxRoll: '+9.5%', color: 'red' },
-  { group: '3rd Attribute', name: 'Critical Hit Damage', maxRoll: '+10.0%', color: 'red' },
-  { group: '3rd Attribute', name: 'Headshot Damage', maxRoll: '+10.0%', color: 'red' },
-  { group: '3rd Attribute', name: 'Health Damage', maxRoll: '+9.5%', color: 'red' },
-  { group: '3rd Attribute', name: 'Rate of Fire', maxRoll: '+5.0%', color: 'neutral' },
-  { group: '3rd Attribute', name: 'Magazine Size', maxRoll: '+12.5%', color: 'neutral' },
-  { group: '3rd Attribute', name: 'Reload Speed', maxRoll: '+12.0%', color: 'neutral' },
-  { group: '3rd Attribute', name: 'Stability / Accuracy', maxRoll: '+12.0%', color: 'neutral' },
-  { group: '3rd Attribute', name: 'Optimal Range', maxRoll: '+24.0%', color: 'neutral' },
-  { group: '3rd Attribute', name: 'Swap Speed', maxRoll: '+15.0%', color: 'neutral' },
+  { group: '3rd Attribute', name: 'Damage to Targets Out of Cover', maxRoll: '+10.0%', color: 'red', native: true, rerollable: true },
+  { group: '3rd Attribute', name: 'Damage to Armor', maxRoll: '+6.0%', color: 'red', rerollable: true },
+  { group: '3rd Attribute', name: 'Critical Hit Chance', maxRoll: '+9.5%', color: 'red', rerollable: true },
+  { group: '3rd Attribute', name: 'Critical Hit Damage', maxRoll: '+10.0%', color: 'red', rerollable: true },
+  { group: '3rd Attribute', name: 'Headshot Damage', maxRoll: '+10.0%', color: 'red', rerollable: true },
+  { group: '3rd Attribute', name: 'Health Damage', maxRoll: '+9.5%', color: 'red', rerollable: true },
+  { group: '3rd Attribute', name: 'Rate of Fire', maxRoll: '+5.0%', color: 'neutral', rerollable: true },
+  { group: '3rd Attribute', name: 'Magazine Size', maxRoll: '+12.5%', color: 'neutral', rerollable: true },
+  { group: '3rd Attribute', name: 'Reload Speed', maxRoll: '+12.0%', color: 'neutral', rerollable: true },
+  { group: '3rd Attribute', name: 'Stability / Accuracy', maxRoll: '+12.0%', color: 'neutral', rerollable: true },
+  { group: '3rd Attribute', name: 'Optimal Range', maxRoll: '+24.0%', color: 'neutral', rerollable: true },
+  { group: '3rd Attribute', name: 'Swap Speed', maxRoll: '+15.0%', color: 'neutral', rerollable: true },
 ];
 
 const ARMOR_MINOR_ATTRIBUTES: RollableAttributeEntry[] = [
-  { group: 'Minor', name: 'Critical Hit Chance', maxRoll: '+6.0%', color: 'red' },
-  { group: 'Minor', name: 'Critical Hit Damage', maxRoll: '+12.0%', color: 'red' },
-  { group: 'Minor', name: 'Headshot Damage', maxRoll: '+10.0%', color: 'red' },
-  { group: 'Minor', name: 'Weapon Handling', maxRoll: '+8.0%', color: 'red' },
-  { group: 'Minor', name: 'Hazard Protection', maxRoll: '+10.0%', color: 'blue' },
-  { group: 'Minor', name: 'Explosive Resistance', maxRoll: '+10.0%', color: 'blue' },
-  { group: 'Minor', name: 'Armor Regeneration', maxRoll: '+4,925/s', color: 'blue' },
-  { group: 'Minor', name: 'Health', maxRoll: '+18,935', color: 'blue' },
-  { group: 'Minor', name: 'Skill Damage', maxRoll: '+10.0%', color: 'yellow' },
-  { group: 'Minor', name: 'Skill Haste', maxRoll: '+12.0%', color: 'yellow' },
-  { group: 'Minor', name: 'Repair Skills', maxRoll: '+20.0%', color: 'yellow' },
-  { group: 'Minor', name: 'Status Effects', maxRoll: '+10.0%', color: 'yellow' },
+  { group: 'Minor', name: 'Critical Hit Chance', maxRoll: '+6.0%', color: 'red', rerollable: true },
+  { group: 'Minor', name: 'Critical Hit Damage', maxRoll: '+12.0%', color: 'red', rerollable: true },
+  { group: 'Minor', name: 'Headshot Damage', maxRoll: '+10.0%', color: 'red', rerollable: true },
+  { group: 'Minor', name: 'Weapon Handling', maxRoll: '+8.0%', color: 'red', rerollable: true },
+  { group: 'Minor', name: 'Hazard Protection', maxRoll: '+10.0%', color: 'blue', rerollable: true },
+  { group: 'Minor', name: 'Explosive Resistance', maxRoll: '+10.0%', color: 'blue', rerollable: true },
+  { group: 'Minor', name: 'Armor Regeneration', maxRoll: '+4,925/s', color: 'blue', rerollable: true },
+  { group: 'Minor', name: 'Health', maxRoll: '+18,935', color: 'blue', rerollable: true },
+  { group: 'Minor', name: 'Skill Damage', maxRoll: '+10.0%', color: 'yellow', rerollable: true },
+  { group: 'Minor', name: 'Skill Haste', maxRoll: '+12.0%', color: 'yellow', rerollable: true },
+  { group: 'Minor', name: 'Repair Skills', maxRoll: '+20.0%', color: 'yellow', rerollable: true },
+  { group: 'Minor', name: 'Status Effects', maxRoll: '+10.0%', color: 'yellow', rerollable: true },
 ];
 
 function getRollableAttributesForItem(
@@ -919,13 +947,14 @@ function getRollableAttributesForItem(
     );
 
     return [
-      { group: 'Core', name: core1Name, maxRoll: core1Roll, color: 'red', native: true },
-      { group: 'Fixed', name: core2Name, maxRoll: core2Roll, color: 'red', native: true },
+      { group: 'Core', name: core1Name, maxRoll: core1Roll, color: 'red', native: true, rerollable: false },
+      { group: 'Fixed', name: core2Name, maxRoll: core2Roll, color: 'red', native: true, rerollable: false },
       ...thirdPool,
     ];
   }
 
   if (kind === 'armor') {
+    const isExotic = item.rarity === 'Exotic';
     const nativeCore = detectArmorCoreType(item);
     const cores: RollableAttributeEntry[] = [
       {
@@ -934,6 +963,7 @@ function getRollableAttributesForItem(
         maxRoll: '+15.0%',
         color: 'red',
         native: nativeCore === 'red' || nativeCore === 'tri',
+        rerollable: !isExotic,
       },
       {
         group: 'Core',
@@ -941,6 +971,7 @@ function getRollableAttributesForItem(
         maxRoll: '+170,000',
         color: 'blue',
         native: nativeCore === 'blue' || nativeCore === 'tri',
+        rerollable: !isExotic,
       },
       {
         group: 'Core',
@@ -948,29 +979,44 @@ function getRollableAttributesForItem(
         maxRoll: '+1 Tier',
         color: 'yellow',
         native: nativeCore === 'yellow' || nativeCore === 'tri',
+        rerollable: !isExotic,
       },
     ];
 
-    // Exotic armor has fixed attribute rolls
-    if (item.rarity === 'Exotic') {
+    // Exotic armor has fixed core & fixed attribute rolls (locked at Tinkering Station)
+    if (isExotic) {
       const fixedStats = (item.stats ?? [])
         .filter((s) => s.label.toLowerCase() === 'fixed')
         .map((s): RollableAttributeEntry => {
           const matchedMinor = ARMOR_MINOR_ATTRIBUTES.find((m) =>
             s.value.toLowerCase().includes(m.name.toLowerCase())
           );
+          const inferredColor =
+            s.value.toLowerCase().includes('armor')
+              ? 'blue'
+              : s.value.toLowerCase().includes('skill tier')
+                ? 'yellow'
+                : s.value.toLowerCase().includes('weapon')
+                  ? 'red'
+                  : matchedMinor?.color ?? 'neutral';
           return {
             group: 'Fixed',
             name: s.value,
-            maxRoll: matchedMinor?.maxRoll ?? 'Lv.40 Max',
-            color: matchedMinor?.color ?? 'neutral',
+            maxRoll:
+              s.value.toLowerCase().includes('armor (blue)')
+                ? '+170,000'
+                : s.value.toLowerCase().includes('skill tier')
+                  ? '+1 Tier'
+                  : matchedMinor?.maxRoll ?? 'Lv.40 Max',
+            color: inferredColor,
             native: true,
+            rerollable: false,
           };
         });
       return [...cores.filter((c) => c.native), ...fixedStats];
     }
 
-    // Named special-attribute gear (e.g. Fox's Prayer 8% DTTOC, Contractor's Gloves 8% DTA, Picaro's Holster 15% WD)
+    // Named special-attribute gear (fixed special attribute CANNOT be recalibrated)
     const specialFixed: RollableAttributeEntry[] = [];
     const lowerName = item.name.toLowerCase();
     if (lowerName.includes("fox's prayer")) {
@@ -980,6 +1026,7 @@ function getRollableAttributesForItem(
         maxRoll: '+8.0%',
         color: 'red',
         native: true,
+        rerollable: false,
       });
     } else if (lowerName.includes("contractor's gloves")) {
       specialFixed.push({
@@ -988,6 +1035,7 @@ function getRollableAttributesForItem(
         maxRoll: '+8.0%',
         color: 'red',
         native: true,
+        rerollable: false,
       });
     } else if (lowerName.includes("picaro's holster")) {
       specialFixed.push({
@@ -996,6 +1044,7 @@ function getRollableAttributesForItem(
         maxRoll: '+10.0%',
         color: 'red',
         native: true,
+        rerollable: false,
       });
     } else if (lowerName.includes('hollow man')) {
       specialFixed.push({
@@ -1004,6 +1053,7 @@ function getRollableAttributesForItem(
         maxRoll: '+10.0%',
         color: 'red',
         native: true,
+        rerollable: false,
       });
     } else if (lowerName.includes("emperor's guard")) {
       specialFixed.push({
@@ -1012,7 +1062,24 @@ function getRollableAttributesForItem(
         maxRoll: '+1.0%',
         color: 'blue',
         native: true,
+        rerollable: false,
       });
+    } else if (item.stats) {
+      for (const st of item.stats) {
+        if (st.label.toLowerCase() === 'fixed' && st.rerollable === false) {
+          const matchedMinor = ARMOR_MINOR_ATTRIBUTES.find((m) =>
+            st.value.toLowerCase().includes(m.name.toLowerCase())
+          );
+          specialFixed.push({
+            group: 'Fixed',
+            name: st.value,
+            maxRoll: matchedMinor?.maxRoll ?? 'Max Fixed Roll',
+            color: matchedMinor?.color ?? 'neutral',
+            native: true,
+            rerollable: false,
+          });
+        }
+      }
     }
 
     return [...cores, ...specialFixed, ...ARMOR_MINOR_ATTRIBUTES];
@@ -1194,6 +1261,137 @@ function getRecommendedBuild(item: DivisionCatalogItem): RecommendedBuildSpec {
   };
 }
 
+function resolveItemCoreMeta(
+  item: DivisionCatalogItem,
+  kind: ItemDetailBlueprint['kind']
+): {
+  coreType: ItemDetailBlueprint['coreType'];
+  coreLabel: string;
+  coreBannerText: string;
+} {
+  let coreType: ItemDetailBlueprint['coreType'] = item.coreType ?? null;
+  if (!coreType) {
+    if (kind === 'weapon') coreType = 'Red';
+    else if (kind === 'armor') {
+      const detected = detectArmorCoreType(item);
+      coreType =
+        detected === 'tri'
+          ? 'Omni'
+          : detected === 'blue'
+            ? 'Blue'
+            : detected === 'yellow'
+              ? 'Yellow'
+              : 'Red';
+    } else if (item.modColor === 'red') coreType = 'Red';
+    else if (item.modColor === 'blue') coreType = 'Blue';
+    else if (item.modColor === 'yellow') coreType = 'Yellow';
+    else if (item.category === 'weapon_mod') coreType = 'Red';
+    else if (item.category === 'skill_mod' || item.category === 'skill') coreType = 'Yellow';
+  }
+
+  switch (coreType) {
+    case 'Omni':
+      return {
+        coreType: 'Omni',
+        coreLabel: 'ALL 3 CORES',
+        coreBannerText: 'CORE: ALL 3 (Red / Blue / Yellow)',
+      };
+    case 'Blue':
+      return {
+        coreType: 'Blue',
+        coreLabel: 'BLUE · ARMOR',
+        coreBannerText: 'CORE: BLUE (Armor)',
+      };
+    case 'Yellow':
+      return {
+        coreType: 'Yellow',
+        coreLabel: 'YELLOW · SKILL TIER',
+        coreBannerText: 'CORE: YELLOW (Skill Tier)',
+      };
+    case 'Red':
+      return {
+        coreType: 'Red',
+        coreLabel: 'RED · WEAPON DMG',
+        coreBannerText: 'CORE: RED (Weapon Damage)',
+      };
+    default:
+      return {
+        coreType: null,
+        coreLabel: item.subtype,
+        coreBannerText: item.subtype,
+      };
+  }
+}
+
+function resolveCleanSources(item: DivisionCatalogItem): string[] {
+  const candidates: string[] =
+    item.sources && item.sources.length > 0
+      ? item.sources
+      : item.dropLocations && item.dropLocations.length > 0
+        ? item.dropLocations
+        : [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of candidates) {
+    const clean = String(raw).replace(/\s+/g, ' ').replace(/[.\s]+$/, '').trim();
+    if (!clean || clean.length < 3) continue;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(clean);
+  }
+  if (out.length === 0 && item.obtainGuide) {
+    out.push(item.obtainGuide.split(/\bTip:\s*/i)[0].trim());
+  }
+  return out;
+}
+
+function buildBaseStatsGrid(
+  item: DivisionCatalogItem,
+  kind: ItemDetailBlueprint['kind'],
+  statBars: ItemStatBar[]
+): BaseStatTile[] {
+  const findVal = (key: string) => statBars.find((b) => b.key === key)?.value;
+  if (kind === 'weapon') {
+    return [
+      { label: 'Base DMG', value: findVal('base_dmg') ?? '—', accent: 'red' },
+      { label: 'RPM', value: (findVal('rpm') ?? '—').replace(' RPM', ''), accent: 'neutral' },
+      { label: 'Mag Size', value: findVal('mag') ?? '—', accent: 'neutral' },
+      { label: 'Optimal Range', value: findVal('range') ?? '—', accent: 'sky' },
+      { label: 'Reload', value: findVal('reload') ?? '—', accent: 'emerald' },
+      {
+        label: 'Mod Slots',
+        value: item.rarity === 'Exotic' ? '4× Fixed' : '4× Rails',
+        accent: item.rarity === 'Exotic' ? 'yellow' : 'emerald',
+      },
+    ];
+  }
+  if (kind === 'armor') {
+    const slotLower = `${item.slot ?? ''} ${item.subtype}`.toLowerCase();
+    const hasModSlot =
+      slotLower.includes('mask') ||
+      slotLower.includes('chest') ||
+      slotLower.includes('body') ||
+      slotLower.includes('backpack') ||
+      item.category === 'gear_set' ||
+      item.category === 'brand';
+    const minorCount = item.category === 'gear_set' ? 1 : 2;
+    return [
+      { label: 'Base Armor', value: findVal('base_armor') ?? '—', accent: 'blue' },
+      { label: 'Slot', value: item.slot ?? item.subtype, accent: 'neutral' },
+      { label: 'Minor Slots', value: `${minorCount}× Roll`, accent: 'yellow' },
+      { label: 'Mod Slot', value: hasModSlot ? '1× Universal' : 'None', accent: hasModSlot ? 'emerald' : 'neutral' },
+    ];
+  }
+  if (kind === 'mod') {
+    return [
+      { label: 'Max Roll', value: item.maxLv40Roll ?? 'Lv.40 Max', accent: item.modColor ?? 'neutral' },
+      { label: 'Socket', value: item.slot ?? item.subtype, accent: 'sky' },
+    ];
+  }
+  return [];
+}
+
 export function getItemDetailBlueprint(item: DivisionCatalogItem): ItemDetailBlueprint {
   const isWeapon = isWeaponItem(item);
   const isArmor = isArmorItem(item);
@@ -1203,13 +1401,19 @@ export function getItemDetailBlueprint(item: DivisionCatalogItem): ItemDetailBlu
     item.category === 'skill_mod';
   const isTalent = item.category === 'talent';
 
+  const sources = resolveCleanSources(item);
+
   if (isWeapon) {
     const defaults = getWeaponClassDefaults(item);
     const { talents, note } = getAvailableTalentsForItem(item, 'weapon');
+    const statBars = buildWeaponStatBars(item);
+    const coreMeta = resolveItemCoreMeta(item, 'weapon');
     return {
       kind: 'weapon',
       sectionTitle: 'Weapon Stat Graph',
-      statBars: buildWeaponStatBars(item),
+      ...coreMeta,
+      baseStatsGrid: buildBaseStatsGrid(item, 'weapon', statBars),
+      statBars,
       coreSummary:
         item.maxLv40Roll ?? `${defaults.core1} · ${defaults.core2} · +10% DTTOC`,
       modCompatibility:
@@ -1219,6 +1423,7 @@ export function getItemDetailBlueprint(item: DivisionCatalogItem): ItemDetailBlu
       availableTalents: talents,
       availableTalentsNote: note,
       rollableAttributes: getRollableAttributesForItem(item, 'weapon'),
+      sources,
       showRecommendedBuild: true,
       recommendedBuild: getRecommendedBuild(item),
     };
@@ -1226,22 +1431,29 @@ export function getItemDetailBlueprint(item: DivisionCatalogItem): ItemDetailBlu
 
   if (isArmor) {
     const { talents, note } = getAvailableTalentsForItem(item, 'armor');
+    const statBars = buildGearStatBars(item);
+    const coreMeta = resolveItemCoreMeta(item, 'armor');
     return {
       kind: 'armor',
       sectionTitle: 'Armor Stat Graph',
-      statBars: buildGearStatBars(item),
+      ...coreMeta,
+      baseStatsGrid: buildBaseStatsGrid(item, 'armor', statBars),
+      statBars,
       coreSummary: item.maxLv40Roll ?? 'Core + 2× Minor Attributes (Lv.40 Max)',
       modCompatibility:
         'Mask, Chest, Backpack accept Red/Blue/Yellow mods; Improvised pieces add extra mod slots.',
       availableTalents: talents,
       availableTalentsNote: note,
       rollableAttributes: getRollableAttributesForItem(item, 'armor'),
+      sources,
       showRecommendedBuild: true,
       recommendedBuild: getRecommendedBuild(item),
     };
   }
 
   if (isMod) {
+    const statBars = buildModStatBars(item);
+    const coreMeta = resolveItemCoreMeta(item, 'mod');
     return {
       kind: 'mod',
       sectionTitle:
@@ -1250,7 +1462,9 @@ export function getItemDetailBlueprint(item: DivisionCatalogItem): ItemDetailBlu
           : item.category === 'skill_mod'
             ? 'Skill Mod Stat Profile'
             : 'Weapon Mod Stat Profile',
-      statBars: buildModStatBars(item),
+      ...coreMeta,
+      baseStatsGrid: buildBaseStatsGrid(item, 'mod', statBars),
+      statBars,
       coreSummary: item.maxLv40Roll ?? item.subtype,
       modCompatibility:
         item.category === 'gear_mod'
@@ -1258,19 +1472,25 @@ export function getItemDetailBlueprint(item: DivisionCatalogItem): ItemDetailBlu
           : `Compatible ${item.slot ?? item.subtype} Slot`,
       availableTalents: [],
       rollableAttributes: [],
+      sources,
       showRecommendedBuild: false,
       recommendedBuild: getRecommendedBuild(item),
     };
   }
 
+  const kind: ItemDetailBlueprint['kind'] = isTalent ? 'talent' : 'other';
+  const coreMeta = resolveItemCoreMeta(item, kind);
   return {
-    kind: isTalent ? 'talent' : 'other',
+    kind,
     sectionTitle: isTalent ? 'Talent Compatibility' : 'Item Details',
+    ...coreMeta,
+    baseStatsGrid: [],
     statBars: buildTalentStatBars(item),
     coreSummary: item.maxLv40Roll ?? item.subtype,
     modCompatibility: item.slot ?? item.subtype,
     availableTalents: [],
     rollableAttributes: [],
+    sources,
     showRecommendedBuild: false,
     recommendedBuild: getRecommendedBuild(item),
   };

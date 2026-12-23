@@ -13,19 +13,23 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Attribute",
-        "value": "Gear Mod Slot"
+        "value": "Gear Mod Slot",
+        "rerollable": true
       }
     ],
     "talentName": "Pack Instincts",
@@ -42,7 +46,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "pack",
       "instincts",
       "hyenas"
-    ]
+    ],
+    "sources": [
+      "Jefferson Trade Center (Captain Coyote)",
+      "Mask Targeted Loot",
+      "Blueprint: Hyenas Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_memento",
@@ -51,23 +61,27 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "subtype": "Backpack",
     "slot": "Backpack",
     "rarity": "Exotic",
-    "maxLv40Roll": "+1 Skill Tier • 10% Skill Damage / 12% Skill Haste",
+    "maxLv40Roll": "+15.0% Weapon Damage · +170,000 Armor · +1 Skill Tier",
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": false
       },
       {
         "label": "Attribute",
-        "value": "Gear Mod Slot"
+        "value": "Gear Mod Slot",
+        "rerollable": true
       }
     ],
     "talentName": "Kill Confirmed",
@@ -84,7 +98,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "kill",
       "confirmed",
       "outcasts"
-    ]
+    ],
+    "sources": [
+      "Backpack Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Outcasts Retaliation Kill Squads"
+    ],
+    "coreType": "Omni"
   },
   {
     "id": "td2_item_ninjabike_bp",
@@ -97,19 +117,23 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": false
       },
       {
         "label": "Attribute",
-        "value": "Gear Mod Slot"
+        "value": "Gear Mod Slot",
+        "rerollable": true
       }
     ],
     "talentName": "Resourceful",
@@ -126,7 +150,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "exotic",
       "resourceful",
       "rikers"
-    ]
+    ],
+    "sources": [
+      "Backpack Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Rikers Retaliation Kill Squads"
+    ],
+    "coreType": "Omni"
   },
   {
     "id": "td2_item_vile",
@@ -139,15 +169,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Status Effects"
+        "value": "Status Effects",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Hazard Protection"
+        "value": "Hazard Protection",
+        "rerollable": false
       }
     ],
     "talentName": "Toxic Delivery",
@@ -164,7 +197,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "toxic",
       "delivery",
       "outcasts"
-    ]
+    ],
+    "sources": [
+      "Mask Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Outcasts Retaliation Kill Squads"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_btsu",
@@ -177,15 +216,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Skill Haste"
+        "value": "Skill Haste",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Repair Skills"
+        "value": "Repair Skills",
+        "rerollable": false
       }
     ],
     "talentName": "Transference Overclock",
@@ -204,7 +246,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "overclock",
       "true",
       "sons"
-    ]
+    ],
+    "sources": [
+      "Camp White Oak (Galveston) & Gloves Targeted Loot",
+      "Blueprint: True Sons Retaliation Kill Squads"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_tardigrade",
@@ -217,15 +264,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Armor Regeneration"
+        "value": "Armor Regeneration",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Explosive Resistance"
+        "value": "Explosive Resistance",
+        "rerollable": false
       }
     ],
     "talentName": "Ablative Nano-Plating",
@@ -246,7 +296,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "plating",
       "true",
       "sons"
-    ]
+    ],
+    "sources": [
+      "True Sons Mission Bosses (Lincoln Memorial / Air & Space) & Chest Targeted Loot",
+      "Blueprint: True Sons Retaliation Kill Squads"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_ridgeway",
@@ -259,15 +314,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       }
     ],
     "talentName": "Bleeding Edge",
@@ -285,7 +343,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "chest",
       "bleeding",
       "edge"
-    ]
+    ],
+    "sources": [
+      "The Summit 5-Component Exotic Project: Collect 5 Exotic Chest components from Summit key chests across floor brackets (1–20, 21–40, 41–60, 61–80, 81–100), clear Floor 100, and complete the Zero F's + Hunter/Rogue elimination project",
+      "Loot 1 Summit Chest (using a Summit Access Key) in each floor bracket: 1–20, 21–40, 41–60, 61–80, and 81–100. Defeat the Hunters on Summit Floor 100 to unlock the Ridgeway's Pride project. Donate a Zero F's chest + Sadist weapon and complete faction/Hunter/Rogue kills to claim the Blueprint. Once crafted, drops in Chest Targeted Loot (Countdown / Summit) and Exotic Caches"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_imperial_dynasty",
@@ -298,15 +361,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Status Effects"
+        "value": "Status Effects",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Hazard Protection"
+        "value": "Hazard Protection",
+        "rerollable": false
       }
     ],
     "talentName": "Dragon's Glare",
@@ -324,7 +390,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "dragon",
       "glare",
       "cleaners"
-    ]
+    ],
+    "sources": [
+      "Stranded Tanker / Pathway Park (Cleaners Bosses) & Holster Targeted Loot",
+      "Blueprint: Cleaners Retaliation Kill Squads"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_dodge_city",
@@ -337,15 +408,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Weapon Handling"
+        "value": "Weapon Handling",
+        "rerollable": false
       }
     ],
     "talentName": "Quick Draw",
@@ -364,7 +438,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "exotic",
       "quick",
       "draw"
-    ]
+    ],
+    "sources": [
+      "Riverside Gas Station & High Noon Saloon Quest: Buy the Holster Intel project from Inaya, clear Riverside Gas Station CP, clear Lv.4 True Sons/Hyenas/Outcasts Control Points, and defeat the Black Tusk showdown at High Noon Saloon (after 12:00 in-game time)",
+      "Purchase the 'Go West, Young Agent' project from Inaya at the Base of Operations. Clear Riverside Gas Station Control Point and loot the supply room box. Clear Level 4 (Heroic) Control Points for Hyenas, Outcasts, and True Sons to collect the 3 leather/oiled components. Walk to the ECHO bar east of the White House right after 12:00 noon (in-game clock in Photo Mode) and defeat the Black Tusk cowboy boss. Once crafted, drops in Holster Targeted Loot and Exotic Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_waveform",
@@ -377,15 +456,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Skill Damage"
+        "value": "Skill Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Skill Haste"
+        "value": "Skill Haste",
+        "rerollable": false
       }
     ],
     "talentName": "Alternating Current",
@@ -402,7 +484,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "alternating",
       "current",
       "outcasts"
-    ]
+    ],
+    "sources": [
+      "Holster Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Outcasts Retaliation Kill Squads"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_catharsis",
@@ -415,15 +503,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Status Effects"
+        "value": "Status Effects",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Armor Regeneration"
+        "value": "Armor Regeneration",
+        "rerollable": false
       }
     ],
     "talentName": "Vengeance",
@@ -440,7 +531,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "vengeance",
       "true",
       "sons"
-    ]
+    ],
+    "sources": [
+      "Mask Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: True Sons Retaliation Kill Squads"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_sawyers",
@@ -453,15 +550,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Health"
+        "value": "Health",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Explosive Resistance"
+        "value": "Explosive Resistance",
+        "rerollable": false
       }
     ],
     "talentName": "Stand Your Ground",
@@ -479,7 +579,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "your",
       "ground",
       "hyenas"
-    ]
+    ],
+    "sources": [
+      "Kneepads Targeted Loot (Countdown / Summit)",
+      "Dark Zone",
+      "Blueprint: Hyenas Retaliation Kill Squads"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_acostas_gobag",
@@ -492,19 +598,23 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Skill Haste"
+        "value": "Skill Haste",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Skill Damage"
+        "value": "Skill Damage",
+        "rerollable": false
       },
       {
         "label": "Attribute",
-        "value": "Gear Mod Slot"
+        "value": "Gear Mod Slot",
+        "rerollable": true
       }
     ],
     "talentName": "One in Hand / Two in the Bag",
@@ -526,7 +636,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "two",
       "the",
       "outcasts"
-    ]
+    ],
+    "sources": [
+      "Faction Lockboxes, Backpack Targeted Loot",
+      "Exotic Caches",
+      "Blueprint: Outcasts Retaliation Kill Squads"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_acostas_kneepads",
@@ -539,15 +655,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Weapon Handling"
+        "value": "Weapon Handling",
+        "rerollable": false
       }
     ],
     "talentName": "In Motion",
@@ -564,7 +683,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "in",
       "motion",
       "outcasts"
-    ]
+    ],
+    "sources": [
+      "Kneepads Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Outcasts Retaliation Kill Squads"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_ninjabike_kneepads",
@@ -577,15 +702,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       }
     ],
     "talentName": "Parkour!",
@@ -604,7 +732,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "exotic",
       "parkour",
       "cleaners"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Omni"
   },
   {
     "id": "td2_item_bloody_knuckles",
@@ -617,15 +750,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       }
     ],
     "talentName": "Over the Top",
@@ -644,7 +780,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "the",
       "top",
       "rikers"
-    ]
+    ],
+    "sources": [
+      "Gloves Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Rikers Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_rugged_gauntlets",
@@ -657,15 +799,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       }
     ],
     "talentName": "Iron Grip",
@@ -683,7 +828,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "iron",
       "grip",
       "outcasts"
-    ]
+    ],
+    "sources": [
+      "Gloves Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Outcasts Retaliation Kill Squads"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_collector",
@@ -696,19 +847,23 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Explosive Resistance"
+        "value": "Explosive Resistance",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Weapon Handling"
+        "value": "Weapon Handling",
+        "rerollable": false
       },
       {
         "label": "Attribute",
-        "value": "Gear Mod Slot"
+        "value": "Gear Mod Slot",
+        "rerollable": true
       }
     ],
     "talentName": "Hoarder",
@@ -724,7 +879,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "chest",
       "hoarder",
       "outcasts"
-    ]
+    ],
+    "sources": [
+      "Chest Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Outcasts Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_shocker_punch",
@@ -737,15 +898,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Hazard Protection"
+        "value": "Hazard Protection",
+        "rerollable": false
       }
     ],
     "talentName": "Defibrillator",
@@ -763,7 +927,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "defibrillator",
       "true",
       "sons"
-    ]
+    ],
+    "sources": [
+      "Holster Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: True Sons Retaliation Kill Squads"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_centurions_scabbard",
@@ -776,15 +946,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Weapon Handling"
+        "value": "Weapon Handling",
+        "rerollable": false
       }
     ],
     "talentName": "Swap Between Buffs",
@@ -803,7 +976,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "between",
       "buffs",
       "hyenas"
-    ]
+    ],
+    "sources": [
+      "Holster Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Hyenas Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_catalyst",
@@ -816,19 +995,23 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Status Effects"
+        "value": "Status Effects",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Attribute",
-        "value": "Gear Mod Slot"
+        "value": "Gear Mod Slot",
+        "rerollable": true
       }
     ],
     "talentName": "Catalysis",
@@ -846,7 +1029,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "mask",
       "catalysis",
       "catalyst mask"
-    ]
+    ],
+    "sources": [
+      "Battle for Brooklyn Bosses & Mask Targeted Loot: Drops from Battle for Brooklyn DLC mission/open-world bosses, Mask Targeted Loot (Countdown / The Summit), and Exotic Caches",
+      "Primary Source: Clear Battle for Brooklyn story/climax encounters and Brooklyn Named bosses. Targeted Farm: Select Masks Targeted Loot in Heroic Countdown or The Summit. Cache Backup: Redeem Countdown Requisition Credits for Exotic Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_tinkerer",
@@ -859,19 +1047,23 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Weapon Handling"
+        "value": "Weapon Handling",
+        "rerollable": false
       },
       {
         "label": "Attribute",
-        "value": "Gear Mod Slot"
+        "value": "Gear Mod Slot",
+        "rerollable": true
       }
     ],
     "talentName": "Modular Synergy",
@@ -889,7 +1081,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "synergy",
       "black",
       "tusk"
-    ]
+    ],
+    "sources": [
+      "Year 7 Master Climax Mission & Mask Targeted Loot",
+      "Blueprint: Black Tusk Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_investor",
@@ -902,15 +1099,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Random / Reconfigurable"
+        "value": "Random / Reconfigurable",
+        "rerollable": false
       },
       {
         "label": "Rollable Minors",
-        "value": "Critical Hit Chance / Critical Hit Damage / Skill Damage / Armor Regen"
+        "value": "Critical Hit Chance / Critical Hit Damage / Skill Damage / Armor Regen",
+        "rerollable": true
       },
       {
         "label": "Attribute",
-        "value": "Gear Mod Slot"
+        "value": "Gear Mod Slot",
+        "rerollable": true
       }
     ],
     "talentName": "Slotted",
@@ -927,7 +1127,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "slotted",
       "true",
       "sons"
-    ]
+    ],
+    "sources": [
+      "Mask Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: True Sons Retaliation Kill Squads"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_birdies_quick_fix",
@@ -940,19 +1146,23 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Repair Skills"
+        "value": "Repair Skills",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Skill Haste"
+        "value": "Skill Haste",
+        "rerollable": false
       },
       {
         "label": "Attribute",
-        "value": "Gear Mod Slot"
+        "value": "Gear Mod Slot",
+        "rerollable": true
       }
     ],
     "talentName": "Combat Medic",
@@ -973,7 +1183,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "medic",
       "black",
       "tusk"
-    ]
+    ],
+    "sources": [
+      "Roosevelt Island Master Climax Mission & Backpack Targeted Loot",
+      "Blueprint: Black Tusk Retaliation Kill Squads"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_harrier_pride",
@@ -986,19 +1201,23 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Explosive Resistance"
+        "value": "Explosive Resistance",
+        "rerollable": false
       },
       {
         "label": "Attribute",
-        "value": "Gear Mod Slot"
+        "value": "Gear Mod Slot",
+        "rerollable": true
       }
     ],
     "talentName": "Rebalance",
@@ -1015,7 +1234,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "backpack",
       "rebalance",
       "outcasts"
-    ]
+    ],
+    "sources": [
+      "Backpack Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Outcasts Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_sarru",
@@ -1028,19 +1253,23 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Skill Damage"
+        "value": "Skill Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Skill Haste"
+        "value": "Skill Haste",
+        "rerollable": false
       },
       {
         "label": "Attribute",
-        "value": "Gear Mod Slot"
+        "value": "Gear Mod Slot",
+        "rerollable": true
       }
     ],
     "talentName": "Decoy King",
@@ -1059,7 +1288,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "king",
       "saru",
       "saru backpack"
-    ]
+    ],
+    "sources": [
+      "Year 7/8 Seasonal Exotic — Backpack Targeted Loot: Select Backpacks Targeted Loot in Heroic Countdown or The Summit, or open Exotic Caches",
+      "Best Farm: Select Backpacks Targeted Loot in Heroic Countdown or The Summit. Cache Backup: Open Exotic Caches from Countdown Requisition or Weekly SHD Projects"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_provocator",
@@ -1072,19 +1306,23 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Hazard Protection"
+        "value": "Hazard Protection",
+        "rerollable": false
       },
       {
         "label": "Attribute",
-        "value": "Gear Mod Slot"
+        "value": "Gear Mod Slot",
+        "rerollable": true
       }
     ],
     "talentName": "Challenger",
@@ -1102,7 +1340,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "challenger",
       "black",
       "tusk"
-    ]
+    ],
+    "sources": [
+      "Chest Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Black Tusk Retaliation Kill Squads"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_beacon",
@@ -1115,19 +1359,23 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Skill Haste"
+        "value": "Skill Haste",
+        "rerollable": false
       },
       {
         "label": "Attribute",
-        "value": "Gear Mod Slot"
+        "value": "Gear Mod Slot",
+        "rerollable": true
       }
     ],
     "talentName": "Bond",
@@ -1144,7 +1392,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "armor",
       "bond",
       "rikers"
-    ]
+    ],
+    "sources": [
+      "Chest Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Rikers Retaliation Kill Squads"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_iron_will",
@@ -1157,19 +1411,23 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Headshot Damage"
+        "value": "Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Weapon Handling"
+        "value": "Weapon Handling",
+        "rerollable": false
       },
       {
         "label": "Attribute",
-        "value": "Gear Mod Slot"
+        "value": "Gear Mod Slot",
+        "rerollable": true
       }
     ],
     "talentName": "Resolved",
@@ -1187,7 +1445,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "chest",
       "armor",
       "resolved"
-    ]
+    ],
+    "sources": [
+      "Year 7/8 Seasonal Exotic — Chest Targeted Loot: Select Chest Armor Targeted Loot in Heroic Countdown or The Summit, or open Exotic Caches",
+      "Best Farm: Select Chest Armor Targeted Loot in Heroic Countdown or The Summit. Cache Backup: Purchase Exotic Caches from the Countdown Requisition Vendor"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_exodus",
@@ -1200,15 +1463,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       }
     ],
     "talentName": "Smoke Screen",
@@ -1226,7 +1492,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "screen",
       "true",
       "sons"
-    ]
+    ],
+    "sources": [
+      "Gloves Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: True Sons Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_overdogs",
@@ -1239,15 +1511,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       }
     ],
     "talentName": "Weakest Link",
@@ -1264,7 +1539,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "weakest",
       "link",
       "hyenas"
-    ]
+    ],
+    "sources": [
+      "Gloves Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Hyenas Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_loaded_for_bear",
@@ -1277,15 +1558,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Weapon Handling"
+        "value": "Weapon Handling",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       }
     ],
     "talentName": "Afterburn",
@@ -1303,7 +1587,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "exotic",
       "gloves",
       "afterburn"
-    ]
+    ],
+    "sources": [
+      "Washington National Airport Master Climax & Gloves Targeted Loot: Guaranteed first-clear reward from the Washington National Airport Master Climax Mission",
+      "subsequently farmable via Gloves Targeted Loot in Countdown / Summit",
+      "Guaranteed Unlock: Complete the Washington National Airport Master Climax Mission. Targeted Farm: Select Gloves Targeted Loot in Heroic Countdown or The Summit, or open Exotic Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_nimble_holster",
@@ -1316,15 +1606,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Armor Regeneration"
+        "value": "Armor Regeneration",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       }
     ],
     "talentName": "Bob and Weave",
@@ -1342,7 +1635,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "and",
       "weave",
       "outcasts"
-    ]
+    ],
+    "sources": [
+      "Holster Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Outcasts Retaliation Kill Squads"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_blacklisters",
@@ -1355,15 +1654,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Chance"
+        "value": "Critical Hit Chance",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Critical Hit Damage"
+        "value": "Critical Hit Damage",
+        "rerollable": false
       }
     ],
     "talentName": "Ostracism",
@@ -1380,7 +1682,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "ostracism",
       "black",
       "tusk"
-    ]
+    ],
+    "sources": [
+      "Kneepads Targeted Loot (Countdown / Summit)",
+      "Exotic Caches",
+      "Blueprint: Black Tusk Retaliation Kill Squads"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_forward_observer",
@@ -1393,19 +1701,23 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Skill Haste"
+        "value": "Skill Haste",
+        "rerollable": false
       },
       {
         "label": "Fixed",
-        "value": "Status Effects"
+        "value": "Status Effects",
+        "rerollable": false
       },
       {
         "label": "Attribute",
-        "value": "Gear Mod Slot"
+        "value": "Gear Mod Slot",
+        "rerollable": true
       }
     ],
     "talentName": "Strike Order",
@@ -1423,7 +1735,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "mask",
       "strike",
       "order"
-    ]
+    ],
+    "sources": [
+      "Year 8 Season 4 Spearfall Climax Mission, Mask Targeted Loot",
+      "Exotic Caches"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_contractors",
@@ -1437,23 +1754,24 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Fixed",
-        "value": "Damage to Armor"
+        "value": "Damage to Armor",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage / Weapon Handling"
+        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage / Weapon Handling",
+        "rerollable": true
       }
     ],
     "description": "Fixed Damage to Armor minor attribute (multiplicative against armored Elites & Bosses).",
     "obtainGuide": "Petrov / Gloves Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Petrov",
-      "Gloves Targeted Loot (Countdown",
-      "Summit)"
+      "Petrov / Gloves Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "contractor",
@@ -1463,7 +1781,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "petrov",
       "defense",
       "group"
-    ]
+    ],
+    "sources": [
+      "Petrov / Gloves Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_foxs_prayer",
@@ -1477,23 +1799,24 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Fixed",
-        "value": "Damage to Targets Out of Cover"
+        "value": "Damage to Targets Out of Cover",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage / Armor Regen"
+        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage / Armor Regen",
+        "rerollable": true
       }
     ],
     "description": "Fixed Damage to Targets Out of Cover minor attribute (best-in-slot DPS multiplier).",
     "obtainGuide": "Overlord / Kneepads Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Overlord",
-      "Kneepads Targeted Loot (Countdown",
-      "Summit)"
+      "Overlord / Kneepads Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "fox",
@@ -1503,7 +1826,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "kneepads",
       "overlord",
       "armaments"
-    ]
+    ],
+    "sources": [
+      "Overlord / Kneepads Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_chainkiller",
@@ -1517,20 +1844,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Headshot Damage / Weapon Handling / Critical Hit Chance / Critical Hit Damage"
+        "value": "Headshot Damage / Weapon Handling / Critical Hit Chance / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Headhunter",
     "description": "Perfect Headhunter: Headshot kills store massive bonus damage onto your next shot.",
     "obtainGuide": "Walker Harris / Chest Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Walker Harris",
-      "Chest Targeted Loot (Countdown",
-      "Summit)"
+      "Walker Harris / Chest Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "chainkiller",
@@ -1542,7 +1869,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "co",
       "perfect",
       "headhunter"
-    ]
+    ],
+    "sources": [
+      "Walker Harris / Chest Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_the_gift",
@@ -1556,11 +1887,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage / Weapon Handling"
+        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage / Weapon Handling",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Vigilance",
@@ -1582,7 +1915,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "defense",
       "perfect",
       "vigilance"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_picaros",
@@ -1596,24 +1934,25 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Fixed",
-        "value": "Weapon Damage"
+        "value": "Weapon Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Skill Damage / Skill Haste"
+        "value": "Critical Hit Chance / Critical Hit Damage / Skill Damage / Skill Haste",
+        "rerollable": true
       }
     ],
     "talentName": "Fixed Hybrid Roll",
     "description": "Fixed Hybrid Roll: Grants a Weapon Damage attribute alongside an Armor Core (+1 Skill Tier w/ 2pc Brazos).",
     "obtainGuide": "Brazos / Holster Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Brazos",
-      "Holster Targeted Loot (Countdown",
-      "Summit)"
+      "Brazos / Holster Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "picaro",
@@ -1626,7 +1965,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "fixed",
       "hybrid",
       "roll"
-    ]
+    ],
+    "sources": [
+      "Brazos / Holster Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_chill_out",
@@ -1640,11 +1983,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Damage / Hazard Protection / Armor Regeneration"
+        "value": "Critical Hit Damage / Hazard Protection / Armor Regeneration",
+        "rerollable": true
       },
       {
         "label": "Special",
@@ -1675,7 +2020,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "chillout",
       "chillout mask",
       "chill out mask"
-    ]
+    ],
+    "sources": [
+      "Winter Holiday Event / Loot Goblin: Drops from The Hoarder (Loot Goblin) in Washington D.C. during Winter/Holiday events and from Seasonal / Stretch Event Caches",
+      "Fast travel to DCD Headquarters, Jefferson Trade Center, or DZ South Main Entrance during active Winter/Holiday events to spawn the Loot Goblin. Break his backpack or eliminate him for guaranteed Holiday Named drops (Chill Out, Oh Carol, Festive Delivery, The Sleigher). Also available from Seasonal Stretch / Event Caches when the Holiday pool returns. Only Mask in the game with 2 Gear Mod slots — top tier for Protection from Elites builds"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_matador",
@@ -1689,11 +2039,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection"
+        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Adrenaline Rush",
@@ -1716,7 +2068,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "adrenaline",
       "rush"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_the_sacrifice",
@@ -1730,20 +2087,21 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage"
+        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Glass Cannon",
     "description": "Perfect Glass Cannon: Amplifies all Weapon & Skill Damage dealt while increasing incoming damage taken.",
     "obtainGuide": "Providence / Chest Targeted Loot (Countdown / Summit) & Named Caches",
     "dropLocations": [
-      "Providence",
-      "Chest Targeted Loot (Countdown",
-      "Summit)"
+      "Providence / Chest Targeted Loot (Countdown / Summit)",
+      "Named Caches"
     ],
     "tags": [
       "the",
@@ -1756,7 +2114,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "glass",
       "cannon"
-    ]
+    ],
+    "sources": [
+      "Providence / Chest Targeted Loot (Countdown / Summit)",
+      "Named Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_closer",
@@ -1770,20 +2133,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue) — rollable to Red"
+        "value": "Armor (Blue) — rollable to Red",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection"
+        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Spotter",
     "description": "Perfect Spotter: Amplifies Weapon & Skill Damage against Pulsed enemies.",
     "obtainGuide": "Uzina Getica / Chest Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Uzina Getica",
-      "Chest Targeted Loot (Countdown",
-      "Summit)"
+      "Uzina Getica / Chest Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "closer",
@@ -1794,7 +2157,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "getica",
       "perfect",
       "spotter"
-    ]
+    ],
+    "sources": [
+      "Uzina Getica / Chest Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_the_setup",
@@ -1808,20 +2175,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Repair Skills / Skill Haste / Hazard Protection / Crit Damage"
+        "value": "Repair Skills / Skill Haste / Hazard Protection / Crit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Opportunistic",
     "description": "Perfect Opportunistic: Shotgun & MMR hits amplify all incoming damage from allies onto marked targets.",
     "obtainGuide": "Uzina Getica / Backpack Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Uzina Getica",
-      "Backpack Targeted Loot (Countdown",
-      "Summit)"
+      "Uzina Getica / Backpack Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "the",
@@ -1833,7 +2200,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "getica",
       "perfect",
       "opportunistic"
-    ]
+    ],
+    "sources": [
+      "Uzina Getica / Backpack Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_liquid_engineer",
@@ -1847,11 +2218,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Armor Regeneration"
+        "value": "Critical Hit Chance / Critical Hit Damage / Armor Regeneration",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Bloodsucker",
@@ -1873,7 +2246,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "armory",
       "perfect",
       "bloodsucker"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_pointman",
@@ -1887,20 +2265,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Hazard Protection / Armor Regeneration / Explosive Resistance"
+        "value": "Hazard Protection / Armor Regeneration / Explosive Resistance",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Vanguard",
     "description": "Perfect Vanguard: Deploying a Shield grants massive Bonus Armor to all teammates based on your Armor.",
     "obtainGuide": "Gila Guard / Chest Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Gila Guard",
-      "Chest Targeted Loot (Countdown",
-      "Summit)"
+      "Gila Guard / Chest Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "pointman",
@@ -1911,7 +2289,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "guard",
       "perfect",
       "vanguard"
-    ]
+    ],
+    "sources": [
+      "Gila Guard / Chest Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_force_multiplier",
@@ -1925,20 +2307,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Skill Damage / Skill Haste / Status Effects"
+        "value": "Skill Damage / Skill Haste / Status Effects",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Combined Arms",
     "description": "Perfect Combined Arms: Shooting an enemy massively boosts Skill Damage for 3s.",
     "obtainGuide": "Hana-U / Backpack Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Hana-U",
-      "Backpack Targeted Loot (Countdown",
-      "Summit)"
+      "Hana-U / Backpack Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "force",
@@ -1951,7 +2333,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "combined",
       "arms"
-    ]
+    ],
+    "sources": [
+      "Hana-U / Backpack Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_anarchists_cookbook",
@@ -1965,20 +2351,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Status Effects / Critical Hit Chance / Critical Hit Damage"
+        "value": "Status Effects / Critical Hit Chance / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly Wicked",
     "description": "Perfectly Wicked: Applying a status effect boosts Total Weapon Damage for 27s.",
     "obtainGuide": "Golan Gear / Backpack Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Golan Gear",
-      "Backpack Targeted Loot (Countdown",
-      "Summit)"
+      "Golan Gear / Backpack Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "anarchist",
@@ -1991,7 +2377,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "ltd",
       "perfectly",
       "wicked"
-    ]
+    ],
+    "sources": [
+      "Golan Gear / Backpack Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_firm_handshake",
@@ -2005,15 +2395,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Fixed",
-        "value": "Elevated Status Effects"
+        "value": "Elevated Status Effects",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection"
+        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection",
+        "rerollable": true
       }
     ],
     "description": "Elevated Status Effects attribute paired with SMG Damage brand bonus.",
@@ -2032,7 +2425,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "gloves",
       "sokolov",
       "concern"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_deathgrips",
@@ -2046,15 +2444,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Fixed",
-        "value": "Armor on Kill"
+        "value": "Armor on Kill",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection"
+        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection",
+        "rerollable": true
       }
     ],
     "description": "Fixed Armor on Kill minor attribute for strong solo sustain.",
@@ -2072,7 +2473,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "gloves",
       "11",
       "tactical"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_hollow_man",
@@ -2086,15 +2492,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Fixed",
-        "value": "Health Damage"
+        "value": "Health Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection"
+        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection",
+        "rerollable": true
       }
     ],
     "description": "Fixed Health Damage minor attribute (multiplicative against Warhounds, Heavies & Chungas).",
@@ -2114,7 +2523,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "mask",
       "yaahl",
       "gear"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_punch_drunk",
@@ -2128,23 +2542,24 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Fixed",
-        "value": "Elevated Headshot Damage"
+        "value": "Elevated Headshot Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Weapon Handling / Critical Hit Chance / Critical Hit Damage"
+        "value": "Weapon Handling / Critical Hit Chance / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "description": "Fixed Elevated Headshot Damage minor attribute — staple for Headhunter & Regulus builds.",
     "obtainGuide": "Douglas & Harding / Mask Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Douglas",
-      "Harding",
-      "Mask Targeted Loot (Countdown"
+      "Douglas & Harding / Mask Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "punch",
@@ -2154,7 +2569,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "mask",
       "douglas",
       "harding"
-    ]
+    ],
+    "sources": [
+      "Douglas & Harding / Mask Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_zero_fs",
@@ -2168,20 +2587,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection"
+        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly Unbreakable",
     "description": "Perfectly Unbreakable: Breaking armor instantly restores nearly your full Armor bar on a shorter cooldown.",
     "obtainGuide": "Badger Tuff / Chest Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Badger Tuff",
-      "Chest Targeted Loot (Countdown",
-      "Summit)"
+      "Badger Tuff / Chest Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "zero",
@@ -2192,7 +2611,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "tuff",
       "perfectly",
       "unbreakable"
-    ]
+    ],
+    "sources": [
+      "Badger Tuff / Chest Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_caesars_guard",
@@ -2206,20 +2629,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Skill Damage / Skill Haste / Status Effects"
+        "value": "Skill Damage / Skill Haste / Status Effects",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly Skilled",
     "description": "Perfectly Skilled: Skill kills have a high chance to instantly reset all active skill cooldowns.",
     "obtainGuide": "Empress / Chest Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Empress",
-      "Chest Targeted Loot (Countdown",
-      "Summit)"
+      "Empress / Chest Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "caesar",
@@ -2231,7 +2654,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "international",
       "perfectly",
       "skilled"
-    ]
+    ],
+    "sources": [
+      "Empress / Chest Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_battery_pack",
@@ -2245,20 +2672,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Skill Damage / Skill Haste / Skill Duration"
+        "value": "Skill Damage / Skill Haste / Skill Duration",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly Calculated",
     "description": "Perfectly Calculated: Kills from cover dramatically shorten skill cooldowns.",
     "obtainGuide": "Empress / Backpack Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Empress",
-      "Backpack Targeted Loot (Countdown",
-      "Summit)"
+      "Empress / Backpack Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "battery",
@@ -2270,7 +2697,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "international",
       "perfectly",
       "calculated"
-    ]
+    ],
+    "sources": [
+      "Empress / Backpack Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_the_courier",
@@ -2284,20 +2715,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Status Effects / Skill Haste / Hazard Protection"
+        "value": "Status Effects / Skill Haste / Hazard Protection",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Creeping Death",
     "description": "Perfect Creeping Death: Status effects spread cleanly to nearby enemies within a wider radius.",
     "obtainGuide": "Habsburg Guard / Backpack Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Habsburg Guard",
-      "Backpack Targeted Loot (Countdown",
-      "Summit)"
+      "Habsburg Guard / Backpack Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "the",
@@ -2310,7 +2741,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "creeping",
       "death"
-    ]
+    ],
+    "sources": [
+      "Habsburg Guard / Backpack Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_doorkickers_knock",
@@ -2324,11 +2759,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Skill Damage"
+        "value": "Critical Hit Chance / Critical Hit Damage / Skill Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Spark",
@@ -2351,7 +2788,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "sombra",
       "perfect",
       "spark"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_claws_out",
@@ -2365,15 +2807,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Fixed",
-        "value": "Melee Damage & Pistol Damage"
+        "value": "Melee Damage & Pistol Damage",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Skill Damage / Skill Haste / Status Effects"
+        "value": "Skill Damage / Skill Haste / Status Effects",
+        "rerollable": true
       }
     ],
     "description": "Fixed Melee Damage & Pistol Damage attributes on a Skill Tier holster.",
@@ -2392,7 +2837,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "holster",
       "wyvern",
       "wear"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_gs_striker",
@@ -2406,19 +2856,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage / Weapon Handling"
+        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage / Weapon Handling",
+        "rerollable": true
       }
     ],
     "description": "Striker's Gamble: Consecutive hits build stacks of Amplified Weapon Damage (up to 100/200 w/ Chest).",
     "obtainGuide": "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available) • Prototype: Escalation Daily Missions (Prototype Gear Rotation)",
     "dropLocations": [
-      "Gear Set Targeted Loot (Countdown",
-      "The Summit",
-      "D.C."
+      "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
     ],
     "tags": [
       "striker",
@@ -2429,7 +2880,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: weapon damage (red)",
       "rollable minor: critical hit chance / critical hit damage / headshot damage / weapon handling"
-    ]
+    ],
+    "sources": [
+      "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_gs_heartbreaker",
@@ -2443,19 +2899,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue) or Weapon Damage (Red)"
+        "value": "Armor (Blue) or Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage / Hazard Protection"
+        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage / Hazard Protection",
+        "rerollable": true
       }
     ],
     "description": "Heartstopper: Hits on Pulsed enemies grant Bonus Armor and Amplified Weapon Damage.",
     "obtainGuide": "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available) • Prototype: Escalation Daily Missions (Prototype Gear Rotation)",
     "dropLocations": [
-      "Gear Set Targeted Loot (Countdown",
-      "The Summit",
-      "D.C."
+      "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
     ],
     "tags": [
       "heartbreaker",
@@ -2465,7 +2922,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: armor (blue) or weapon damage (red)",
       "rollable minor: critical hit chance / critical hit damage / headshot damage / hazard protection"
-    ]
+    ],
+    "sources": [
+      "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_gs_hunters_fury",
@@ -2479,19 +2941,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red) or Armor (Blue)"
+        "value": "Weapon Damage (Red) or Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage / Armor on Kill"
+        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage / Armor on Kill",
+        "rerollable": true
       }
     ],
     "description": "Apex Predator: Amplified damage within 15m and AoE Disorient + Armor on Kill.",
     "obtainGuide": "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available) • Prototype: Escalation Daily Missions (Prototype Gear Rotation)",
     "dropLocations": [
-      "Gear Set Targeted Loot (Countdown",
-      "The Summit",
-      "D.C."
+      "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
     ],
     "tags": [
       "hunter",
@@ -2502,7 +2965,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: weapon damage (red) or armor (blue)",
       "rollable minor: critical hit chance / critical hit damage / headshot damage / armor on kill"
-    ]
+    ],
+    "sources": [
+      "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_gs_negotiator",
@@ -2516,19 +2984,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling"
+        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling",
+        "rerollable": true
       }
     ],
     "description": "Hostile Negotiations: Crits mark multiple enemies and transfer Crit Damage across all marked targets.",
     "obtainGuide": "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available) • Prototype: Escalation Daily Missions (Prototype Gear Rotation)",
     "dropLocations": [
-      "Gear Set Targeted Loot (Countdown",
-      "The Summit",
-      "D.C."
+      "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
     ],
     "tags": [
       "negotiator",
@@ -2539,7 +3008,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: weapon damage (red)",
       "rollable minor: critical hit chance / critical hit damage / weapon handling"
-    ]
+    ],
+    "sources": [
+      "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_gs_virtuoso",
@@ -2553,19 +3027,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling / Headshot Damage"
+        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling / Headshot Damage",
+        "rerollable": true
       }
     ],
     "description": "Symphony: Kills inside and beyond 30m build Tempo stacks boosting Weapon, Crit & Handling buffs.",
     "obtainGuide": "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available) • Prototype: Escalation Daily Missions (Prototype Gear Rotation)",
     "dropLocations": [
-      "Gear Set Targeted Loot (Countdown",
-      "The Summit",
-      "D.C."
+      "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
     ],
     "tags": [
       "virtuoso",
@@ -2575,7 +3050,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: weapon damage (red)",
       "rollable minor: critical hit chance / critical hit damage / weapon handling / headshot damage"
-    ]
+    ],
+    "sources": [
+      "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_gs_refactor",
@@ -2589,19 +3069,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Skill Damage / Skill Haste / Skill Duration / Armor Regeneration"
+        "value": "Skill Damage / Skill Haste / Skill Duration / Armor Regeneration",
+        "rerollable": true
       }
     ],
     "description": "Return to Sender: Skill Damage continuously repairs your armor and grants allies Bonus Armor.",
     "obtainGuide": "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available) • Prototype: Escalation Daily Missions (Prototype Gear Rotation)",
     "dropLocations": [
-      "Gear Set Targeted Loot (Countdown",
-      "The Summit",
-      "D.C."
+      "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
     ],
     "tags": [
       "refactor",
@@ -2611,7 +3092,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: skill tier (yellow)",
       "rollable minor: skill damage / skill haste / skill duration / armor regeneration"
-    ]
+    ],
+    "sources": [
+      "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_gs_hotshot",
@@ -2625,19 +3111,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Headshot Damage / Weapon Handling / Critical Hit Damage"
+        "value": "Headshot Damage / Weapon Handling / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "description": "Headache: Consecutive headshots grant Headshot Damage, Bonus Armor & instant magazine refill.",
     "obtainGuide": "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available) • Prototype: Escalation Daily Missions (Prototype Gear Rotation)",
     "dropLocations": [
-      "Gear Set Targeted Loot (Countdown",
-      "The Summit",
-      "D.C."
+      "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
     ],
     "tags": [
       "hotshot",
@@ -2647,7 +3134,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: weapon damage (red)",
       "rollable minor: headshot damage / weapon handling / critical hit damage"
-    ]
+    ],
+    "sources": [
+      "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_gs_foundry",
@@ -2661,19 +3153,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Hazard Protection / Armor Regeneration / Explosive Resistance / Headshot Damage"
+        "value": "Hazard Protection / Armor Regeneration / Explosive Resistance / Headshot Damage",
+        "rerollable": true
       }
     ],
     "description": "Makeshift Repairs: Taking shield or armor damage repairs a portion of damage taken over time.",
     "obtainGuide": "Gear Set Targeted Loot (Countdown, Summit & Iron Horse Chest/BP) • Prototype: Escalation Daily Missions (Prototype Gear Rotation)",
     "dropLocations": [
-      "Gear Set Targeted Loot (Countdown",
-      "Summit",
-      "Iron Horse Chest"
+      "Gear Set Targeted Loot (Countdown, Summit & Iron Horse Chest/BP)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
     ],
     "tags": [
       "foundry",
@@ -2684,7 +3177,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: armor (blue)",
       "rollable minor: hazard protection / armor regeneration / explosive resistance / headshot damage"
-    ]
+    ],
+    "sources": [
+      "Gear Set Targeted Loot (Countdown, Summit & Iron Horse Chest/BP)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_gs_eclipse",
@@ -2698,19 +3196,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Status Effects / Skill Haste / Hazard Protection"
+        "value": "Status Effects / Skill Haste / Hazard Protection",
+        "rerollable": true
       }
     ],
     "description": "Indirect Transmission: Killing a status-affected enemy spreads all active statuses across nearby foes.",
     "obtainGuide": "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available) • Prototype: Escalation Daily Missions (Prototype Gear Rotation)",
     "dropLocations": [
-      "Gear Set Targeted Loot (Countdown",
-      "The Summit",
-      "D.C."
+      "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
     ],
     "tags": [
       "eclipse",
@@ -2721,7 +3220,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: skill tier (yellow)",
       "rollable minor: status effects / skill haste / hazard protection"
-    ]
+    ],
+    "sources": [
+      "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_gs_future_initiative",
@@ -2735,19 +3239,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Repair Skills / Skill Haste / Skill Duration"
+        "value": "Repair Skills / Skill Haste / Skill Duration",
+        "rerollable": true
       }
     ],
     "description": "Ground Control: Allies at full armor gain Total Weapon & Skill Damage plus shared proximity healing.",
     "obtainGuide": "Gear Set Targeted Loot (Countdown, Summit & Iron Horse Chest/BP) • Prototype: Escalation Daily Missions (Prototype Gear Rotation)",
     "dropLocations": [
-      "Gear Set Targeted Loot (Countdown",
-      "Summit",
-      "Iron Horse Chest"
+      "Gear Set Targeted Loot (Countdown, Summit & Iron Horse Chest/BP)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
     ],
     "tags": [
       "future",
@@ -2758,7 +3263,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: skill tier (yellow)",
       "rollable minor: repair skills / skill haste / skill duration"
-    ]
+    ],
+    "sources": [
+      "Gear Set Targeted Loot (Countdown, Summit & Iron Horse Chest/BP)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_gs_ongoing",
@@ -2772,19 +3282,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Status Effects / Weapon Handling"
+        "value": "Critical Hit Chance / Critical Hit Damage / Status Effects / Weapon Handling",
+        "rerollable": true
       }
     ],
     "description": "Rules of Engagement: Killing status-affected foes refills Hollow-Point Bleed magazines for the squad.",
     "obtainGuide": "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available) • Prototype: Escalation Daily Missions (Prototype Gear Rotation)",
     "dropLocations": [
-      "Gear Set Targeted Loot (Countdown",
-      "The Summit",
-      "D.C."
+      "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
     ],
     "tags": [
       "ongoing",
@@ -2795,7 +3306,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: weapon damage (red)",
       "rollable minor: critical hit chance / critical hit damage / status effects / weapon handling"
-    ]
+    ],
+    "sources": [
+      "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_gs_tipping_scales",
@@ -2809,19 +3325,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling"
+        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling",
+        "rerollable": true
       }
     ],
     "description": "Throttle Control: Sustained LMG fire ramps Critical Hit Damage and Weapon Handling continuously.",
     "obtainGuide": "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available) • Prototype: Escalation Daily Missions (Prototype Gear Rotation)",
     "dropLocations": [
-      "Gear Set Targeted Loot (Countdown",
-      "The Summit",
-      "D.C."
+      "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
     ],
     "tags": [
       "tipping",
@@ -2832,7 +3349,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: weapon damage (red)",
       "rollable minor: critical hit chance / critical hit damage / weapon handling"
-    ]
+    ],
+    "sources": [
+      "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_gs_umbra",
@@ -2846,19 +3368,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red) or Armor (Blue)"
+        "value": "Weapon Damage (Red) or Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection"
+        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection",
+        "rerollable": true
       }
     ],
     "description": "From the Shadows: Gain Crit Damage & Rate of Fire out of cover, then regenerate armor inside cover.",
     "obtainGuide": "Gear Set Targeted Loot (Countdown, The Summit & Dark Zone — Always Available) • Prototype: Escalation Daily Missions (Prototype Gear Rotation)",
     "dropLocations": [
-      "Gear Set Targeted Loot (Countdown",
-      "The Summit",
-      "Dark Zone — Always Available)"
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
     ],
     "tags": [
       "umbra",
@@ -2869,7 +3391,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: weapon damage (red) or armor (blue)",
       "rollable minor: critical hit chance / critical hit damage / hazard protection"
-    ]
+    ],
+    "sources": [
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_gs_apex",
@@ -2883,19 +3409,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage / Weapon Handling"
+        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage / Weapon Handling",
+        "rerollable": true
       }
     ],
     "description": "Apex Escalation: Weakpoint breaks and elite kills surge Amplified Damage and Critical Chance.",
     "obtainGuide": "Gear Set Targeted Loot (Countdown, The Summit & Escalation Vendor) • Prototype: Escalation Daily Missions (Prototype Gear Rotation)",
     "dropLocations": [
-      "Gear Set Targeted Loot (Countdown",
-      "The Summit",
-      "Escalation Vendor)"
+      "Gear Set Targeted Loot (Countdown, The Summit & Escalation Vendor)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
     ],
     "tags": [
       "apex",
@@ -2906,7 +3433,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: weapon damage (red)",
       "rollable minor: critical hit chance / critical hit damage / headshot damage / weapon handling"
-    ]
+    ],
+    "sources": [
+      "Gear Set Targeted Loot (Countdown, The Summit & Escalation Vendor)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_gs_aegis",
@@ -2920,11 +3452,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Hazard Protection / Armor Regeneration / Explosive Resistance / Crit Chance"
+        "value": "Hazard Protection / Armor Regeneration / Explosive Resistance / Crit Chance",
+        "rerollable": true
       }
     ],
     "description": "Stoic: Grants stacking flat Damage Resistance for every enemy targeting you.",
@@ -2941,7 +3475,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: armor (blue)",
       "rollable minor: hazard protection / armor regeneration / explosive resistance / crit chance"
-    ]
+    ],
+    "sources": [
+      "Countdown / The Summit Gear Set Targeted Loot"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_gs_cavalier",
@@ -2955,11 +3493,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Hazard Protection / Armor Regeneration / Critical Hit Chance / Critical Hit Damage"
+        "value": "Hazard Protection / Armor Regeneration / Critical Hit Chance / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "description": "Charging: Builds full Hazard Protection and shares incoming Damage Reduction with teammates.",
@@ -2976,7 +3516,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: armor (blue)",
       "rollable minor: hazard protection / armor regeneration / critical hit chance / critical hit damage"
-    ]
+    ],
+    "sources": [
+      "Countdown / The Summit Gear Set Targeted Loot"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_gs_measured_assembly",
@@ -2990,11 +3534,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Skill Haste / Skill Damage / Explosive Resistance / Repair Skills"
+        "value": "Skill Haste / Skill Damage / Explosive Resistance / Repair Skills",
+        "rerollable": true
       }
     ],
     "description": "Smart Assembly: Hive & Smart Cover intercept enemy mortars, drones & projectiles.",
@@ -3012,7 +3558,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: skill tier (yellow)",
       "rollable minor: skill haste / skill damage / explosive resistance / repair skills"
-    ]
+    ],
+    "sources": [
+      "Countdown / The Summit Gear Set Targeted Loot"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_gs_core_strength",
@@ -3026,11 +3576,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Mixed (Red / Blue / Yellow)"
+        "value": "Mixed (Red / Blue / Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Skill Damage / Armor Regen"
+        "value": "Critical Hit Chance / Critical Hit Damage / Skill Damage / Armor Regen",
+        "rerollable": true
       }
     ],
     "description": "Balanced Doctrine: Scales Weapon Damage, Armor, and Skill Efficiency from mixed core attributes.",
@@ -3048,7 +3600,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: mixed (red / blue / yellow)",
       "rollable minor: critical hit chance / critical hit damage / skill damage / armor regen"
-    ]
+    ],
+    "sources": [
+      "Countdown / The Summit Gear Set Targeted Loot"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_gs_breaking_point",
@@ -3062,11 +3618,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling / Headshot Damage"
+        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling / Headshot Damage",
+        "rerollable": true
       }
     ],
     "description": "On Point: Rifle & MMR hits build stacks; reloading unleashes massive Weapon Damage & Handling.",
@@ -3084,7 +3642,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: weapon damage (red)",
       "rollable minor: critical hit chance / critical hit damage / weapon handling / headshot damage"
-    ]
+    ],
+    "sources": [
+      "Countdown / The Summit Gear Set Targeted Loot"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_gs_aces",
@@ -3098,11 +3660,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Headshot Damage / Weapon Handling / Critical Hit Damage"
+        "value": "Headshot Damage / Weapon Handling / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "description": "Dead Man's Hand: Flips poker hands on marksman hits to amplify subsequent sniper shots.",
@@ -3121,7 +3685,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: weapon damage (red)",
       "rollable minor: headshot damage / weapon handling / critical hit damage"
-    ]
+    ],
+    "sources": [
+      "Countdown / The Summit Gear Set Targeted Loot",
+      "Operation Dark Hours"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_gs_tip_spear",
@@ -3135,11 +3704,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Headshot Damage / Critical Hit Chance / Critical Hit Damage / Weapon Handling"
+        "value": "Headshot Damage / Critical Hit Chance / Critical Hit Damage / Weapon Handling",
+        "rerollable": true
       }
     ],
     "description": "Aggressive Recon: Dealing Signature Weapon damage grants bonus Weapon Damage & regenerates Spec ammo.",
@@ -3159,7 +3730,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: weapon damage (red)",
       "rollable minor: headshot damage / critical hit chance / critical hit damage / weapon handling"
-    ]
+    ],
+    "sources": [
+      "Countdown / The Summit Gear Set Targeted Loot"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_gs_ortiz_exuro",
@@ -3173,11 +3748,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Status Effects / Skill Damage / Skill Haste"
+        "value": "Status Effects / Skill Damage / Skill Haste",
+        "rerollable": true
       }
     ],
     "description": "Ortiz Incinerator Prototype: Upgrades Flame Turret to 360-degree sweep with amplified Burn damage.",
@@ -3195,7 +3772,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: skill tier (yellow)",
       "rollable minor: status effects / skill damage / skill haste"
-    ]
+    ],
+    "sources": [
+      "Countdown / The Summit Gear Set Targeted Loot"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_gs_system_corruption",
@@ -3209,11 +3790,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue) or Weapon Damage (Red)"
+        "value": "Armor (Blue) or Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection"
+        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection",
+        "rerollable": true
       }
     ],
     "description": "Hackstep Protocol: Replaces Armor Kit with instant Bonus Armor, Pulse immunity & Weapon Damage.",
@@ -3233,7 +3816,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: armor (blue) or weapon damage (red)",
       "rollable minor: critical hit chance / critical hit damage / hazard protection"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_gs_ember_engine",
@@ -3247,11 +3835,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow) or Weapon Damage (Red)"
+        "value": "Skill Tier (Yellow) or Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Status Effects / Skill Damage / Critical Hit Chance"
+        "value": "Status Effects / Skill Damage / Critical Hit Chance",
+        "rerollable": true
       }
     ],
     "description": "Thermal Surge: Igniting enemies builds thermal charges that detonate for AoE fire damage.",
@@ -3269,7 +3859,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: skill tier (yellow) or weapon damage (red)",
       "rollable minor: status effects / skill damage / critical hit chance"
-    ]
+    ],
+    "sources": [
+      "Countdown / The Summit Gear Set Targeted Loot"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_gs_true_patriot",
@@ -3283,11 +3877,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Hazard Protection / Armor Regeneration"
+        "value": "Critical Hit Chance / Hazard Protection / Armor Regeneration",
+        "rerollable": true
       }
     ],
     "description": "Red, White, and Blue: Cycles enemy debuffs reducing enemy damage, healing allies & triggering AoE blasts.",
@@ -3305,7 +3901,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: armor (blue)",
       "rollable minor: critical hit chance / hazard protection / armor regeneration"
-    ]
+    ],
+    "sources": [
+      "Countdown / The Summit Gear Set Targeted Loot"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_gs_concentrated",
@@ -3319,11 +3919,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage / Weapon Handling"
+        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage / Weapon Handling",
+        "rerollable": true
       }
     ],
     "description": "Tunnel Vision: Sustained hits on one target ramp Crit & Headshot bursts.",
@@ -3341,7 +3943,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: weapon damage (red)",
       "rollable minor: critical hit chance / critical hit damage / headshot damage / weapon handling"
-    ]
+    ],
+    "sources": [
+      "Countdown / The Summit Gear Set Targeted Loot"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_gs_rigger",
@@ -3355,11 +3961,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Skill Damage / Skill Haste / Skill Duration"
+        "value": "Skill Damage / Skill Haste / Skill Duration",
+        "rerollable": true
       }
     ],
     "description": "Tend and Befriend: Canceling a deployed skill instantly resets its cooldown to zero.",
@@ -3376,7 +3984,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: skill tier (yellow)",
       "rollable minor: skill damage / skill haste / skill duration"
-    ]
+    ],
+    "sources": [
+      "Countdown / The Summit Gear Set Targeted Loot"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_gs_hard_wired",
@@ -3390,11 +4002,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Skill Damage / Status Effects / Skill Haste"
+        "value": "Skill Damage / Status Effects / Skill Haste",
+        "rerollable": true
       }
     ],
     "description": "Feedback Loop: Deploying or canceling one skill resets the other skill on a short cooldown.",
@@ -3412,7 +4026,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: skill tier (yellow)",
       "rollable minor: skill damage / status effects / skill haste"
-    ]
+    ],
+    "sources": [
+      "Countdown / The Summit Gear Set Targeted Loot"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_gs_field_general",
@@ -3426,19 +4044,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue) or Skill Tier (Yellow)"
+        "value": "Armor (Blue) or Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Skill Haste / Repair Skills / Critical Hit Chance / Critical Hit Damage / Weapon Handling"
+        "value": "Skill Haste / Repair Skills / Critical Hit Chance / Critical Hit Damage / Weapon Handling",
+        "rerollable": true
       }
     ],
     "description": "Helping Hand: Marks the last enemy damaged by each ally for Amplified Damage; assisting marked kills grants allies Skill Efficiency, Bonus Armor & Damage to Targets Out of Cover.",
     "obtainGuide": "Year 8 Season 4 Spearfall Track & Gear Set Targeted Loot (Countdown / The Summit) • Prototype: Escalation Daily Missions (Prototype Gear Rotation)",
     "dropLocations": [
-      "Year 8 Season 4 Spearfall Track",
-      "Gear Set Targeted Loot (Countdown",
-      "The Summit)"
+      "Year 8 Season 4 Spearfall Track & Gear Set Targeted Loot (Countdown / The Summit)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
     ],
     "tags": [
       "field",
@@ -3449,7 +4068,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: armor (blue) or skill tier (yellow)",
       "rollable minor: skill haste / repair skills / critical hit chance / critical hit damage / weapon handling"
-    ]
+    ],
+    "sources": [
+      "Year 8 Season 4 Spearfall Track & Gear Set Targeted Loot (Countdown / The Summit)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_gs_ortiz_reficere",
@@ -3463,19 +4087,20 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minor",
-        "value": "Repair Skills / Hazard Protection / Skill Haste / Armor Regeneration"
+        "value": "Repair Skills / Hazard Protection / Skill Haste / Armor Regeneration",
+        "rerollable": true
       }
     ],
     "description": "Reficere Protocol: Skill repairs build stacking Hazard Protection and lingering armor restoration across teammates.",
     "obtainGuide": "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available) • Prototype: Escalation Daily Missions (Prototype Gear Rotation)",
     "dropLocations": [
-      "Gear Set Targeted Loot (Countdown",
-      "The Summit",
-      "D.C."
+      "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
     ],
     "tags": [
       "ortiz",
@@ -3486,7 +4111,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "classified",
       "core: skill tier (yellow)",
       "rollable minor: repair skills / hazard protection / skill haste / armor regeneration"
-    ]
+    ],
+    "sources": [
+      "Gear Set Targeted Loot (Countdown, The Summit & D.C./NY Map — Always Available)",
+      "Prototype: Escalation Daily Missions (Prototype Gear Rotation)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_bs_ceska",
@@ -3500,19 +4130,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage / Hazard Protection / Skill Haste"
+        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage / Hazard Protection / Skill Haste",
+        "rerollable": true
       }
     ],
     "description": "1pc Critical Hit Chance, 2pc Hazard Protection, 3pc Health — staple red Crit piece.",
     "obtainGuide": "Ceska Targeted Loot (Countdown / Summit / D.C. Map)",
     "dropLocations": [
-      "Ceska Targeted Loot (Countdown",
-      "Summit",
-      "D.C. Map)"
+      "Ceska Targeted Loot (Countdown / Summit / D.C. Map)"
     ],
     "tags": [
       "ceska",
@@ -3521,7 +4151,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: weapon damage (red)",
       "rollable minors (2): critical hit chance / critical hit damage / headshot damage / hazard protection / skill haste"
-    ]
+    ],
+    "sources": [
+      "Ceska Targeted Loot (Countdown / Summit / D.C. Map)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_bs_grupo",
@@ -3535,18 +4169,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage / Weapon Handling"
+        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage / Weapon Handling",
+        "rerollable": true
       }
     ],
     "description": "1pc Critical Hit Damage, 2pc Explosive Damage, 3pc Headshot Damage.",
     "obtainGuide": "Grupo Sombra Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Grupo Sombra Targeted Loot (Countdown",
-      "Summit)"
+      "Grupo Sombra Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "grupo",
@@ -3555,7 +4190,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: weapon damage (red)",
       "rollable minors (2): critical hit chance / critical hit damage / headshot damage / weapon handling"
-    ]
+    ],
+    "sources": [
+      "Grupo Sombra Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_bs_providence",
@@ -3569,18 +4208,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Headshot Damage / Critical Hit Chance / Critical Hit Damage / Weapon Handling"
+        "value": "Headshot Damage / Critical Hit Chance / Critical Hit Damage / Weapon Handling",
+        "rerollable": true
       }
     ],
     "description": "1pc Headshot Damage, 2pc Critical Hit Chance, 3pc Critical Hit Damage.",
     "obtainGuide": "Providence Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Providence Targeted Loot (Countdown",
-      "Summit)"
+      "Providence Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "providence",
@@ -3589,7 +4229,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: weapon damage (red)",
       "rollable minors (2): headshot damage / critical hit chance / critical hit damage / weapon handling"
-    ]
+    ],
+    "sources": [
+      "Providence Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_bs_sokolov",
@@ -3603,18 +4247,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection / Weapon Handling"
+        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection / Weapon Handling",
+        "rerollable": true
       }
     ],
     "description": "1pc SMG Damage, 2pc Critical Hit Damage, 3pc Critical Hit Chance.",
     "obtainGuide": "Sokolov Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Sokolov Targeted Loot (Countdown",
-      "Summit)"
+      "Sokolov Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "sokolov",
@@ -3623,7 +4268,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: weapon damage (red)",
       "rollable minors (2): critical hit chance / critical hit damage / hazard protection / weapon handling"
-    ]
+    ],
+    "sources": [
+      "Sokolov Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_bs_petrov",
@@ -3637,11 +4286,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling / Damage to Armor (Named)"
+        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling / Damage to Armor (Named)",
+        "rerollable": true
       }
     ],
     "description": "1pc LMG Damage, 2pc Weapon Handling, 3pc Ammo Capacity.",
@@ -3657,7 +4308,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: weapon damage (red)",
       "rollable minors (2): critical hit chance / critical hit damage / weapon handling / damage to armor (named)"
-    ]
+    ],
+    "sources": [
+      "Petrov Targeted Loot (Home of Contractor's Gloves)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_bs_overlord",
@@ -3671,11 +4326,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling / Dmg Out of Cover (Named)"
+        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling / Dmg Out of Cover (Named)",
+        "rerollable": true
       }
     ],
     "description": "1pc Rifle Damage, 2pc Accuracy, 3pc Weapon Handling.",
@@ -3690,7 +4347,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: weapon damage (red)",
       "rollable minors (2): critical hit chance / critical hit damage / weapon handling / dmg out of cover (named)"
-    ]
+    ],
+    "sources": [
+      "Overlord Targeted Loot (Home of Fox's Prayer)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_bs_walker",
@@ -3704,18 +4365,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Headshot Damage / Critical Hit Chance / Critical Hit Damage / Weapon Handling"
+        "value": "Headshot Damage / Critical Hit Chance / Critical Hit Damage / Weapon Handling",
+        "rerollable": true
       }
     ],
     "description": "1pc Weapon Damage, 2pc Damage to Armor, 3pc Health Damage.",
     "obtainGuide": "Walker Harris Targeted Loot (Chainkiller & Matador)",
     "dropLocations": [
-      "Walker Harris Targeted Loot (Chainkiller",
-      "Matador)"
+      "Walker Harris Targeted Loot (Chainkiller & Matador)"
     ],
     "tags": [
       "walker",
@@ -3725,7 +4387,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: weapon damage (red)",
       "rollable minors (2): headshot damage / critical hit chance / critical hit damage / weapon handling"
-    ]
+    ],
+    "sources": [
+      "Walker Harris Targeted Loot (Chainkiller & Matador)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_bs_hana_u",
@@ -3739,11 +4405,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Skill Damage / Skill Haste / Status Effects / Critical Hit Chance"
+        "value": "Skill Damage / Skill Haste / Status Effects / Critical Hit Chance",
+        "rerollable": true
       }
     ],
     "description": "1pc Skill Haste, 2pc Skill Damage, 3pc Weapon Damage.",
@@ -3758,7 +4426,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: skill tier (yellow)",
       "rollable minors (2): skill damage / skill haste / status effects / critical hit chance"
-    ]
+    ],
+    "sources": [
+      "Hana-U Targeted Loot (Force Multiplier)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_bs_empress",
@@ -3772,18 +4444,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Skill Damage / Skill Haste / Skill Duration / Armor Regeneration"
+        "value": "Skill Damage / Skill Haste / Skill Duration / Armor Regeneration",
+        "rerollable": true
       }
     ],
     "description": "1pc Skill Health, 2pc Skill Damage, 3pc Skill Efficiency.",
     "obtainGuide": "Empress Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Empress Targeted Loot (Countdown",
-      "Summit)"
+      "Empress Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "empress",
@@ -3792,7 +4465,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: skill tier (yellow)",
       "rollable minors (2): skill damage / skill haste / skill duration / armor regeneration"
-    ]
+    ],
+    "sources": [
+      "Empress Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_bs_alps",
@@ -3806,18 +4483,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Repair Skills / Skill Haste / Skill Duration / Hazard Protection"
+        "value": "Repair Skills / Skill Haste / Skill Duration / Hazard Protection",
+        "rerollable": true
       }
     ],
     "description": "1pc Repair Skills, 2pc Skill Duration, 3pc Skill Haste.",
     "obtainGuide": "Alps Summit Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Alps Summit Targeted Loot (Countdown",
-      "Summit)"
+      "Alps Summit Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "alps",
@@ -3827,7 +4505,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: skill tier (yellow)",
       "rollable minors (2): repair skills / skill haste / skill duration / hazard protection"
-    ]
+    ],
+    "sources": [
+      "Alps Summit Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_bs_brazos",
@@ -3841,11 +4523,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Skill Damage / Skill Haste"
+        "value": "Critical Hit Chance / Critical Hit Damage / Skill Damage / Skill Haste",
+        "rerollable": true
       }
     ],
     "description": "1pc Skill Haste, 2pc Skill Tier, 3pc Magazine Size.",
@@ -3861,7 +4545,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: armor (blue)",
       "rollable minors (2): critical hit chance / critical hit damage / skill damage / skill haste"
-    ]
+    ],
+    "sources": [
+      "Brazos Targeted Loot (Home of Picaro's Holster)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_bs_habsburg",
@@ -3875,18 +4563,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue) — rollable to Red"
+        "value": "Armor (Blue) — rollable to Red",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Headshot Damage / Weapon Handling / Status Effects"
+        "value": "Headshot Damage / Weapon Handling / Status Effects",
+        "rerollable": true
       }
     ],
     "description": "1pc Headshot Damage, 2pc Marksman Rifle Damage, 3pc Status Effects.",
     "obtainGuide": "Habsburg Guard Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Habsburg Guard Targeted Loot (Countdown",
-      "Summit)"
+      "Habsburg Guard Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "habsburg",
@@ -3895,7 +4584,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: armor (blue) — rollable to red",
       "rollable minors (2): headshot damage / weapon handling / status effects"
-    ]
+    ],
+    "sources": [
+      "Habsburg Guard Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_bs_electrique",
@@ -3909,18 +4602,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Status Effects / Skill Haste / Hazard Protection / Skill Damage"
+        "value": "Status Effects / Skill Haste / Hazard Protection / Skill Damage",
+        "rerollable": true
       }
     ],
     "description": "1pc Status Effects, 2pc Hazard Protection, 3pc SMG Damage.",
     "obtainGuide": "Electrique Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Electrique Targeted Loot (Countdown",
-      "Summit)"
+      "Electrique Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "electrique",
@@ -3928,7 +4622,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: skill tier (yellow)",
       "rollable minors (2): status effects / skill haste / hazard protection / skill damage"
-    ]
+    ],
+    "sources": [
+      "Electrique Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_bs_fenris",
@@ -3942,18 +4640,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling / Headshot Damage"
+        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling / Headshot Damage",
+        "rerollable": true
       }
     ],
     "description": "1pc Assault Rifle Damage, 2pc Reload Speed, 3pc Stability.",
     "obtainGuide": "Fenris Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Fenris Targeted Loot (Countdown",
-      "Summit)"
+      "Fenris Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "fenris",
@@ -3963,7 +4662,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: weapon damage (red)",
       "rollable minors (2): critical hit chance / critical hit damage / weapon handling / headshot damage"
-    ]
+    ],
+    "sources": [
+      "Fenris Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_bs_belstone",
@@ -3977,18 +4680,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Armor Regeneration / Hazard Protection / Critical Hit Chance / Critical Hit Damage"
+        "value": "Armor Regeneration / Hazard Protection / Critical Hit Chance / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "description": "1pc Armor Regeneration, 2pc Armor on Kill, 3pc Incoming Repairs.",
     "obtainGuide": "Belstone Targeted Loot (Countdown / Summit — Home of Liquid Engineer)",
     "dropLocations": [
-      "Belstone Targeted Loot (Countdown",
-      "Summit — Home of Liquid Engineer)"
+      "Belstone Targeted Loot (Countdown / Summit — Home of Liquid Engineer)"
     ],
     "tags": [
       "belstone",
@@ -3997,7 +4701,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: armor (blue)",
       "rollable minors (2): armor regeneration / hazard protection / critical hit chance / critical hit damage"
-    ]
+    ],
+    "sources": [
+      "Belstone Targeted Loot (Countdown / Summit — Home of Liquid Engineer)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_bs_gila",
@@ -4011,19 +4719,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Armor Regeneration / Hazard Protection / Explosive Resistance / Crit Damage"
+        "value": "Armor Regeneration / Hazard Protection / Explosive Resistance / Crit Damage",
+        "rerollable": true
       }
     ],
     "description": "1pc Total Armor, 2pc Health, 3pc Armor Regeneration.",
     "obtainGuide": "Gila Guard Targeted Loot (Countdown / Summit — Home of Chill Out & Pointman)",
     "dropLocations": [
-      "Gila Guard Targeted Loot (Countdown",
-      "Summit — Home of Chill Out",
-      "Pointman)"
+      "Gila Guard Targeted Loot (Countdown / Summit — Home of Chill Out & Pointman)"
     ],
     "tags": [
       "gila",
@@ -4032,7 +4740,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: armor (blue)",
       "rollable minors (2): armor regeneration / hazard protection / explosive resistance / crit damage"
-    ]
+    ],
+    "sources": [
+      "Gila Guard Targeted Loot (Countdown / Summit — Home of Chill Out & Pointman)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_bs_palisade",
@@ -4046,18 +4758,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Skill Damage / Armor Regeneration"
+        "value": "Critical Hit Chance / Critical Hit Damage / Skill Damage / Armor Regeneration",
+        "rerollable": true
       }
     ],
     "description": "1pc Armor on Kill, 2pc Health, 3pc Skill Tier.",
     "obtainGuide": "Palisade Steelworks Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Palisade Steelworks Targeted Loot (Countdown",
-      "Summit)"
+      "Palisade Steelworks Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "palisade",
@@ -4066,7 +4779,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: armor (blue)",
       "rollable minors (2): critical hit chance / critical hit damage / skill damage / armor regeneration"
-    ]
+    ],
+    "sources": [
+      "Palisade Steelworks Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_bs_lengmo",
@@ -4080,18 +4797,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue) — rollable to Red"
+        "value": "Armor (Blue) — rollable to Red",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling"
+        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling",
+        "rerollable": true
       }
     ],
     "description": "1pc Explosive Resistance, 2pc Skill Health, 3pc LMG Damage.",
     "obtainGuide": "Lengmo Targeted Loot (Countdown / Summit — Home of Backbone)",
     "dropLocations": [
-      "Lengmo Targeted Loot (Countdown",
-      "Summit — Home of Backbone)"
+      "Lengmo Targeted Loot (Countdown / Summit — Home of Backbone)"
     ],
     "tags": [
       "lengmo",
@@ -4099,7 +4817,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: armor (blue) — rollable to red",
       "rollable minors (2): critical hit chance / critical hit damage / weapon handling"
-    ]
+    ],
+    "sources": [
+      "Lengmo Targeted Loot (Countdown / Summit — Home of Backbone)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_bs_wyvern",
@@ -4113,18 +4835,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Skill Damage / Skill Haste / Status Effects"
+        "value": "Skill Damage / Skill Haste / Status Effects",
+        "rerollable": true
       }
     ],
     "description": "1pc Skill Damage, 2pc Status Effects, 3pc Skill Duration.",
     "obtainGuide": "Wyvern Wear Targeted Loot (Countdown / Summit)",
     "dropLocations": [
-      "Wyvern Wear Targeted Loot (Countdown",
-      "Summit)"
+      "Wyvern Wear Targeted Loot (Countdown / Summit)"
     ],
     "tags": [
       "wyvern",
@@ -4133,7 +4856,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: skill tier (yellow)",
       "rollable minors (2): skill damage / skill haste / status effects"
-    ]
+    ],
+    "sources": [
+      "Wyvern Wear Targeted Loot (Countdown / Summit)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_bs_golan",
@@ -4147,18 +4874,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Status Effects / Skill Haste / Armor Regeneration"
+        "value": "Status Effects / Skill Haste / Armor Regeneration",
+        "rerollable": true
       }
     ],
     "description": "1pc Status Effects, 2pc Armor Regeneration, 3pc Total Armor.",
     "obtainGuide": "Golan Gear Targeted Loot (Countdown / Summit — Home of Anarchist's Cookbook)",
     "dropLocations": [
-      "Golan Gear Targeted Loot (Countdown",
-      "Summit — Home of Anarchist's Cookbook)"
+      "Golan Gear Targeted Loot (Countdown / Summit — Home of Anarchist's Cookbook)"
     ],
     "tags": [
       "golan",
@@ -4168,7 +4896,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: armor (blue)",
       "rollable minors (2): status effects / skill haste / armor regeneration"
-    ]
+    ],
+    "sources": [
+      "Golan Gear Targeted Loot (Countdown / Summit — Home of Anarchist's Cookbook)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_bs_uzina",
@@ -4182,19 +4914,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection / Repair Skills"
+        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection / Repair Skills",
+        "rerollable": true
       }
     ],
     "description": "1pc Total Armor, 2pc Armor on Kill, 3pc Hazard Protection.",
     "obtainGuide": "Uzina Getica Targeted Loot (Countdown / Summit — Home of Closer & The Setup)",
     "dropLocations": [
-      "Uzina Getica Targeted Loot (Countdown",
-      "Summit — Home of Closer",
-      "The Setup)"
+      "Uzina Getica Targeted Loot (Countdown / Summit — Home of Closer & The Setup)"
     ],
     "tags": [
       "uzina",
@@ -4203,7 +4935,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: armor (blue)",
       "rollable minors (2): critical hit chance / critical hit damage / hazard protection / repair skills"
-    ]
+    ],
+    "sources": [
+      "Uzina Getica Targeted Loot (Countdown / Summit — Home of Closer & The Setup)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_bs_douglas_harding",
@@ -4217,19 +4953,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Headshot Damage / Weapon Handling / Critical Hit Chance / Critical Hit Damage"
+        "value": "Headshot Damage / Weapon Handling / Critical Hit Chance / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "description": "1pc Pistol Damage, 2pc Stability, 3pc Accuracy.",
     "obtainGuide": "Douglas & Harding Targeted Loot (Countdown / Summit — Home of Punch Drunk)",
     "dropLocations": [
-      "Douglas",
-      "Harding Targeted Loot (Countdown",
-      "Summit — Home of Punch Drunk)"
+      "Douglas & Harding Targeted Loot (Countdown / Summit — Home of Punch Drunk)"
     ],
     "tags": [
       "douglas",
@@ -4238,7 +4974,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: weapon damage (red)",
       "rollable minors (2): headshot damage / weapon handling / critical hit chance / critical hit damage"
-    ]
+    ],
+    "sources": [
+      "Douglas & Harding Targeted Loot (Countdown / Summit — Home of Punch Drunk)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_bs_murakami",
@@ -4252,18 +4992,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Skill Damage / Skill Haste / Armor Regeneration / Repair Skills"
+        "value": "Skill Damage / Skill Haste / Armor Regeneration / Repair Skills",
+        "rerollable": true
       }
     ],
     "description": "1pc Skill Duration, 2pc Repair Skills, 3pc Skill Damage.",
     "obtainGuide": "Murakami Targeted Loot (Countdown / Summit — Home of Emperor's Guard)",
     "dropLocations": [
-      "Murakami Targeted Loot (Countdown",
-      "Summit — Home of Emperor's Guard)"
+      "Murakami Targeted Loot (Countdown / Summit — Home of Emperor's Guard)"
     ],
     "tags": [
       "murakami",
@@ -4272,7 +5013,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: skill tier (yellow)",
       "rollable minors (2): skill damage / skill haste / armor regeneration / repair skills"
-    ]
+    ],
+    "sources": [
+      "Murakami Targeted Loot (Countdown / Summit — Home of Emperor's Guard)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_bs_china_light",
@@ -4286,18 +5031,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Skill Damage / Skill Haste / Status Effects"
+        "value": "Skill Damage / Skill Haste / Status Effects",
+        "rerollable": true
       }
     ],
     "description": "1pc Explosive Damage, 2pc Skill Haste, 3pc Status Effects.",
     "obtainGuide": "China Light Targeted Loot (Countdown / Summit — Home of Strategic Alignment)",
     "dropLocations": [
-      "China Light Targeted Loot (Countdown",
-      "Summit — Home of Strategic Alignment)"
+      "China Light Targeted Loot (Countdown / Summit — Home of Strategic Alignment)"
     ],
     "tags": [
       "china",
@@ -4307,7 +5053,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: skill tier (yellow)",
       "rollable minors (2): skill damage / skill haste / status effects"
-    ]
+    ],
+    "sources": [
+      "China Light Targeted Loot (Countdown / Summit — Home of Strategic Alignment)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_bs_airaldi",
@@ -4321,18 +5071,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Headshot Damage / Weapon Handling / Critical Hit Damage"
+        "value": "Headshot Damage / Weapon Handling / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "description": "1pc Marksman Rifle Damage, 2pc Headshot Damage, 3pc Damage to Armor.",
     "obtainGuide": "Airaldi Targeted Loot (Countdown / Summit — Home of Pristine Example)",
     "dropLocations": [
-      "Airaldi Targeted Loot (Countdown",
-      "Summit — Home of Pristine Example)"
+      "Airaldi Targeted Loot (Countdown / Summit — Home of Pristine Example)"
     ],
     "tags": [
       "airaldi",
@@ -4341,7 +5092,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: weapon damage (red)",
       "rollable minors (2): headshot damage / weapon handling / critical hit damage"
-    ]
+    ],
+    "sources": [
+      "Airaldi Targeted Loot (Countdown / Summit — Home of Pristine Example)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_bs_badger_tuff",
@@ -4355,18 +5110,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Armor Regeneration"
+        "value": "Critical Hit Chance / Critical Hit Damage / Armor Regeneration",
+        "rerollable": true
       }
     ],
     "description": "1pc Shotgun Damage, 2pc Total Armor, 3pc Armor on Kill.",
     "obtainGuide": "Badger Tuff Targeted Loot (Countdown / Summit — Home of Zero F's)",
     "dropLocations": [
-      "Badger Tuff Targeted Loot (Countdown",
-      "Summit — Home of Zero F's)"
+      "Badger Tuff Targeted Loot (Countdown / Summit — Home of Zero F's)"
     ],
     "tags": [
       "badger",
@@ -4375,7 +5131,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: armor (blue)",
       "rollable minors (2): critical hit chance / critical hit damage / armor regeneration"
-    ]
+    ],
+    "sources": [
+      "Badger Tuff Targeted Loot (Countdown / Summit — Home of Zero F's)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_bs_yaahl",
@@ -4389,11 +5149,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Hazard Protection / Critical Hit Chance / Critical Hit Damage"
+        "value": "Hazard Protection / Critical Hit Chance / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "description": "1pc Hazard Protection, 2pc Weapon Damage, 3pc Pulse Resistance.",
@@ -4411,7 +5173,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: armor (blue)",
       "rollable minors (2): hazard protection / critical hit chance / critical hit damage"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_bs_511",
@@ -4425,18 +5192,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor (Blue)"
+        "value": "Armor (Blue)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Hazard Protection / Armor Regeneration / Critical Hit Chance"
+        "value": "Hazard Protection / Armor Regeneration / Critical Hit Chance",
+        "rerollable": true
       }
     ],
     "description": "1pc Health, 2pc Incoming Repairs, 3pc Hazard Protection.",
     "obtainGuide": "5.11 Tactical Targeted Loot (Countdown / Summit — Home of Deathgrips)",
     "dropLocations": [
-      "5.11 Tactical Targeted Loot (Countdown",
-      "Summit — Home of Deathgrips)"
+      "5.11 Tactical Targeted Loot (Countdown / Summit — Home of Deathgrips)"
     ],
     "tags": [
       "11",
@@ -4445,7 +5213,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: armor (blue)",
       "rollable minors (2): hazard protection / armor regeneration / critical hit chance"
-    ]
+    ],
+    "sources": [
+      "5.11 Tactical Targeted Loot (Countdown / Summit — Home of Deathgrips)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_bs_zwiadowka",
@@ -4459,19 +5231,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Weapon Handling / Critical Hit Damage / Critical Hit Chance"
+        "value": "Weapon Handling / Critical Hit Damage / Critical Hit Chance",
+        "rerollable": true
       }
     ],
     "description": "1pc Magazine Size, 2pc Rifle Damage, 3pc Weapon Handling.",
     "obtainGuide": "Zwiadowka Targeted Loot (Countdown / Summit / Escalation — Home of Eagle's Grasp)",
     "dropLocations": [
-      "Zwiadowka Targeted Loot (Countdown",
-      "Summit",
-      "Escalation — Home of Eagle's Grasp)"
+      "Zwiadowka Targeted Loot (Countdown / Summit / Escalation — Home of Eagle's Grasp)"
     ],
     "tags": [
       "zwiadowka",
@@ -4480,7 +5252,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: weapon damage (red)",
       "rollable minors (2): weapon handling / critical hit damage / critical hit chance"
-    ]
+    ],
+    "sources": [
+      "Zwiadowka Targeted Loot (Countdown / Summit / Escalation — Home of Eagle's Grasp)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_bs_imminence",
@@ -4494,19 +5270,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage"
+        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage",
+        "rerollable": true
       }
     ],
     "description": "1pc Weapon Damage, 2pc Max Health, 3pc Pistol Damage.",
     "obtainGuide": "Imminence Armaments Targeted Loot (Countdown / Summit / Escalation — Home of Cloak)",
     "dropLocations": [
-      "Imminence Armaments Targeted Loot (Countdown",
-      "Summit",
-      "Escalation — Home of Cloak)"
+      "Imminence Armaments Targeted Loot (Countdown / Summit / Escalation — Home of Cloak)"
     ],
     "tags": [
       "imminence",
@@ -4515,7 +5291,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: weapon damage (red)",
       "rollable minors (2): critical hit chance / critical hit damage / headshot damage"
-    ]
+    ],
+    "sources": [
+      "Imminence Armaments Targeted Loot (Countdown / Summit / Escalation — Home of Cloak)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_bs_shiny_monkey",
@@ -4529,19 +5309,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Skill Duration / Repair Skills / Skill Haste"
+        "value": "Skill Duration / Repair Skills / Skill Haste",
+        "rerollable": true
       }
     ],
     "description": "1pc Skill Duration, 2pc Repair Skills, 3pc Status Effects.",
     "obtainGuide": "Shiny Monkey Targeted Loot (Countdown / Summit / Escalation — Home of Hearty)",
     "dropLocations": [
-      "Shiny Monkey Targeted Loot (Countdown",
-      "Summit",
-      "Escalation — Home of Hearty)"
+      "Shiny Monkey Targeted Loot (Countdown / Summit / Escalation — Home of Hearty)"
     ],
     "tags": [
       "shiny",
@@ -4551,7 +5331,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: skill tier (yellow)",
       "rollable minors (2): skill duration / repair skills / skill haste"
-    ]
+    ],
+    "sources": [
+      "Shiny Monkey Targeted Loot (Countdown / Summit / Escalation — Home of Hearty)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_bs_legatus",
@@ -4565,19 +5349,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling"
+        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling",
+        "rerollable": true
       }
     ],
     "description": "1pc Swap Speed, 2pc Optimal Range, 3pc Weapon Damage.",
     "obtainGuide": "Legatus Targeted Loot (Countdown / Summit / Escalation — Home of Visionario)",
     "dropLocations": [
-      "Legatus Targeted Loot (Countdown",
-      "Summit",
-      "Escalation — Home of Visionario)"
+      "Legatus Targeted Loot (Countdown / Summit / Escalation — Home of Visionario)"
     ],
     "tags": [
       "legatus",
@@ -4585,7 +5369,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: weapon damage (red)",
       "rollable minors (2): critical hit chance / critical hit damage / weapon handling"
-    ]
+    ],
+    "sources": [
+      "Legatus Targeted Loot (Countdown / Summit / Escalation — Home of Visionario)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_bs_unit_alloys",
@@ -4599,19 +5387,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling"
+        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling",
+        "rerollable": true
       }
     ],
     "description": "1pc Rate of Fire, 2pc Assault Rifle Damage, 3pc Magazine Size.",
     "obtainGuide": "Unit Alloys Targeted Loot (Countdown / Summit / Escalation — Home of Equalizer & Salvo)",
     "dropLocations": [
-      "Unit Alloys Targeted Loot (Countdown",
-      "Summit",
-      "Escalation — Home of Equalizer"
+      "Unit Alloys Targeted Loot (Countdown / Summit / Escalation — Home of Equalizer & Salvo)"
     ],
     "tags": [
       "unit",
@@ -4620,7 +5408,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: weapon damage (red)",
       "rollable minors (2): critical hit chance / critical hit damage / weapon handling"
-    ]
+    ],
+    "sources": [
+      "Unit Alloys Targeted Loot (Countdown / Summit / Escalation — Home of Equalizer & Salvo)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_bs_richter_kaiser",
@@ -4634,19 +5426,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Repair Skills / Skill Haste / Hazard Protection"
+        "value": "Repair Skills / Skill Haste / Hazard Protection",
+        "rerollable": true
       }
     ],
     "description": "1pc Incoming Repairs, 2pc Explosive Resistance, 3pc Repair Skills.",
     "obtainGuide": "Richter & Kaiser Targeted Loot (Countdown / Summit — Home of Forge)",
     "dropLocations": [
-      "Richter",
-      "Kaiser Targeted Loot (Countdown",
-      "Summit — Home of Forge)"
+      "Richter & Kaiser Targeted Loot (Countdown / Summit — Home of Forge)"
     ],
     "tags": [
       "richter",
@@ -4656,7 +5448,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: skill tier (yellow)",
       "rollable minors (2): repair skills / skill haste / hazard protection"
-    ]
+    ],
+    "sources": [
+      "Richter & Kaiser Targeted Loot (Countdown / Summit — Home of Forge)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_bs_urban_lookout",
@@ -4670,19 +5466,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Weapon Handling / Headshot Damage / Skill Duration / Skill Haste"
+        "value": "Weapon Handling / Headshot Damage / Skill Duration / Skill Haste",
+        "rerollable": true
       }
     ],
     "description": "1pc Weapon Handling, 2pc Marksman Rifle Damage, 3pc Skill Duration.",
     "obtainGuide": "Urban Lookout Targeted Loot (Countdown / Summit / Escalation — Home of Sleight & Spot-On)",
     "dropLocations": [
-      "Urban Lookout Targeted Loot (Countdown",
-      "Summit",
-      "Escalation — Home of Sleight"
+      "Urban Lookout Targeted Loot (Countdown / Summit / Escalation — Home of Sleight & Spot-On)"
     ],
     "tags": [
       "urban",
@@ -4691,7 +5487,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: skill tier (yellow)",
       "rollable minors (2): weapon handling / headshot damage / skill duration / skill haste"
-    ]
+    ],
+    "sources": [
+      "Urban Lookout Targeted Loot (Countdown / Summit / Escalation — Home of Sleight & Spot-On)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_bs_royal_works",
@@ -4705,19 +5505,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage (Red)"
+        "value": "Weapon Damage (Red)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling"
+        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling",
+        "rerollable": true
       }
     ],
     "description": "1pc Weapon Handling, 2pc Magazine Size, 3pc Critical Hit Damage.",
     "obtainGuide": "Royal Works Targeted Loot (Countdown / Summit / Escalation — Home of Robin)",
     "dropLocations": [
-      "Royal Works Targeted Loot (Countdown",
-      "Summit",
-      "Escalation — Home of Robin)"
+      "Royal Works Targeted Loot (Countdown / Summit / Escalation — Home of Robin)"
     ],
     "tags": [
       "royal",
@@ -4726,7 +5526,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: weapon damage (red)",
       "rollable minors (2): critical hit chance / critical hit damage / weapon handling"
-    ]
+    ],
+    "sources": [
+      "Royal Works Targeted Loot (Countdown / Summit / Escalation — Home of Robin)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_bs_edelweiss_gpz",
@@ -4740,19 +5544,19 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier (Yellow)"
+        "value": "Skill Tier (Yellow)",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Repair Skills / Skill Haste / Hazard Protection"
+        "value": "Repair Skills / Skill Haste / Hazard Protection",
+        "rerollable": true
       }
     ],
     "description": "1pc Repair Skills, 2pc Skill Haste, 3pc Skill Efficiency.",
     "obtainGuide": "Edelweiss GPz Targeted Loot (Countdown / Summit / Escalation — Home of Benefactor & Momma Badger)",
     "dropLocations": [
-      "Edelweiss GPz Targeted Loot (Countdown",
-      "Summit",
-      "Escalation — Home of Benefactor"
+      "Edelweiss GPz Targeted Loot (Countdown / Summit / Escalation — Home of Benefactor & Momma Badger)"
     ],
     "tags": [
       "edelweiss",
@@ -4761,7 +5565,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "set",
       "core: skill tier (yellow)",
       "rollable minors (2): repair skills / skill haste / hazard protection"
-    ]
+    ],
+    "sources": [
+      "Edelweiss GPz Targeted Loot (Countdown / Summit / Escalation — Home of Benefactor & Momma Badger)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_cache_prototype_gear",
@@ -4797,7 +5605,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "vendor",
       "10",
       "tokens"
-    ]
+    ],
+    "sources": [
+      "White House Escalation Requisition Vendor — Rotates daily at 08:00 UTC across Masks, Backpacks, Chests, Gloves, Holsters, Kneepads"
+    ],
+    "coreType": "Omni",
+    "maxLv40Roll": "1.5× Prototype / Classified Roll Ceiling"
   },
   {
     "id": "td2_cache_prototype_weapon",
@@ -4833,7 +5646,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "vendor",
       "10",
       "tokens"
-    ]
+    ],
+    "sources": [
+      "White House Escalation Requisition Vendor — Rotates daily at 08:00 UTC across Assault Rifles, SMGs, LMGs, Rifles, Marksman Rifles, Shotguns, Pistols"
+    ],
+    "coreType": "Red",
+    "maxLv40Roll": "1.5× Prototype / Classified Roll Ceiling"
   },
   {
     "id": "td2_cache_prototype_random",
@@ -4866,7 +5684,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "requisition",
       "vendor",
       "tokens"
-    ]
+    ],
+    "sources": [
+      "White House Escalation Requisition Vendor — Always available for 5 Escalation Tokens"
+    ],
+    "coreType": "Omni",
+    "maxLv40Roll": "1.5× Prototype / Classified Roll Ceiling"
   },
   {
     "id": "td2_item_nightwatcher",
@@ -4880,24 +5703,26 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor"
+        "value": "Armor",
+        "rerollable": true
       },
       {
         "label": "Named Fixed",
-        "value": "Scanner Pulse Haste"
+        "value": "Scanner Pulse Haste",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Hazard Protection / Skill Haste"
+        "value": "Critical Hit Chance / Hazard Protection / Skill Haste",
+        "rerollable": true
       }
     ],
     "talentName": "Named Attribute",
     "description": "Named Attribute: Massive Scanner Pulse Haste enabling near-permanent Pulse uptime.",
     "obtainGuide": "Gila Guard / Mask Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Gila Guard",
-      "Mask Targeted Loot (Countdown",
-      "Summit)"
+      "Gila Guard / Mask Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "nightwatcher",
@@ -4907,7 +5732,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "gila",
       "guard",
       "attribute"
-    ]
+    ],
+    "sources": [
+      "Gila Guard / Mask Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_visionario",
@@ -4921,24 +5751,26 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage"
+        "value": "Weapon Damage",
+        "rerollable": true
       },
       {
         "label": "Named Fixed",
-        "value": "Optimal Range"
+        "value": "Optimal Range",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage"
+        "value": "Critical Hit Chance / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Named Attribute",
     "description": "Named Attribute: Massive Optimal Range boost allowing SMGs and Shotguns to beam at mid-range.",
     "obtainGuide": "Legatus / Mask Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Legatus",
-      "Mask Targeted Loot (Countdown",
-      "Summit)"
+      "Legatus / Mask Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "visionario",
@@ -4947,7 +5779,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "mask",
       "legatus",
       "attribute"
-    ]
+    ],
+    "sources": [
+      "Legatus / Mask Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_everyday_carrier",
@@ -4961,11 +5798,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor"
+        "value": "Armor",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Armor Regeneration / Hazard Protection / Critical Hit Chance / Critical Hit Damage"
+        "value": "Armor Regeneration / Hazard Protection / Critical Hit Chance / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly Efficient",
@@ -4987,7 +5826,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "armory",
       "perfectly",
       "efficient"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_ferocious_calm",
@@ -5001,11 +5845,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage"
+        "value": "Weapon Damage",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling"
+        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Overwatch",
@@ -5028,7 +5874,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "ab",
       "perfect",
       "overwatch"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_hunter_killer",
@@ -5042,11 +5893,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor"
+        "value": "Armor",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection"
+        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Intimidate",
@@ -5066,7 +5919,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "ltd",
       "perfect",
       "intimidate"
-    ]
+    ],
+    "sources": [
+      "New York Off-White Hunter Ivory Chest (Haven) & Cassie Mendoza"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_pristine_example",
@@ -5080,20 +5937,21 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage"
+        "value": "Weapon Damage",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage"
+        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Focus",
     "description": "Perfect Focus: Aiming with an 8x+ scope stacks massive Total Weapon Damage every second.",
     "obtainGuide": "Airaldi / Chest Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Airaldi",
-      "Chest Targeted Loot (Countdown",
-      "Summit)"
+      "Airaldi / Chest Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "pristine",
@@ -5105,7 +5963,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "holdings",
       "perfect",
       "focus"
-    ]
+    ],
+    "sources": [
+      "Airaldi / Chest Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_vedmedytsya_vest",
@@ -5119,11 +5982,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage"
+        "value": "Weapon Damage",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling"
+        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Braced",
@@ -5144,7 +6009,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "group",
       "perfect",
       "braced"
-    ]
+    ],
+    "sources": [
+      "Gunner Field Research Stage 5 Crafting Blueprint (Crafting Bench)",
+      "Blueprint: Gunner Field Research Stage 5"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_henri",
@@ -5158,20 +6028,21 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier"
+        "value": "Skill Tier",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Skill Damage / Status Effects"
+        "value": "Critical Hit Chance / Critical Hit Damage / Skill Damage / Status Effects",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Companion",
     "description": "Perfect Companion: Staying near an ally or active skill grants elevated Total Weapon Damage.",
     "obtainGuide": "Electrique / Chest Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Electrique",
-      "Chest Targeted Loot (Countdown",
-      "Summit)"
+      "Electrique / Chest Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "henri",
@@ -5181,7 +6052,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "electrique",
       "perfect",
       "companion"
-    ]
+    ],
+    "sources": [
+      "Electrique / Chest Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_cherished",
@@ -5195,20 +6071,21 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor"
+        "value": "Armor",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Status Effects / Headshot Damage / Skill Haste"
+        "value": "Status Effects / Headshot Damage / Skill Haste",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Trauma",
     "description": "Perfect Trauma: Headshots apply Blind and chest shots apply Bleed on a short independent cooldown.",
     "obtainGuide": "Habsburg / Chest Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Habsburg",
-      "Chest Targeted Loot (Countdown",
-      "Summit)"
+      "Habsburg / Chest Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "cherished",
@@ -5219,7 +6096,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "guard",
       "perfect",
       "trauma"
-    ]
+    ],
+    "sources": [
+      "Habsburg / Chest Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_equalizer",
@@ -5233,20 +6115,21 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage"
+        "value": "Weapon Damage",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling"
+        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Obliterate",
     "description": "Perfect Obliterate: Critical hits stack elevated Total Weapon Damage for rapid sustained AR/SMG fire.",
     "obtainGuide": "Unit Alloys / Chest Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Unit Alloys",
-      "Chest Targeted Loot (Countdown",
-      "Summit)"
+      "Unit Alloys / Chest Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "equalizer",
@@ -5257,7 +6140,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "alloys",
       "perfect",
       "obliterate"
-    ]
+    ],
+    "sources": [
+      "Unit Alloys / Chest Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_sleight",
@@ -5271,20 +6159,21 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier"
+        "value": "Skill Tier",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Weapon Handling / Skill Duration / Skill Haste"
+        "value": "Weapon Handling / Skill Duration / Skill Haste",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Protected Reload",
     "description": "Perfect Protected Reload: Grants elevated Bonus Armor while reloading and shares a portion with squadmates.",
     "obtainGuide": "Urban Lookout / Chest Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Urban Lookout",
-      "Chest Targeted Loot (Countdown",
-      "Summit)"
+      "Urban Lookout / Chest Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "sleight",
@@ -5296,7 +6185,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "protected",
       "reload"
-    ]
+    ],
+    "sources": [
+      "Urban Lookout / Chest Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_robin",
@@ -5310,20 +6204,21 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage"
+        "value": "Weapon Damage",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling"
+        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Gunslinger",
     "description": "Perfect Gunslinger: Swapping weapons grants a stronger immediate Weapon Damage surge for aggressive burst swaps.",
     "obtainGuide": "Royal Works / Chest Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Royal Works",
-      "Chest Targeted Loot (Countdown",
-      "Summit)"
+      "Royal Works / Chest Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "robin",
@@ -5334,7 +6229,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "works",
       "perfect",
       "gunslinger"
-    ]
+    ],
+    "sources": [
+      "Royal Works / Chest Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_benefactor",
@@ -5348,20 +6248,21 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier"
+        "value": "Skill Tier",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Repair Skills / Skill Haste / Hazard Protection"
+        "value": "Repair Skills / Skill Haste / Hazard Protection",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Empathic Resolve",
     "description": "Perfect Empathic Resolve: Repairing allies boosts their Total Weapon and Skill Damage further for longer.",
     "obtainGuide": "Edelweiss GPz / Chest Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Edelweiss GPz",
-      "Chest Targeted Loot (Countdown",
-      "Summit)"
+      "Edelweiss GPz / Chest Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "benefactor",
@@ -5373,7 +6274,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "empathic",
       "resolve"
-    ]
+    ],
+    "sources": [
+      "Edelweiss GPz / Chest Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_carpenter",
@@ -5387,20 +6293,21 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor"
+        "value": "Armor",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Explosive Resistance / Skill Damage / Critical Hit Damage"
+        "value": "Explosive Resistance / Skill Damage / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly Mad Bomber",
     "description": "Perfectly Mad Bomber: Massively expands grenade blast radius, cooks grenades, and refunds grenades on kill.",
     "obtainGuide": "Lengmo / Chest Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Lengmo",
-      "Chest Targeted Loot (Countdown",
-      "Summit)"
+      "Lengmo / Chest Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "carpenter",
@@ -5411,7 +6318,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "perfectly",
       "mad",
       "bomber"
-    ]
+    ],
+    "sources": [
+      "Lengmo / Chest Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_devils_due",
@@ -5425,11 +6337,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage"
+        "value": "Weapon Damage",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection"
+        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Clutch",
@@ -5451,7 +6365,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "vyroba",
       "perfect",
       "clutch"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_percussive_maintenance",
@@ -5465,20 +6384,21 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier"
+        "value": "Skill Tier",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Skill Damage / Skill Haste / Repair Skills"
+        "value": "Skill Damage / Skill Haste / Repair Skills",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Tech Support",
     "description": "Perfect Tech Support: Skill kills grant elevated Total Skill Damage for an extended duration.",
     "obtainGuide": "Alps Summit / Backpack Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Alps Summit",
-      "Backpack Targeted Loot (Countdown",
-      "Summit)"
+      "Alps Summit / Backpack Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "percussive",
@@ -5492,7 +6412,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "perfect",
       "tech",
       "support"
-    ]
+    ],
+    "sources": [
+      "Alps Summit / Backpack Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_strategic_alignment",
@@ -5506,20 +6431,21 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier"
+        "value": "Skill Tier",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Skill Damage / Status Effects / Skill Haste"
+        "value": "Skill Damage / Status Effects / Skill Haste",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Shock and Awe",
     "description": "Perfect Shock and Awe: Applying any Status Effect boosts Total Skill Damage and Repair.",
     "obtainGuide": "China Light / Backpack Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "China Light",
-      "Backpack Targeted Loot (Countdown",
-      "Summit)"
+      "China Light / Backpack Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "strategic",
@@ -5534,7 +6460,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "shock",
       "and",
       "awe"
-    ]
+    ],
+    "sources": [
+      "China Light / Backpack Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_hermano",
@@ -5548,20 +6479,21 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor"
+        "value": "Armor",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Skill Haste / Repair Skills / Hazard Protection"
+        "value": "Skill Haste / Repair Skills / Hazard Protection",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Overclock",
     "description": "Perfect Overclock: You and allies near your deployed skills gain faster Reload Speed and active Skill Cooldown reduction.",
     "obtainGuide": "Brazos / Backpack Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Brazos",
-      "Backpack Targeted Loot (Countdown",
-      "Summit)"
+      "Brazos / Backpack Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "hermano",
@@ -5573,7 +6505,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "arcabuz",
       "perfect",
       "overclock"
-    ]
+    ],
+    "sources": [
+      "Brazos / Backpack Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_lavoisier",
@@ -5587,20 +6524,21 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier"
+        "value": "Skill Tier",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Status Effects / Hazard Protection / Armor Regeneration"
+        "value": "Status Effects / Hazard Protection / Armor Regeneration",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Galvanize",
     "description": "Perfect Galvanize: Applying Blind, Ensnare, Confuse, or Shock grants huge Bonus Armor to you and nearby allies.",
     "obtainGuide": "Electrique / Backpack Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Electrique",
-      "Backpack Targeted Loot (Countdown",
-      "Summit)"
+      "Electrique / Backpack Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "lavoisier",
@@ -5610,7 +6548,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "electrique",
       "perfect",
       "galvanize"
-    ]
+    ],
+    "sources": [
+      "Electrique / Backpack Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_proxy",
@@ -5624,20 +6567,21 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor"
+        "value": "Armor",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Skill Damage / Skill Haste / Status Effects"
+        "value": "Skill Damage / Skill Haste / Status Effects",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly Tamper Proof",
     "description": "Perfectly Tamper Proof: Enemies walking near your Hive, Turret, or Remote Pulse are Shocked automatically.",
     "obtainGuide": "Palisade / Backpack Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Palisade",
-      "Backpack Targeted Loot (Countdown",
-      "Summit)"
+      "Palisade / Backpack Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "proxy",
@@ -5649,7 +6593,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "perfectly",
       "tamper",
       "proof"
-    ]
+    ],
+    "sources": [
+      "Palisade / Backpack Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_backbone",
@@ -5663,20 +6612,21 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor"
+        "value": "Armor",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling"
+        "value": "Critical Hit Chance / Critical Hit Damage / Weapon Handling",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly Unstoppable Force",
     "description": "Perfectly Unstoppable Force: Killing an enemy stacks elevated Total Weapon Damage (extra stack on grenade kills).",
     "obtainGuide": "Lengmo / Backpack Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Lengmo",
-      "Backpack Targeted Loot (Countdown",
-      "Summit)"
+      "Lengmo / Backpack Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "backbone",
@@ -5687,7 +6637,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "perfectly",
       "unstoppable",
       "force"
-    ]
+    ],
+    "sources": [
+      "Lengmo / Backpack Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_festive_delivery",
@@ -5701,11 +6656,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage"
+        "value": "Weapon Damage",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Skill Damage"
+        "value": "Critical Hit Chance / Critical Hit Damage / Skill Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Perfectly Mad Bomber",
@@ -5728,7 +6685,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "perfectly",
       "mad",
       "bomber"
-    ]
+    ],
+    "sources": [
+      "Winter Holiday Event / Loot Goblin: Seasonal Winter Holiday Exclusive. Drops from the Loot Goblin (Hoarder) during Winter Events, Holiday Projects, or Stretch / Event Caches",
+      "Farm the Loot Goblin (Hoarder) spawn points around DCD HQ, Jefferson Trade Center, and DZ South during the Winter Event. Complete Winter Event Daily Projects or open Seasonal Stretch / Event Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_axel",
@@ -5742,20 +6704,21 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier"
+        "value": "Skill Tier",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Skill Duration / Repair Skills / Status Effects"
+        "value": "Skill Duration / Repair Skills / Status Effects",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Energize",
     "description": "Perfect Energize: Using an Armor Kit grants elevated Skill Tier and triggers Skill Overcharge with reduced cooldown.",
     "obtainGuide": "Shiny Monkey / Backpack Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Shiny Monkey",
-      "Backpack Targeted Loot (Countdown",
-      "Summit)"
+      "Shiny Monkey / Backpack Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "axel",
@@ -5766,7 +6729,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "monkey",
       "perfect",
       "energize"
-    ]
+    ],
+    "sources": [
+      "Shiny Monkey / Backpack Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_momma_badger",
@@ -5780,20 +6748,21 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier"
+        "value": "Skill Tier",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Repair Skills / Skill Haste / Hazard Protection"
+        "value": "Repair Skills / Skill Haste / Hazard Protection",
+        "rerollable": true
       }
     ],
     "talentName": "Perfect Safeguard",
     "description": "Perfect Safeguard: While at full armor, dramatically increases Total Skill Repair output for team healers.",
     "obtainGuide": "Edelweiss GPz / Backpack Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Edelweiss GPz",
-      "Backpack Targeted Loot (Countdown",
-      "Summit)"
+      "Edelweiss GPz / Backpack Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "momma",
@@ -5805,7 +6774,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "gpz",
       "perfect",
       "safeguard"
-    ]
+    ],
+    "sources": [
+      "Edelweiss GPz / Backpack Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_motherly_love",
@@ -5819,15 +6793,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier"
+        "value": "Skill Tier",
+        "rerollable": true
       },
       {
         "label": "Named Fixed",
-        "value": "Skill Health"
+        "value": "Skill Health",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Repair Skills / Skill Haste / Skill Damage"
+        "value": "Repair Skills / Skill Haste / Skill Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Named Attribute",
@@ -5847,7 +6824,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "summit",
       "armament",
       "attribute"
-    ]
+    ],
+    "sources": [
+      "Technician Field Research Stage 2 Crafting Blueprint (Crafting Bench)",
+      "Blueprint: Technician Field Research Stage 2"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_eagles_grasp",
@@ -5861,24 +6843,26 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage"
+        "value": "Weapon Damage",
+        "rerollable": true
       },
       {
         "label": "Named Fixed",
-        "value": "Weapon Handling"
+        "value": "Weapon Handling",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage"
+        "value": "Critical Hit Chance / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Named Attribute",
     "description": "Named Attribute: Elevated Weapon Handling paired with Magazine Size brand bonus for laser-accurate LMG/AR/Rifle builds.",
     "obtainGuide": "Zwiadowka / Gloves Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Zwiadowka",
-      "Gloves Targeted Loot (Countdown",
-      "Summit)"
+      "Zwiadowka / Gloves Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "eagle",
@@ -5889,7 +6873,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "zwiadowka",
       "sp",
       "attribute"
-    ]
+    ],
+    "sources": [
+      "Zwiadowka / Gloves Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_thrive",
@@ -5903,15 +6892,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor"
+        "value": "Armor",
+        "rerollable": true
       },
       {
         "label": "Named Fixed",
-        "value": "Armor Regeneration"
+        "value": "Armor Regeneration",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection"
+        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection",
+        "rerollable": true
       }
     ],
     "talentName": "Named Attribute",
@@ -5930,7 +6922,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "gila",
       "guard",
       "attribute"
-    ]
+    ],
+    "sources": [
+      "Year 8 Season 4 Spearfall Track, Gila Guard / Gloves Targeted Loot",
+      "Named Item Caches"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_ammo_dump",
@@ -5944,15 +6941,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor"
+        "value": "Armor",
+        "rerollable": true
       },
       {
         "label": "Named Fixed",
-        "value": "Ammo Capacity"
+        "value": "Ammo Capacity",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Armor Regen"
+        "value": "Critical Hit Chance / Critical Hit Damage / Armor Regen",
+        "rerollable": true
       }
     ],
     "talentName": "Named Attribute",
@@ -5971,7 +6971,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "badger",
       "tuff",
       "attribute"
-    ]
+    ],
+    "sources": [
+      "Firewall Field Research Stage 2 Crafting Blueprint (Crafting Bench)",
+      "Blueprint: Firewall Field Research Stage 2"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_forge",
@@ -5985,24 +6990,26 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier"
+        "value": "Skill Tier",
+        "rerollable": true
       },
       {
         "label": "Named Fixed",
-        "value": "Shield Health"
+        "value": "Shield Health",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Armor Regeneration / Hazard Protection / Repair Skills"
+        "value": "Armor Regeneration / Hazard Protection / Repair Skills",
+        "rerollable": true
       }
     ],
     "talentName": "Named Attribute",
     "description": "Named Attribute: Massive Shield Health bonus fortifying Bulwark and Crusader Shield loadouts.",
     "obtainGuide": "Richter & Kaiser / Holster Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Richter",
-      "Kaiser",
-      "Holster Targeted Loot (Countdown"
+      "Richter & Kaiser / Holster Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "forge",
@@ -6012,7 +7019,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "richter",
       "kaiser",
       "attribute"
-    ]
+    ],
+    "sources": [
+      "Richter & Kaiser / Holster Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_salvo",
@@ -6026,24 +7038,26 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage"
+        "value": "Weapon Damage",
+        "rerollable": true
       },
       {
         "label": "Named Fixed",
-        "value": "Rate of Fire"
+        "value": "Rate of Fire",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage"
+        "value": "Critical Hit Chance / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Named Attribute",
     "description": "Named Attribute: Bonus Rate of Fire boosting Striker stack speed and AR/SMG burst output.",
     "obtainGuide": "Unit Alloys / Holster Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Unit Alloys",
-      "Holster Targeted Loot (Countdown",
-      "Summit)"
+      "Unit Alloys / Holster Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "salvo",
@@ -6053,7 +7067,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "unit",
       "alloys",
       "attribute"
-    ]
+    ],
+    "sources": [
+      "Unit Alloys / Holster Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_spot_on",
@@ -6067,24 +7086,26 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier"
+        "value": "Skill Tier",
+        "rerollable": true
       },
       {
         "label": "Named Fixed",
-        "value": "Accuracy"
+        "value": "Accuracy",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Headshot Damage / Weapon Handling / Skill Haste"
+        "value": "Headshot Damage / Weapon Handling / Skill Haste",
+        "rerollable": true
       }
     ],
     "talentName": "Named Attribute",
     "description": "Named Attribute: Elevated Accuracy tightening reticle bloom for Marksman Rifle and Rifle focus builds.",
     "obtainGuide": "Urban Lookout / Holster Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Urban Lookout",
-      "Holster Targeted Loot (Countdown",
-      "Summit)"
+      "Urban Lookout / Holster Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "spot",
@@ -6095,7 +7116,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "urban",
       "lookout",
       "attribute"
-    ]
+    ],
+    "sources": [
+      "Urban Lookout / Holster Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_siphon",
@@ -6109,15 +7135,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor"
+        "value": "Armor",
+        "rerollable": true
       },
       {
         "label": "Named Fixed",
-        "value": "Armor on Kill"
+        "value": "Armor on Kill",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection"
+        "value": "Critical Hit Chance / Critical Hit Damage / Hazard Protection",
+        "rerollable": true
       }
     ],
     "talentName": "Named Attribute",
@@ -6136,7 +7165,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "belstone",
       "armory",
       "attribute"
-    ]
+    ],
+    "sources": [
+      "Year 8 Season 4 Spearfall Track, Belstone / Holster Targeted Loot",
+      "Named Item Caches"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_hearty",
@@ -6150,15 +7184,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor"
+        "value": "Armor",
+        "rerollable": true
       },
       {
         "label": "Named Fixed",
-        "value": "Incoming Repairs"
+        "value": "Incoming Repairs",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Hazard Protection / Armor Regeneration / Explosive Resistance"
+        "value": "Hazard Protection / Armor Regeneration / Explosive Resistance",
+        "rerollable": true
       }
     ],
     "talentName": "Named Attribute",
@@ -6177,7 +7214,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "palisade",
       "steelworks",
       "attribute"
-    ]
+    ],
+    "sources": [
+      "Year 8 Season 4 Spearfall Track, Palisade / Holster Targeted Loot",
+      "Named Item Caches"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_item_emperors_guard",
@@ -6191,15 +7233,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier"
+        "value": "Skill Tier",
+        "rerollable": true
       },
       {
         "label": "Named Fixed",
-        "value": "Armor Regeneration"
+        "value": "Armor Regeneration",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Skill Damage / Hazard Protection / Critical Hit Damage"
+        "value": "Skill Damage / Hazard Protection / Critical Hit Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Named Attribute",
@@ -6220,7 +7265,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "murakami",
       "industries",
       "attribute"
-    ]
+    ],
+    "sources": [
+      "Dark Zone Exclusive / Named Item Caches: Farm Dark Zone Landmarks, Supply Drops,",
+      "DZ Vendors (extract contaminated drops), OR buy Named Item Caches at the Countdown Requisition Vendor (no PvP required) and open Legacy Season Caches"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_turmoil",
@@ -6234,11 +7284,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage"
+        "value": "Weapon Damage",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage"
+        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Chaos Transfer",
@@ -6259,7 +7311,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "vyroba",
       "chaos",
       "transfer"
-    ]
+    ],
+    "sources": [
+      "Seasonal Event Exclusive (April Fools / Event Caches): Earned during the April Fools / Spring Seasonal Event or from returning Stretch / Event Caches",
+      "Complete the limited-time April Fools / Spring Event project when active. Farm Stretch Goal Caches and Event Caches during seasonal return windows"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_snow_machine",
@@ -6273,11 +7330,13 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier"
+        "value": "Skill Tier",
+        "rerollable": true
       },
       {
         "label": "Rollable Minors (2)",
-        "value": "Status Effects / Skill Haste / Hazard Protection"
+        "value": "Status Effects / Skill Haste / Hazard Protection",
+        "rerollable": true
       }
     ],
     "talentName": "Chilled Footing",
@@ -6298,7 +7357,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "electrique",
       "chilled",
       "footing"
-    ]
+    ],
+    "sources": [
+      "Winter Holiday Event / Event Caches: Winter Seasonal Event Exclusive. Earned from Winter Event Projects, Loot Goblin spawns, and Stretch / Event Caches",
+      "Complete Winter Seasonal Event Projects and hunt the Hoarder (Loot Goblin) while the event is live. Open Stretch / Event Caches during seasonal rerun windows"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_cloak",
@@ -6312,24 +7376,26 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Weapon Damage"
+        "value": "Weapon Damage",
+        "rerollable": true
       },
       {
         "label": "Named Fixed",
-        "value": "Reduced Threat"
+        "value": "Reduced Threat",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage"
+        "value": "Critical Hit Chance / Critical Hit Damage / Headshot Damage",
+        "rerollable": true
       }
     ],
     "talentName": "Named Attribute",
     "description": "Named Attribute: Reduced Threat lowering hostile aggro for glass-cannon sniper and flanking builds.",
     "obtainGuide": "Imminence Armaments / Kneepads Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Imminence Armaments",
-      "Kneepads Targeted Loot (Countdown",
-      "Summit)"
+      "Imminence Armaments / Kneepads Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "cloak",
@@ -6339,7 +7405,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "imminence",
       "armaments",
       "attribute"
-    ]
+    ],
+    "sources": [
+      "Imminence Armaments / Kneepads Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_item_grease",
@@ -6353,24 +7424,26 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Skill Tier"
+        "value": "Skill Tier",
+        "rerollable": true
       },
       {
         "label": "Named Fixed",
-        "value": "Status Effects"
+        "value": "Status Effects",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Skill Haste / Skill Duration / Hazard Protection"
+        "value": "Skill Haste / Skill Duration / Hazard Protection",
+        "rerollable": true
       }
     ],
     "talentName": "Named Attribute",
     "description": "Named Attribute: Elevated Status Effects reinforcing crowd-control and skill duration hybrid loadouts.",
     "obtainGuide": "Shiny Monkey / Kneepads Targeted Loot (Countdown / Summit) & Named Item Caches",
     "dropLocations": [
-      "Shiny Monkey",
-      "Kneepads Targeted Loot (Countdown",
-      "Summit)"
+      "Shiny Monkey / Kneepads Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
     ],
     "tags": [
       "grease",
@@ -6380,7 +7453,12 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "shiny",
       "monkey",
       "attribute"
-    ]
+    ],
+    "sources": [
+      "Shiny Monkey / Kneepads Targeted Loot (Countdown / Summit)",
+      "Named Item Caches"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_item_magnet",
@@ -6394,15 +7472,18 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
     "stats": [
       {
         "label": "Core",
-        "value": "Armor"
+        "value": "Armor",
+        "rerollable": true
       },
       {
         "label": "Named Fixed",
-        "value": "Explosive Resistance"
+        "value": "Explosive Resistance",
+        "rerollable": false
       },
       {
         "label": "Rollable Minor",
-        "value": "Armor Regeneration / Hazard Protection"
+        "value": "Armor Regeneration / Hazard Protection",
+        "rerollable": true
       }
     ],
     "talentName": "Named Attribute",
@@ -6421,6 +7502,11 @@ export const GEAR_CATALOG: DivisionCatalogItem[] = [
       "11",
       "tactical",
       "attribute"
-    ]
+    ],
+    "sources": [
+      "Year 8 Season 4 Spearfall Track, 5.11 / Kneepads Targeted Loot",
+      "Named Item Caches"
+    ],
+    "coreType": "Blue"
   }
 ];

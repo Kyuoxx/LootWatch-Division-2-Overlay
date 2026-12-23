@@ -11,6 +11,7 @@ export type AppUpdatePhase =
   | 'up-to-date'
   | 'available'
   | 'downloading'
+  | 'ready-to-restart'
   | 'installing'
   | 'error';
 
@@ -141,6 +142,59 @@ export async function downloadAndInstallAppUpdate(
     }
   });
 
+  await relaunch();
+}
+
+/**
+ * Silently downloads & installs the signed update package in the background
+ * without restarting the app until the user clicks "Restart to Apply Update".
+ */
+export async function downloadAppUpdateInBackground(
+  update: Update,
+  onProgress: (progress: {
+    percent: number;
+    downloadedBytes: number;
+    totalBytes: number | null;
+    finished: boolean;
+  }) => void
+): Promise<void> {
+  let totalBytes: number | null = null;
+  let downloadedBytes = 0;
+
+  await update.downloadAndInstall((event: DownloadEvent) => {
+    switch (event.event) {
+      case 'Started': {
+        totalBytes =
+          typeof event.data.contentLength === 'number' &&
+          event.data.contentLength > 0
+            ? event.data.contentLength
+            : null;
+        downloadedBytes = 0;
+        onProgress({ percent: 0, downloadedBytes: 0, totalBytes, finished: false });
+        break;
+      }
+      case 'Progress': {
+        downloadedBytes += event.data.chunkLength;
+        const percent = totalBytes
+          ? Math.min(99, Math.round((downloadedBytes / totalBytes) * 100))
+          : Math.min(95, Math.round(downloadedBytes / 102400));
+        onProgress({ percent, downloadedBytes, totalBytes, finished: false });
+        break;
+      }
+      case 'Finished': {
+        onProgress({
+          percent: 100,
+          downloadedBytes: totalBytes ?? downloadedBytes,
+          totalBytes,
+          finished: true,
+        });
+        break;
+      }
+    }
+  });
+}
+
+export async function relaunchAppNow(): Promise<void> {
   await relaunch();
 }
 

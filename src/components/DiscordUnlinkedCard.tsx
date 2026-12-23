@@ -116,7 +116,7 @@ export function DiscordStartupPromptModal({
       aria-labelledby="link-discord-popup-title"
       className="absolute inset-0 z-40 bg-black/80 flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-[360px] rounded-md bg-[#11141D] border border-white/15 shadow-2xl overflow-hidden">
+      <div className="w-full max-w-[360px] rounded-md bg-[#11141D] border border-white/15 shadow-2xl overflow-hidden animate-modal-in">
         <div className="h-[2px] w-full bg-[#5865F2]" />
         <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
           <div className="flex items-center gap-2">

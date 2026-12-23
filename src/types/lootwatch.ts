@@ -4,6 +4,7 @@ export type HudTab =
   | 'wishlist'
   | 'workbench'
   | 'walkthroughs'
+  | 'maps'
   | 'news'
   | 'settings';
 
@@ -49,9 +50,12 @@ export type CatalogCategory =
 
 export type ModAttributeColor = 'red' | 'blue' | 'yellow';
 
+export type ItemCoreType = 'Red' | 'Blue' | 'Yellow' | 'Omni';
+
 export interface CatalogStat {
   label: string;
   value: string;
+  rerollable?: boolean;
 }
 
 export interface DivisionCatalogItem {
@@ -73,6 +77,7 @@ export interface DivisionCatalogItem {
     | 'Skill Mod'
     | 'Prototype Cache';
   modColor?: ModAttributeColor;
+  coreType?: ItemCoreType;
   maxLv40Roll?: string;
   classifiedMaxRoll?: string;
   stats?: CatalogStat[];
@@ -83,6 +88,7 @@ export interface DivisionCatalogItem {
   description: string;
   obtainGuide: string;
   dropLocations: string[];
+  sources?: string[];
   exclusiveTag?: string;
   iconUrl?: string;
   tags: string[];

@@ -16,7 +16,7 @@ export function ChangelogModal({ onClose }: ChangelogModalProps) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-[390px] max-h-[84%] rounded-md bg-[#11141D] border border-white/15 shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-[390px] max-h-[84%] rounded-md bg-[#11141D] border border-white/15 shadow-2xl flex flex-col overflow-hidden animate-modal-in">
         <div className="h-[2px] w-full bg-[var(--accent-color)] shrink-0" />
         <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2">

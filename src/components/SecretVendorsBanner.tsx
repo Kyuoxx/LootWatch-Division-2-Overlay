@@ -114,7 +114,7 @@ export function SecretVendorsBanner({
         </div>
 
         {previewClosedStock && (
-          <div className="px-2.5 pb-2.5 pt-1.5 border-t border-white/[0.07] space-y-1.5 text-[10px] text-slate-300">
+          <div className="px-2.5 pb-2.5 pt-1.5 border-t border-white/[0.07] space-y-1.5 text-[10px] text-slate-300 animate-accordion-in">
             <div className="flex items-start gap-1.5">
               <MapPin className="w-3 h-3 text-[var(--accent-color)] shrink-0 mt-0.5" />
               <span>{state.snitchTip}</span>
@@ -188,7 +188,7 @@ export function SecretVendorsBanner({
       </button>
 
       {isExpanded && (
-        <>
+        <div className="animate-accordion-in">
           {/* Vendor Switcher (Cassie Mendoza / Danny Weaver) */}
           <div className="px-2.5 pt-2 flex items-center gap-1">
             <button
@@ -297,7 +297,7 @@ export function SecretVendorsBanner({
               ))}
             </div>
           </div>
-        </>
+        </div>
       )}
     </section>
   );

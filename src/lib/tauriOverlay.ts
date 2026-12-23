@@ -14,14 +14,11 @@ import type {
   ArcadeChallengeInvite,
   ArcadeGameType,
   ArcadeRecord,
-  BuildRecord,
   FriendRecord,
   GameExitAction,
 } from '../types/lootwatch';
 
 export const DEFAULT_OVERLAY_TOGGLE_HOTKEY = 'F9';
-export const POPOUT_BUILD_STORAGE_KEY = 'lootwatch_active_breakdown_build_v1';
-export const POPOUT_BUILD_SELECT_EVENT = 'lootwatch-breakdown-select';
 
 /**
  * Safely detects whether the app is running inside the native Tauri v2 desktop runtime
@@ -151,15 +148,6 @@ export async function setOverlayExtension(
       // Ignore outside Tauri runtime
     }
     return null;
-  }
-}
-
-export async function setOverlayWidth(width: number): Promise<void> {
-  if (!isTauriRuntime()) return;
-  try {
-    await invoke('set_overlay_width', { width });
-  } catch {
-    // Ignore outside Tauri runtime
   }
 }
 
@@ -334,49 +322,14 @@ export async function subscribeTauriOverlayEvents(handlers: {
   };
 }
 
-// =========================================================================
-// TAURI V2 SECONDARY POP-OUT WINDOW (build-breakdown)
-// =========================================================================
-
-export function saveBreakdownBuildPayload(build: BuildRecord): void {
-  try {
-    localStorage.setItem(POPOUT_BUILD_STORAGE_KEY, JSON.stringify(build));
-  } catch {
-    // ignore storage limits
-  }
-}
-
-export function loadBreakdownBuildPayload(): BuildRecord | null {
-  try {
-    const raw = localStorage.getItem(POPOUT_BUILD_STORAGE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw) as BuildRecord;
-  } catch {
-    return null;
-  }
-}
-
-
-/**
- * Build Breakdown now renders directly inside the docked right-hand extension panel of the
- * main LootWatch window (matching Search Item Details) and never spawns a secondary window.
- */
-export async function openBuildBreakdownPopout(build: BuildRecord): Promise<boolean> {
-  saveBreakdownBuildPayload(build);
-  return false;
-}
-
-
-export function subscribeBuildBreakdownSelect(
-  onSelect: (build: BuildRecord) => void
+export function subscribeDivision2ProcessStatus(
+  onStatus: (running: boolean) => void
 ): () => void {
-  if (!isTauriRuntime()) {
-    return () => {};
-  }
+  if (!isTauriRuntime()) return () => {};
   let unlisten: UnlistenFn | undefined;
   let disposed = false;
-  void listen<BuildRecord>(POPOUT_BUILD_SELECT_EVENT, (event) => {
-    if (event.payload) onSelect(event.payload);
+  void listen<boolean>('division2-process-status', (event) => {
+    onStatus(Boolean(event.payload));
   }).then((fn) => {
     if (disposed) fn();
     else unlisten = fn;
@@ -386,7 +339,6 @@ export function subscribeBuildBreakdownSelect(
     unlisten?.();
   };
 }
-
 // =========================================================================
 // IN-APP WALKTHROUGH GUIDE STATE & SYNC HELPERS
 // =========================================================================

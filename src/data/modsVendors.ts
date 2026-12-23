@@ -39,7 +39,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "red",
       "gear",
       "+6"
-    ]
+    ],
+    "sources": [
+      "Gear System Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_gmod_chd",
@@ -78,7 +82,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "red",
       "gear",
       "+12"
-    ]
+    ],
+    "sources": [
+      "Gear System Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_gmod_hsd",
@@ -116,7 +124,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "red",
       "gear",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Gear System Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_gmod_pfe",
@@ -155,7 +167,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "blue",
       "gear",
       "+13"
-    ]
+    ],
+    "sources": [
+      "Gear System Mods Targeted Loot (Countdown / The Summit / Legendary Drops)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_gmod_aok",
@@ -195,7 +211,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "gear",
       "+18",
       "935"
-    ]
+    ],
+    "sources": [
+      "Gear System Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_gmod_incoming_repairs",
@@ -233,7 +253,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "blue",
       "gear",
       "+20"
-    ]
+    ],
+    "sources": [
+      "Gear System Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_gmod_bleed_resist",
@@ -271,7 +295,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "blue",
       "gear",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Gear System Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_gmod_blind_deaf_resist",
@@ -310,7 +338,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "blue",
       "gear",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Gear System Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_gmod_burn_resist",
@@ -348,7 +380,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "blue",
       "gear",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Gear System Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_gmod_disorient_resist",
@@ -386,7 +422,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "blue",
       "gear",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Gear System Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_gmod_disrupt_resist",
@@ -424,7 +464,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "blue",
       "gear",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Gear System Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_gmod_ensnare_resist",
@@ -462,7 +506,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "blue",
       "gear",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Gear System Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_gmod_pulse_resist",
@@ -500,7 +548,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "blue",
       "gear",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Gear System Mods Targeted Loot (Countdown / The Summit / Dark Zone)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_gmod_shock_resist",
@@ -538,7 +590,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "blue",
       "gear",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Gear System Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Blue"
   },
   {
     "id": "td2_gmod_skill_haste",
@@ -576,7 +632,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "yellow",
       "gear",
       "+12"
-    ]
+    ],
+    "sources": [
+      "Gear System Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_gmod_skill_duration",
@@ -614,7 +674,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "yellow",
       "gear",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Gear System Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_gmod_repair_skills",
@@ -652,7 +716,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "yellow",
       "gear",
       "+20"
-    ]
+    ],
+    "sources": [
+      "Gear System Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_wmod_opt_rugged_mini_reflex",
@@ -692,7 +760,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "smg",
       "lmg",
       "rifle"
-    ]
+    ],
+    "sources": [
+      "Control Point Alert Lv.3–4 Blueprints / Side Missions"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_opt_exps3_holo",
@@ -732,7 +804,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rifle",
       "mmr",
       "+5"
-    ]
+    ],
+    "sources": [
+      "Side Mission / Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_opt_c79_scope",
@@ -772,7 +848,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rifle",
       "mmr",
       "+5"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_opt_cqbss_8x",
@@ -816,7 +896,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rifle",
       "mmr",
       "+30"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_opt_vx1_12x",
@@ -860,7 +944,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "+30",
       "headshot",
       "damage"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_opt_digital_scope",
@@ -903,7 +991,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "+45",
       "headshot",
       "damage"
-    ]
+    ],
+    "sources": [
+      "Sharpshooter Specialization Tree Unlock"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_opt_acog_4x",
@@ -943,7 +1035,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rifle",
       "mmr",
       "+20"
-    ]
+    ],
+    "sources": [
+      "SHD Tech Perk / Side Mission Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_opt_t2_micro",
@@ -983,7 +1079,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rail",
       "+10",
       "accuracy"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_opt_open_iron",
@@ -1021,7 +1121,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rail",
       "+10",
       "accuracy"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_opt_552_holo",
@@ -1058,7 +1162,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rail",
       "+10",
       "accuracy"
-    ]
+    ],
+    "sources": [
+      "SHD Tech Perk Unlock"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_opt_reflex_sight",
@@ -1094,7 +1202,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rail",
       "+10",
       "accuracy"
-    ]
+    ],
+    "sources": [
+      "Side Mission / Control Point Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_opt_pro_red_dot",
@@ -1133,7 +1245,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rail",
       "+5",
       "stability"
-    ]
+    ],
+    "sources": [
+      "SHD Tech Perk Unlock"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_opt_russian_red_dot",
@@ -1173,7 +1289,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "+5",
       "critical",
       "hit"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_opt_streamlined_iron",
@@ -1211,7 +1331,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "+10",
       "reload",
       "speed"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_opt_low_reflex",
@@ -1249,7 +1373,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "+10",
       "optimal",
       "range"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_opt_tactical_short",
@@ -1287,7 +1415,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "critical",
       "hit",
       "damage"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_sturdy_556",
@@ -1328,7 +1460,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rifles",
       "+20",
       "rounds"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint (High Priority)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_sturdy_762",
@@ -1369,7 +1505,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rifles",
       "+20",
       "rounds"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint (High Priority)"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_light_ext_556",
@@ -1406,7 +1546,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rifles",
       "+10",
       "rounds"
-    ]
+    ],
+    "sources": [
+      "Side Mission Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_light_ext_762",
@@ -1443,7 +1587,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rifles",
       "+10",
       "rounds"
-    ]
+    ],
+    "sources": [
+      "Side Mission Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_light_ext_9mm",
@@ -1483,7 +1631,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "smgs",
       "+20",
       "rounds"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_ext_9mm",
@@ -1518,7 +1670,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "smgs",
       "+10",
       "rounds"
-    ]
+    ],
+    "sources": [
+      "Side Mission / Control Point Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_ext_45",
@@ -1557,7 +1713,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "cmmg",
       "+10",
       "rounds"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_ext_pistol",
@@ -1594,7 +1754,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "pistols",
       "+11",
       "rounds"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_large_pouch",
@@ -1636,7 +1800,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "exclusive",
       "+50",
       "rounds"
-    ]
+    ],
+    "sources": [
+      "Gunner Specialization Tree Unlock"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_infantry_556",
@@ -1678,7 +1846,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "lmgs",
       "+30",
       "rounds"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_tactical_556",
@@ -1716,7 +1888,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "critical",
       "hit",
       "damage"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_tactical_762",
@@ -1754,7 +1930,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "critical",
       "hit",
       "damage"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_tactical_9mm",
@@ -1791,7 +1971,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "critical",
       "hit",
       "chance"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_tactical_45",
@@ -1829,7 +2013,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "critical",
       "hit",
       "damage"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_force_feed_45",
@@ -1867,7 +2055,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "+10",
       "reload",
       "speed"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_oversized_9mm",
@@ -1903,7 +2095,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "+20",
       "reload",
       "speed"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_nimble_link",
@@ -1941,7 +2137,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rate",
       "of",
       "fire"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_small_pouch",
@@ -1979,7 +2179,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "+15",
       "reload",
       "speed"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_compact_coupled",
@@ -2018,7 +2222,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "+20",
       "reload",
       "speed"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_weighted_762",
@@ -2054,7 +2262,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "marksman",
       "+10",
       "stability"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_precision_762",
@@ -2091,7 +2303,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "+7",
       "headshot",
       "damage"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_tubular_spring",
@@ -2129,7 +2345,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "+10",
       "reload",
       "speed"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_counterweight_tube",
@@ -2166,7 +2386,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rate",
       "of",
       "fire"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_tightly_packed_drum",
@@ -2206,7 +2430,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rock",
       "roll",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_overclocked_bolt",
@@ -2244,7 +2472,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rate",
       "of",
       "fire"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_balanced_spring_556",
@@ -2281,7 +2513,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rifles",
       "+10",
       "stability"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_mag_integrated_pistol",
@@ -2318,7 +2554,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "+20",
       "reload",
       "speed"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_ub_linked_laser",
@@ -2362,7 +2602,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "aimed",
       "targets",
       "triggers"
-    ]
+    ],
+    "sources": [
+      "Technician Specialization Tree Unlock"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_ub_laser_pointer",
@@ -2399,7 +2643,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "critical",
       "hit",
       "chance"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_ub_compact_laser",
@@ -2438,7 +2686,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "critical",
       "hit",
       "chance"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_ub_small_laser",
@@ -2477,7 +2729,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "critical",
       "hit",
       "chance"
-    ]
+    ],
+    "sources": [
+      "SHD Tech Perk / Control Point Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_ub_short_grip",
@@ -2514,7 +2770,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "critical",
       "hit",
       "damage"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_ub_angled_grip",
@@ -2549,7 +2809,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rail",
       "+10",
       "stability"
-    ]
+    ],
+    "sources": [
+      "SHD Tech Perk Unlock"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_ub_vertical_grip",
@@ -2584,7 +2848,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rail",
       "+10",
       "accuracy"
-    ]
+    ],
+    "sources": [
+      "SHD Tech Perk Unlock"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_ub_handstop",
@@ -2620,7 +2888,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "+10",
       "reload",
       "speed"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_ub_tactical_foregrip",
@@ -2656,7 +2928,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "+10",
       "reload",
       "speed"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_ub_peq15",
@@ -2693,7 +2969,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rail",
       "+10",
       "accuracy"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_ub_bipod",
@@ -2730,7 +3010,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rifle",
       "+20",
       "stability"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_ub_striker_laser",
@@ -2773,7 +3057,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "+10",
       "optimal",
       "range"
-    ]
+    ],
+    "sources": [
+      "Firewall Specialization Tree Unlock"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_ub_sturdy_foregrip",
@@ -2812,7 +3100,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "rail",
       "+15",
       "stability"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_muz_omega_556",
@@ -2848,7 +3140,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "slot",
       "+10",
       "stability"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_muz_omega_762",
@@ -2884,7 +3180,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "slot",
       "+10",
       "stability"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_muz_large_sup_556",
@@ -2919,7 +3219,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "slot",
       "+10",
       "accuracy"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_muz_large_sup_762",
@@ -2954,7 +3258,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "slot",
       "+10",
       "accuracy"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_muz_osprey_9",
@@ -2993,7 +3301,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "critical",
       "hit",
       "chance"
-    ]
+    ],
+    "sources": [
+      "Side Mission / Control Point Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_muz_osprey_45",
@@ -3033,7 +3345,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "critical",
       "hit",
       "chance"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_muz_small_sup_9",
@@ -3068,7 +3384,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "slot",
       "+10",
       "accuracy"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_muz_small_sup_45",
@@ -3104,7 +3424,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "slot",
       "+10",
       "accuracy"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_muz_loud_vent_556",
@@ -3141,7 +3465,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "+10",
       "optimal",
       "range"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_muz_loud_vent_762",
@@ -3178,7 +3506,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "+10",
       "optimal",
       "range"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_muz_loud_vent_9",
@@ -3216,7 +3548,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "critical",
       "hit",
       "damage"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_muz_brake_556",
@@ -3252,7 +3588,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "critical",
       "hit",
       "chance"
-    ]
+    ],
+    "sources": [
+      "SHD Tech Perk / Control Point Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_muz_brake_762",
@@ -3288,7 +3628,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "critical",
       "hit",
       "chance"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_muz_flash_556",
@@ -3325,7 +3669,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "critical",
       "hit",
       "damage"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_muz_flash_762",
@@ -3362,7 +3710,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "critical",
       "hit",
       "damage"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_muz_flash_9",
@@ -3399,7 +3751,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "critical",
       "hit",
       "damage"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_muz_comp_556",
@@ -3433,7 +3789,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "slot",
       "+10",
       "stability"
-    ]
+    ],
+    "sources": [
+      "SHD Tech Perk Unlock"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_muz_comp_762",
@@ -3467,7 +3827,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "slot",
       "+10",
       "stability"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_muz_comp_9",
@@ -3501,7 +3865,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "slot",
       "+10",
       "stability"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_muz_heavy_barrel",
@@ -3538,7 +3906,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "slot",
       "+10",
       "stability"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_wmod_muz_field_choke",
@@ -3573,7 +3945,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "slot",
       "+10",
       "accuracy"
-    ]
+    ],
+    "sources": [
+      "Control Point Lv.3–4 Blueprint"
+    ],
+    "coreType": "Red"
   },
   {
     "id": "td2_smod_shield_health",
@@ -3613,7 +3989,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "circuit",
       "board",
       "+5"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_shield_active_regen",
@@ -3654,7 +4034,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "thermo",
       "optic",
       "+5"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_shield_holster_regen",
@@ -3693,7 +4077,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "hardened",
       "casing",
       "+5"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_shield_deflector_dmg",
@@ -3732,7 +4120,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "thermo",
       "optic",
       "+5"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_shield_dmg_bonus",
@@ -3775,7 +4167,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "optic",
       "exclusive",
       "+1"
-    ]
+    ],
+    "sources": [
+      "Firewall Specialization Tree Unlock"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_hive_damage",
@@ -3813,7 +4209,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "launcher",
       "payload",
       "+5"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_hive_healing",
@@ -3851,7 +4251,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "launcher",
       "+5"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_hive_charges",
@@ -3892,7 +4296,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "repair",
       "stinger",
       "booster"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_hive_radius",
@@ -3929,7 +4337,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "network",
       "+5"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_hive_haste",
@@ -3967,7 +4379,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "network",
       "storage",
       "+6"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_hive_health",
@@ -4004,7 +4420,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "storage",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_hive_duration",
@@ -4041,7 +4461,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "network",
       "+5"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_hive_stim",
@@ -4081,7 +4505,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "mod",
       "launcher",
       "+5"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot & Technician Tree"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_hive_revive_armor",
@@ -4120,7 +4548,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "launcher",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_turret_damage",
@@ -4159,7 +4591,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "mechanism",
       "targeting",
       "+5"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_turret_duration",
@@ -4196,7 +4632,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "housing",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_turret_health",
@@ -4233,7 +4673,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "housing",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_turret_haste",
@@ -4270,7 +4714,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "mod",
       "targeting",
       "+6"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_turret_burn",
@@ -4309,7 +4757,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "firing",
       "mechanism",
       "+5"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_turret_mortar_ammo",
@@ -4350,7 +4802,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "firing",
       "mechanism",
       "+1"
-    ]
+    ],
+    "sources": [
+      "Demolitionist Specialization Tree & Skill Mods Targeted Loot"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_turret_sniper_ammo",
@@ -4390,7 +4846,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "firing",
       "mechanism",
       "+1"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_drone_damage",
@@ -4427,7 +4887,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "payload",
       "+5"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_drone_repair",
@@ -4465,7 +4929,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "payload",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_drone_duration",
@@ -4502,7 +4970,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "battery",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_drone_health",
@@ -4539,7 +5011,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "hull",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_drone_haste",
@@ -4576,7 +5052,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "mod",
       "battery",
       "+6"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_drone_deflect",
@@ -4614,7 +5094,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "hull",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_drone_extra_bombs",
@@ -4652,7 +5136,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "payload",
       "+2"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_drone_scan_range",
@@ -4692,7 +5180,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "hull",
       "exclusive",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Sharpshooter Specialization Tree Unlock"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_pulse_haste",
@@ -4729,7 +5221,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "mod",
       "coil",
       "+6"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_pulse_radius",
@@ -4766,7 +5262,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "emitter",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_pulse_duration",
@@ -4804,7 +5304,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "housing",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_pulse_cone",
@@ -4843,7 +5347,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "mod",
       "emitter",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Gunner Specialization Tree & Skill Mods Targeted Loot"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_pulse_charge_speed",
@@ -4881,7 +5389,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "coil",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_pulse_health",
@@ -4918,7 +5430,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "housing",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_chem_ammo",
@@ -4956,7 +5472,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "pneumatic",
       "+1"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_chem_heal",
@@ -4995,7 +5515,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "agitator",
       "payload",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_chem_damage",
@@ -5033,7 +5557,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "agitator",
       "+5"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_chem_burn",
@@ -5072,7 +5600,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "payload",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_chem_ensnare_dur",
@@ -5111,7 +5643,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "payload",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_chem_ensnare_hp",
@@ -5150,7 +5686,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "agitator",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_chem_radius",
@@ -5188,7 +5728,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "pneumatic",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_chem_haste",
@@ -5226,7 +5770,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "mod",
       "pneumatic",
       "+6"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_seeker_damage",
@@ -5264,7 +5812,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "payload",
       "+5"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_seeker_haste",
@@ -5302,7 +5854,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "mod",
       "drive",
       "+6"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_seeker_clusters",
@@ -5341,7 +5897,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "targeting",
       "+1"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_seeker_healing",
@@ -5380,7 +5940,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "mod",
       "payload",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Survivalist Specialization Tree & Skill Mods Targeted Loot"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_seeker_radius",
@@ -5419,7 +5983,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "targeting",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_seeker_health",
@@ -5457,7 +6025,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "drive",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_sticky_damage",
@@ -5495,7 +6067,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "payload",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_sticky_radius",
@@ -5534,7 +6110,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "launcher",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_sticky_haste",
@@ -5572,7 +6152,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "mod",
       "timer",
       "+6"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_sticky_burn_dur",
@@ -5611,7 +6195,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "timer",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_sticky_emp_dur",
@@ -5650,7 +6238,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "timer",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_firefly_targets",
@@ -5689,7 +6281,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "targeting",
       "+1",
       "target"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_firefly_blind_dur",
@@ -5728,7 +6324,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "payload",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_firefly_damage",
@@ -5765,7 +6365,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "payload",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_firefly_haste",
@@ -5802,7 +6406,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "mod",
       "propulsion",
       "+6"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_firefly_speed",
@@ -5839,7 +6447,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "propulsion",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_decoy_duration",
@@ -5876,7 +6488,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "power",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_decoy_health",
@@ -5913,7 +6529,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "housing",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_decoy_threat",
@@ -5951,7 +6571,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "projector",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_decoy_haste",
@@ -5988,7 +6612,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "mod",
       "power",
       "+6"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_trap_duration",
@@ -6025,7 +6653,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "housing",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_trap_shock_dur",
@@ -6063,7 +6695,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "charge",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_trap_repair",
@@ -6100,7 +6736,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "charge",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_trap_damage",
@@ -6138,7 +6778,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "charge",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_trap_haste",
@@ -6175,7 +6819,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "mod",
       "emitter",
       "+6"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_trap_radius",
@@ -6212,7 +6860,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "emitter",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_smart_cover_duration",
@@ -6250,7 +6902,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "battery",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_smart_cover_handling",
@@ -6289,7 +6945,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "emitter",
       "+5"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_smart_cover_armor",
@@ -6328,7 +6988,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "reinforcer",
       "+5"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_smart_cover_haste",
@@ -6366,7 +7030,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "mod",
       "battery",
       "+6"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_smart_cover_radius",
@@ -6404,7 +7072,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "emitter",
       "+7"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   },
   {
     "id": "td2_smod_smart_cover_health",
@@ -6442,7 +7114,11 @@ export const MODS_CATALOG: DivisionCatalogItem[] = [
       "skill",
       "reinforcer",
       "+10"
-    ]
+    ],
+    "sources": [
+      "Skill Mods Targeted Loot (Countdown / The Summit / Open World)"
+    ],
+    "coreType": "Yellow"
   }
 ];
 

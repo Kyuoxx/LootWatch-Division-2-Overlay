@@ -270,7 +270,7 @@ export function BuildBreakdownWindow({
     <aside
       aria-label={`${build.name} Build Breakdown`}
       style={shellStyle}
-      className={shellClass}
+      className={`${shellClass}${embedded ? ' animate-slide-in-right' : ''}`}
     >
       {/* Top 2px Tactical Accent when standalone; when embedded the parent HUD renders the top frame */}
       {!embedded && (
