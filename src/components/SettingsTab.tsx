@@ -25,6 +25,7 @@ import {
   DEFAULT_DISCORD_CLIENT_ID,
   DEFAULT_OVERLAY_TOGGLE_HOTKEY,
   formatKeyboardEventToShortcut,
+  getPrimaryWorkArea,
   type DiscordRpcStatus,
 } from '../lib/tauriOverlay';
 import {
@@ -37,6 +38,13 @@ import {
   isValidHexColor,
   normalizeHexColor,
 } from '../lib/themeAccents';
+import {
+  detectCalendarHolidayTheme,
+  getNearestUpcomingHolidayTheme,
+  HOLIDAY_THEMES,
+  resolveEffectiveHolidayTheme,
+  type HolidayThemeOverride,
+} from '../data/holidayThemes';
 import {
   WINDOW_SIZE_PRESETS,
   type FeedSyncStatus,
@@ -71,16 +79,6 @@ interface SettingsTabProps {
   onCheckForUpdates: () => void;
   onInstallUpdate: () => void;
 }
-
-const DISCORD_ACTIVITY_OPTIONS: Array<{ label: string; value: string }> = [
-  { label: 'In Free Roam', value: 'In Free Roam' },
-  { label: 'In A Escalation', value: 'In A Escalation' },
-  { label: 'Summitting', value: 'Summitting' },
-  { label: 'In Incursion', value: 'In Incursion' },
-  { label: 'Countdown', value: 'Countdown' },
-  { label: 'Dark Zone Sweat', value: 'Dark Zone Sweat' },
-  { label: 'Low Manning a Raid', value: 'Low Manning a Raid' },
-];
 
 const SIZE_PRESET_ORDER: WindowSizePreset[] = ['compact', 'standard', 'wide'];
 
@@ -282,14 +280,37 @@ export function SettingsTab({
     window.setTimeout(() => setCacheClearedMsg(false), 2200);
   };
 
+  const [workAreaHeight, setWorkAreaHeight] = useState<number>(
+    WINDOW_SIZE_PRESETS.standard.height
+  );
+
+  useEffect(() => {
+    let active = true;
+    void getPrimaryWorkArea().then((area) => {
+      if (active && area && area.height >= 480) {
+        setWorkAreaHeight(Math.round(area.height));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const formatPresetDims = (presetId: WindowSizePreset): string => {
+    const preset = WINDOW_SIZE_PRESETS[presetId];
+    return preset.fullHeight ? `${preset.width}×Full` : `${preset.width}×${preset.height}`;
+  };
+
   return (
     <div className="space-y-3.5 pb-2">
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xs font-semibold text-white">Overlay Settings</h2>
         <span className="font-mono text-[10px] text-slate-400">
-          {WINDOW_SIZE_PRESETS[settings.windowPreset].width}×
-          {WINDOW_SIZE_PRESETS[settings.windowPreset].height} · {zoomPercent}%
+          {WINDOW_SIZE_PRESETS[settings.windowPreset].fullHeight
+            ? `540×${workAreaHeight} · Left Dock`
+            : `${WINDOW_SIZE_PRESETS[settings.windowPreset].width}×${WINDOW_SIZE_PRESETS[settings.windowPreset].height}`}{' '}
+          · {zoomPercent}%
         </span>
       </div>
 
@@ -636,42 +657,22 @@ export function SettingsTab({
                   />
                 </div>
 
-                {/* 1-Click Objective Quick-Selector */}
-                <div className="space-y-1">
+                {/* Automatic Session/Log Presence Readout (Zero Screenshots, Zero Manual Selection) */}
+                <div className="px-2 py-1.5 rounded bg-black/30 border border-white/10 space-y-0.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-medium text-slate-300">
-                      1-Click Objective Quick-Selector
+                      Live Activity (Auto-Detected)
                     </span>
-                    <span className="text-[9.5px] font-mono text-slate-400 truncate max-w-[190px]">
-                      {settings.discordActivityDetail?.trim()
-                        ? `${settings.discordActivityStatus} — ${settings.discordActivityDetail.trim()}`
-                        : settings.discordActivityStatus}
+                    <span className="text-[9.5px] font-mono text-emerald-300 truncate max-w-[200px]">
+                      {discordRpcStatus.activity?.trim() ||
+                        (settings.discordActivityDetail?.trim()
+                          ? `${settings.discordActivityStatus} — ${settings.discordActivityDetail.trim()}`
+                          : settings.discordActivityStatus)}
                     </span>
                   </div>
-                  <div className="flex flex-wrap gap-1">
-                    {DISCORD_ACTIVITY_OPTIONS.map((opt) => {
-                      const active = settings.discordActivityStatus === opt.value;
-                      return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() =>
-                            onUpdateSettings({
-                              discordActivityStatus: opt.value,
-                              discordActivityDetail: '',
-                            })
-                          }
-                          className={`px-2 py-1 rounded border text-[10px] font-medium transition-colors ${
-                            active
-                              ? 'bg-[var(--accent-color)]/18 border-[var(--accent-color)] text-white font-semibold'
-                              : 'bg-black/30 border-white/10 text-slate-300 hover:border-white/25 hover:text-white'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <p className="text-[9.5px] text-slate-500 leading-snug">
+                    Reads local <span className="font-mono text-slate-400">state.cfg</span> / latest <span className="font-mono text-slate-400">.log</span> tail every 10s while the game runs. Zero screenshots or GPU impact.
+                  </p>
                 </div>
               </div>
             )}
@@ -725,47 +726,96 @@ export function SettingsTab({
         </div>
 
         <div className="p-3 rounded bg-[#141720] border border-white/10 space-y-3.5">
-          {/* Limited Christmas Theme Toggle Button ("Festive?") */}
-          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/[0.08]">
-            <div className="min-w-0">
-              <div className="text-[11px] font-semibold text-white flex items-center gap-1.5">
-                <Snowflake
-                  className={`w-3.5 h-3.5 shrink-0 ${
-                    settings.festiveTheme ? 'text-[#F59E0B]' : 'text-sky-300'
-                  }`}
-                  aria-hidden="true"
-                />
-                <span>Limited Seasonal Overlay</span>
-              </div>
-              <div className="text-[10px] text-slate-400 leading-snug">
-                Holiday crimson/pine/gold palette, snow &amp; edge lights
-              </div>
-            </div>
+          {/* Calendar-Aware Seasonal / Holiday Overlay Toggle ("Festive?") */}
+          {(() => {
+            const holidayOverride: HolidayThemeOverride =
+              settings.holidayThemeOverride ?? 'auto';
+            const calendarHoliday = detectCalendarHolidayTheme();
+            const upcomingHoliday = getNearestUpcomingHolidayTheme();
+            const activeHoliday = resolveEffectiveHolidayTheme({
+              festiveTheme: settings.festiveTheme,
+              override: holidayOverride,
+            });
+            const displayHoliday = activeHoliday ?? calendarHoliday ?? upcomingHoliday;
+            const isSeasonalOn = Boolean(activeHoliday);
+            const subLabel =
+              holidayOverride !== 'auto' && activeHoliday
+                ? `Preview: ${activeHoliday.shortName}`
+                : activeHoliday
+                  ? `Active: ${activeHoliday.shortName}`
+                  : calendarHoliday
+                    ? `Active Window: ${calendarHoliday.shortName}`
+                    : `Next: ${upcomingHoliday.shortName} (Off-Season)`;
 
-            <button
-              type="button"
-              aria-pressed={Boolean(settings.festiveTheme)}
-              onClick={() =>
-                onUpdateSettings({ festiveTheme: !settings.festiveTheme })
-              }
-              className={`px-3 py-1.5 rounded text-[11px] font-bold flex items-center gap-1.5 border transition-all shrink-0 cursor-pointer ${
-                settings.festiveTheme
-                  ? 'bg-gradient-to-r from-[#DC2626] via-[#15803D] to-[#F59E0B] text-white border-[#F59E0B]/80 shadow-[0_0_12px_rgba(220,38,38,0.35)]'
-                  : 'bg-[#101522] border-white/15 text-slate-200 hover:text-white hover:border-[#DC2626]/60'
-              }`}
-            >
-              <Snowflake className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Festive?</span>
-            </button>
-          </div>
+            return (
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/[0.08]">
+                <div className="min-w-0">
+                  <div className="text-[11px] font-semibold text-white flex items-center gap-1.5">
+                    <Snowflake
+                      className="w-3.5 h-3.5 shrink-0"
+                      style={{
+                        color: isSeasonalOn ? displayHoliday.colors.accent : '#7dd3fc',
+                      }}
+                      aria-hidden="true"
+                    />
+                    <span>Seasonal Holiday Overlay</span>
+                  </div>
+                  <div className="text-[10px] text-slate-400 leading-snug truncate">
+                    {subLabel} · {displayHoliday.effectSummary}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  aria-pressed={isSeasonalOn}
+                  onClick={() => {
+                    if (isSeasonalOn) {
+                      onUpdateSettings({
+                        festiveTheme: false,
+                        holidayThemeOverride: 'auto',
+                      });
+                    } else {
+                      onUpdateSettings({
+                        festiveTheme: true,
+                        holidayThemeOverride: 'auto',
+                      });
+                    }
+                  }}
+                  style={
+                    isSeasonalOn
+                      ? {
+                          backgroundImage: `linear-gradient(100deg, ${displayHoliday.colors.primary}, ${displayHoliday.colors.secondary}, ${displayHoliday.colors.accent})`,
+                          borderColor: displayHoliday.colors.accent,
+                          boxShadow: `0 0 12px ${displayHoliday.colors.primary}55`,
+                        }
+                      : undefined
+                  }
+                  className={`px-3 py-1.5 rounded text-[11px] font-bold flex items-center gap-1.5 border transition-all shrink-0 cursor-pointer ${
+                    isSeasonalOn
+                      ? 'text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.65)]'
+                      : 'bg-[#101522] border-white/15 text-slate-200 hover:text-white hover:border-white/35'
+                  }`}
+                >
+                  <Snowflake className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Festive?</span>
+                </button>
+              </div>
+            );
+          })()}
 
           {/* Division 2 Faction, Hunter & Rogue Agent Themes + Custom Theme */}
+          {(() => {
+            const activeHoliday = resolveEffectiveHolidayTheme({
+              festiveTheme: settings.festiveTheme,
+              override: settings.holidayThemeOverride ?? 'auto',
+            });
+            return (
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2 text-[11px]">
               <span className="text-slate-300">Faction &amp; Agent Theme</span>
               <span className="font-mono text-[10px] text-[var(--accent-color)]">
-                {settings.festiveTheme
-                  ? 'Festive #DC2626'
+                {activeHoliday
+                  ? `${activeHoliday.shortName} ${activeHoliday.colors.primary}`
                   : settings.themeAccent === 'custom'
                     ? `Custom ${resolvedCustomHex}`
                     : FACTION_THEME_PRESETS.find((t) => t.id === settings.themeAccent)
@@ -774,7 +824,7 @@ export function SettingsTab({
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               {FACTION_THEME_PRESETS.map((theme) => {
-                const active = !settings.festiveTheme && settings.themeAccent === theme.id;
+                const active = !activeHoliday && settings.themeAccent === theme.id;
                 return (
                   <button
                     key={theme.id}
@@ -784,6 +834,7 @@ export function SettingsTab({
                       onUpdateSettings({
                         themeAccent: theme.id,
                         festiveTheme: false,
+                        holidayThemeOverride: 'auto',
                       });
                     }}
                     className={`px-2 py-1.5 rounded text-[10.5px] font-medium flex items-center gap-2 border transition-colors text-left ${
@@ -813,11 +864,12 @@ export function SettingsTab({
                     themeAccent: 'custom',
                     customThemeColor: resolvedCustomHex,
                     festiveTheme: false,
+                    holidayThemeOverride: 'auto',
                   });
                 }}
                 aria-expanded={customThemeOpen}
                 className={`w-full px-2.5 py-1.5 rounded text-[11px] font-semibold flex items-center justify-between gap-2 border transition-colors ${
-                  settings.themeAccent === 'custom'
+                  !activeHoliday && settings.themeAccent === 'custom'
                     ? 'bg-[var(--accent-color)]/16 border-[var(--accent-color)] text-white'
                     : 'bg-black/30 border-white/12 text-slate-200 hover:text-white hover:border-white/25'
                 }`}
@@ -864,6 +916,8 @@ export function SettingsTab({
               )}
             </div>
           </div>
+            );
+          })()}
 
           {/* Overlay Opacity */}
           <div className="space-y-1.5">
@@ -957,7 +1011,7 @@ export function SettingsTab({
                       {preset.label}
                     </div>
                     <div className="font-mono text-[9.5px] tabular-nums text-slate-400 mt-0.5">
-                      {preset.width}×{preset.height}
+                      {formatPresetDims(presetId)}
                     </div>
                   </button>
                 );
@@ -1099,6 +1153,83 @@ export function SettingsTab({
             </div>
 
             <div className="p-3 rounded bg-[#141720] border border-white/10 space-y-3">
+              {/* Seasonal Theme Debugger (Force Preview) */}
+              <div className="space-y-2 pb-3 border-b border-white/[0.08]">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-[10.5px] font-semibold text-white">
+                    Seasonal Theme Debugger (Force Preview)
+                  </div>
+                  <span className="font-mono text-[9.5px] text-[var(--accent-color)]">
+                    {(settings.holidayThemeOverride ?? 'auto') === 'auto'
+                      ? 'Auto Date'
+                      : `Forced: ${settings.holidayThemeOverride}`}
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-400 leading-snug">
+                  Preview any holiday or Division 2 anniversary theme immediately—colors, particles, edge lights, and top-right greetings.
+                </p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateSettings({
+                        holidayThemeOverride: 'auto',
+                        festiveTheme: Boolean(detectCalendarHolidayTheme()),
+                      })
+                    }
+                    className={`px-2 py-1.5 rounded text-[10px] font-semibold border transition-colors text-left ${
+                      (settings.holidayThemeOverride ?? 'auto') === 'auto'
+                        ? 'bg-[var(--accent-color)]/18 border-[var(--accent-color)] text-white'
+                        : 'bg-black/30 border-white/10 text-slate-300 hover:text-white hover:border-white/25'
+                    }`}
+                  >
+                    <div className="leading-tight">Auto (System Date)</div>
+                    <div className="text-[9px] font-mono text-slate-400 mt-0.5">
+                      {detectCalendarHolidayTheme()?.shortName ?? 'Off-Season'}
+                    </div>
+                  </button>
+                  {HOLIDAY_THEMES.map((holiday) => {
+                    const isForced = settings.holidayThemeOverride === holiday.id;
+                    return (
+                      <button
+                        key={holiday.id}
+                        type="button"
+                        onClick={() =>
+                          onUpdateSettings({
+                            holidayThemeOverride: holiday.id,
+                            festiveTheme: true,
+                          })
+                        }
+                        className={`px-2 py-1.5 rounded text-[10px] font-medium border transition-colors text-left flex items-start gap-1.5 ${
+                          isForced
+                            ? 'bg-white/[0.09] border-white/50 text-white font-semibold'
+                            : 'bg-black/30 border-white/10 text-slate-300 hover:text-white hover:border-white/25'
+                        }`}
+                        style={
+                          isForced
+                            ? {
+                                borderColor: holiday.colors.primary,
+                                boxShadow: `0 0 10px ${holiday.colors.primary}40`,
+                              }
+                            : undefined
+                        }
+                      >
+                        <span
+                          className="w-2.5 h-2.5 rounded-xs shrink-0 mt-0.5 border border-black/40"
+                          style={{ backgroundColor: holiday.colors.primary }}
+                        />
+                        <span className="min-w-0">
+                          <div className="leading-tight truncate">{holiday.shortName}</div>
+                          <div className="text-[8.5px] font-mono text-slate-400 mt-0.5 truncate">
+                            {holiday.dateRangeLabel}
+                          </div>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="space-y-1.5">
                 <div className="text-[10.5px] font-semibold text-slate-300">
                   Live Sync Diagnostics

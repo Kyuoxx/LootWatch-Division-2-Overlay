@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Pin, PinOff } from 'lucide-react';
 import { startWindowDragging } from '../lib/tauriOverlay';
+import {
+  getHolidayGreeting,
+  type HolidayThemeDefinition,
+} from '../data/holidayThemes';
 
 interface HudTitleBarProps {
   agentName?: string;
@@ -8,6 +12,7 @@ interface HudTitleBarProps {
   isOverlayVisible?: boolean;
   isPinned?: boolean;
   festiveTheme?: boolean;
+  holidayTheme?: HolidayThemeDefinition | null;
   onTogglePin?: () => void;
   onMouseDownDrag?: (e: React.MouseEvent<HTMLElement>) => void;
 }
@@ -68,6 +73,7 @@ export function HudTitleBar({
   isOverlayVisible = true,
   isPinned = false,
   festiveTheme = false,
+  holidayTheme = null,
   onTogglePin,
   onMouseDownDrag,
 }: HudTitleBarProps) {
@@ -77,9 +83,11 @@ export function HudTitleBar({
       : 'Agent';
 
   const computeGreeting = (d: Date) =>
-    festiveTheme
-      ? getFestiveTimeOfDayGreeting(d, recipientName)
-      : getAgentTimeOfDayGreeting(d, recipientName);
+    holidayTheme
+      ? getHolidayGreeting(holidayTheme, d, recipientName)
+      : festiveTheme
+        ? getFestiveTimeOfDayGreeting(d, recipientName)
+        : getAgentTimeOfDayGreeting(d, recipientName);
 
   const [greeting, setGreeting] = useState<string>(() =>
     computeGreeting(new Date())
@@ -92,7 +100,7 @@ export function HudTitleBar({
       setGreeting(computeGreeting(new Date()));
     }, 60_000);
     return () => window.clearInterval(id);
-  }, [isOverlayVisible, recipientName, festiveTheme]);
+  }, [isOverlayVisible, recipientName, festiveTheme, holidayTheme?.id]);
 
   const handlePointerDown = (e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;

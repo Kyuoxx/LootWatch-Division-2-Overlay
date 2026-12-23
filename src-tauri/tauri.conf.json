@@ -49,6 +49,25 @@
         "shadow": false,
         "visible": false,
         "focus": false
+      },
+      {
+        "label": "mini-pin-window",
+        "title": "LootWatch — Mini Pinned Viewer",
+        "url": "index.html",
+        "width": 460,
+        "height": 480,
+        "minWidth": 300,
+        "minHeight": 260,
+        "resizable": true,
+        "transparent": false,
+        "backgroundColor": "#0D0F14",
+        "additionalBrowserArgs": "--disable-gpu --disable-gpu-compositing --disable-gpu-vsync --disable-features=CalculateNativeWinOcclusion",
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": false,
+        "shadow": false,
+        "visible": false,
+        "focus": true
       }
     ],
     "security": {

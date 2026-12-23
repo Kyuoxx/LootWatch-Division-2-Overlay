@@ -1,7 +1,8 @@
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue, ACCEPT, AUTHORIZATION, REFERER, USER_AGENT};
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::path::PathBuf;
+use std::io::{Read, Seek, SeekFrom};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -43,6 +44,23 @@ pub struct DiscordRpcStatus {
     pub activity: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutoActivityPayload {
+    pub activity: String,
+    pub map: String,
+    pub label: String,
+}
+
+#[cfg(desktop)]
+const AUTO_PRESENCE_DISCORD_STATE: &str = "Using LootWatch Overlay";
+#[cfg(desktop)]
+const AUTO_PRESENCE_SCAN_INTERVAL: Duration = Duration::from_secs(8);
+#[cfg(desktop)]
+const AUTO_PRESENCE_TAIL_BYTES: u64 = 8192;
+#[cfg(desktop)]
+const AUTO_PRESENCE_AFK_SECS: u64 = 180;
+
 const DISCORD_RPC_CLIENT_ID: &str = match option_env!("DISCORD_CLIENT_ID") {
     Some(id) => id,
     None => "1579443610179477639",
@@ -75,6 +93,7 @@ pub struct OverlayState {
     pub base_overlay_width: Mutex<Option<f64>>,
     pub active_extension_width: Mutex<f64>,
     pub saved_window_bounds: Mutex<Option<SavedWindowBounds>>,
+    pub bounds_save_generation: AtomicU64,
     pub reshade_banner_generation: AtomicU64,
     pub focus_blur_generation: AtomicU64,
     pub discord_rpc_enabled: AtomicBool,
@@ -112,6 +131,7 @@ impl Default for OverlayState {
             base_overlay_width: Mutex::new(None),
             active_extension_width: Mutex::new(0.0),
             saved_window_bounds: Mutex::new(None),
+            bounds_save_generation: AtomicU64::new(0),
             reshade_banner_generation: AtomicU64::new(0),
             focus_blur_generation: AtomicU64::new(0),
             discord_rpc_enabled: AtomicBool::new(true),
@@ -139,11 +159,63 @@ impl Default for OverlayState {
     }
 }
 
+const DEFAULT_DRAWER_WIDTH: f64 = 540.0;
+const MIN_PERSIST_WIDTH: f64 = 320.0;
+const MIN_PERSIST_HEIGHT: f64 = 400.0;
+const MAX_BASE_WIDTH: f64 = 1200.0;
+const MAX_WINDOW_WIDTH: f64 = 1600.0;
+const MAX_WINDOW_HEIGHT: f64 = 4000.0;
+
+fn primary_work_area_logical(app: &tauri::AppHandle) -> (f64, f64, f64, f64) {
+    if let Ok(Some(primary)) = app.primary_monitor() {
+        let scale = primary.scale_factor().max(0.5);
+        let work = primary.work_area();
+        let wx = (work.position.x as f64) / scale;
+        let wy = (work.position.y as f64) / scale;
+        let ww = (work.size.width as f64) / scale;
+        let wh = (work.size.height as f64) / scale;
+        if ww >= 640.0 && wh >= 480.0 {
+            return (wx.round(), wy.round(), ww.round(), wh.round());
+        }
+        let mx = (primary.position().x as f64) / scale;
+        let my = (primary.position().y as f64) / scale;
+        let mw = (primary.size().width as f64) / scale;
+        let mh = (primary.size().height as f64) / scale;
+        if mw >= 640.0 && mh >= 480.0 {
+            return (mx.round(), my.round(), mw.round(), mh.round());
+        }
+    }
+    (0.0, 0.0, 1920.0, 1040.0)
+}
+
+fn default_left_dock_bounds(app: &tauri::AppHandle) -> SavedWindowBounds {
+    let (wx, wy, _ww, wh) = primary_work_area_logical(app);
+    SavedWindowBounds {
+        x: wx.round(),
+        y: wy.round(),
+        width: DEFAULT_DRAWER_WIDTH,
+        height: wh.clamp(560.0, MAX_WINDOW_HEIGHT).round(),
+    }
+}
+
 fn window_bounds_file_path(app: &tauri::AppHandle) -> Option<PathBuf> {
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
+            let trimmed = local_app_data.trim();
+            if !trimmed.is_empty() {
+                return Some(
+                    PathBuf::from(trimmed)
+                        .join("LootWatch")
+                        .join("window_bounds.json"),
+                );
+            }
+        }
+    }
     app.path()
         .app_config_dir()
         .ok()
-        .map(|dir| dir.join("window-bounds.json"))
+        .map(|dir| dir.join("window_bounds.json"))
 }
 
 fn load_persisted_window_bounds(app: &tauri::AppHandle) -> Option<SavedWindowBounds> {
@@ -156,14 +228,16 @@ fn load_persisted_window_bounds(app: &tauri::AppHandle) -> Option<SavedWindowBou
         || !parsed.height.is_finite()
         || parsed.x < -10000.0
         || parsed.y < -10000.0
+        || parsed.width < MIN_PERSIST_WIDTH
+        || parsed.height < MIN_PERSIST_HEIGHT
     {
         return None;
     }
     Some(SavedWindowBounds {
         x: parsed.x.round(),
         y: parsed.y.round(),
-        width: parsed.width.clamp(360.0, 820.0).round(),
-        height: parsed.height.clamp(560.0, 1000.0).round(),
+        width: parsed.width.clamp(360.0, MAX_BASE_WIDTH).round(),
+        height: parsed.height.clamp(560.0, MAX_WINDOW_HEIGHT).round(),
     })
 }
 
@@ -183,8 +257,8 @@ fn validate_bounds_on_monitors(
     app: &tauri::AppHandle,
     bounds: SavedWindowBounds,
 ) -> SavedWindowBounds {
-    let clamped_w = bounds.width.clamp(360.0, 820.0).round();
-    let clamped_h = bounds.height.clamp(560.0, 1000.0).round();
+    let clamped_w = bounds.width.clamp(360.0, MAX_BASE_WIDTH).round();
+    let clamped_h = bounds.height.clamp(560.0, MAX_WINDOW_HEIGHT).round();
 
     let monitors = app.available_monitors().unwrap_or_default();
     if monitors.is_empty() {
@@ -217,28 +291,13 @@ fn validate_bounds_on_monitors(
         };
     }
 
-    // Monitor setup changed (e.g., unplugged secondary display): clamp onto primary monitor safely
-    if let Ok(Some(primary)) = app.primary_monitor() {
-        let s = primary.scale_factor().max(0.5);
-        let mx = (primary.position().x as f64) / s;
-        let my = (primary.position().y as f64) / s;
-        let mw = (primary.size().width as f64) / s;
-        let mh = (primary.size().height as f64) / s;
-        let max_x = (mx + mw - clamped_w - 8.0).max(mx + 8.0);
-        let max_y = (my + mh - clamped_h - 8.0).max(my + 8.0);
-        return SavedWindowBounds {
-            x: bounds.x.clamp(mx + 8.0, max_x).round(),
-            y: bounds.y.clamp(my + 8.0, max_y).round(),
-            width: clamped_w,
-            height: clamped_h,
-        };
-    }
-
+    // Monitor setup changed (e.g., unplugged secondary display): snap onto primary left dock safely
+    let (wx, wy, _ww, wh) = primary_work_area_logical(app);
     SavedWindowBounds {
-        x: 24.0,
-        y: 36.0,
+        x: wx,
+        y: wy,
         width: clamped_w,
-        height: clamped_h,
+        height: clamped_h.min(wh.max(560.0)).round(),
     }
 }
 
@@ -265,17 +324,25 @@ fn capture_and_save_main_bounds(app: &tauri::AppHandle, window: &WebviewWindow) 
         return;
     }
 
+    let raw_logical_w = (size.width as f64) / scale;
+    let raw_logical_h = (size.height as f64) / scale;
+    // Ignore tiny/hidden/minimized resize events so saved bounds never get corrupted
+    if raw_logical_w < MIN_PERSIST_WIDTH || raw_logical_h < MIN_PERSIST_HEIGHT {
+        return;
+    }
+
     let active_ext = state
         .active_extension_width
         .lock()
         .map(|g| *g)
         .unwrap_or(0.0);
-    // Never overwrite the user's saved base width/position while an expanded panel or side extension is open.
+    // Never overwrite the user's saved base width/position while a right-hand detail panel is open.
     if active_ext > 0.5 {
         return;
     }
-    let logical_w = (size.width as f64 / scale).clamp(360.0, 820.0);
-    let logical_h = ((size.height as f64) / scale).clamp(560.0, 1000.0);
+
+    let logical_w = raw_logical_w.clamp(360.0, MAX_BASE_WIDTH);
+    let logical_h = raw_logical_h.clamp(560.0, MAX_WINDOW_HEIGHT);
 
     let next_bounds = SavedWindowBounds {
         x: logical_x.round(),
@@ -283,6 +350,10 @@ fn capture_and_save_main_bounds(app: &tauri::AppHandle, window: &WebviewWindow) 
         width: logical_w.round(),
         height: logical_h.round(),
     };
+
+    if let Ok(mut base_guard) = state.base_overlay_width.lock() {
+        *base_guard = Some(next_bounds.width);
+    }
 
     let should_write = if let Ok(mut guard) = state.saved_window_bounds.lock() {
         let changed = match *guard {
@@ -304,18 +375,52 @@ fn capture_and_save_main_bounds(app: &tauri::AppHandle, window: &WebviewWindow) 
 
     if should_write {
         persist_window_bounds(app, next_bounds);
+        let _ = window.emit("window-bounds-saved", next_bounds);
     }
+}
+
+fn schedule_debounced_save_main_bounds(app: &tauri::AppHandle) {
+    let state = app.state::<OverlayState>();
+    if state.restoring_bounds.load(Ordering::SeqCst) {
+        return;
+    }
+    let gen = state.bounds_save_generation.fetch_add(1, Ordering::SeqCst) + 1;
+    let app_handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(250)).await;
+        if app_handle
+            .state::<OverlayState>()
+            .bounds_save_generation
+            .load(Ordering::SeqCst)
+            != gen
+        {
+            return;
+        }
+        let save_handle = app_handle.clone();
+        let _ = app_handle.run_on_main_thread(move || {
+            if let Some(main_win) = save_handle.get_webview_window("main") {
+                capture_and_save_main_bounds(&save_handle, &main_win);
+            }
+        });
+    });
 }
 
 fn apply_saved_bounds_to_main(app: &tauri::AppHandle, window: &WebviewWindow) {
     let state = app.state::<OverlayState>();
-    let saved = state
-        .saved_window_bounds
-        .lock()
-        .ok()
-        .and_then(|g| *g);
-    let Some(raw_bounds) = saved else {
-        return;
+    let saved = state.saved_window_bounds.lock().ok().and_then(|g| *g);
+    let raw_bounds = match saved {
+        Some(existing) => existing,
+        None => {
+            let defaults = default_left_dock_bounds(app);
+            if let Ok(mut guard) = state.saved_window_bounds.lock() {
+                *guard = Some(defaults);
+            }
+            if let Ok(mut base_guard) = state.base_overlay_width.lock() {
+                *base_guard = Some(defaults.width);
+            }
+            persist_window_bounds(app, defaults);
+            defaults
+        }
     };
 
     let bounds = validate_bounds_on_monitors(app, raw_bounds);
@@ -324,7 +429,7 @@ fn apply_saved_bounds_to_main(app: &tauri::AppHandle, window: &WebviewWindow) {
         .lock()
         .map(|g| *g)
         .unwrap_or(0.0);
-    let target_w = (bounds.width + active_ext).clamp(360.0, 1600.0);
+    let target_w = (bounds.width + active_ext).clamp(360.0, MAX_WINDOW_WIDTH);
 
     state.restoring_bounds.store(true, Ordering::SeqCst);
     let _ = window.set_size(Size::Logical(LogicalSize::new(target_w, bounds.height)));
@@ -335,6 +440,84 @@ fn apply_saved_bounds_to_main(app: &tauri::AppHandle, window: &WebviewWindow) {
 #[tauri::command]
 fn get_saved_window_bounds(state: State<'_, OverlayState>) -> Option<SavedWindowBounds> {
     state.saved_window_bounds.lock().ok().and_then(|g| *g)
+}
+
+#[tauri::command]
+fn save_window_bounds(
+    app: tauri::AppHandle,
+    state: State<'_, OverlayState>,
+    bounds: SavedWindowBounds,
+) -> Result<SavedWindowBounds, String> {
+    if !bounds.x.is_finite()
+        || !bounds.y.is_finite()
+        || !bounds.width.is_finite()
+        || !bounds.height.is_finite()
+        || bounds.width < MIN_PERSIST_WIDTH
+        || bounds.height < MIN_PERSIST_HEIGHT
+    {
+        return Err("Ignored invalid window bounds.".to_string());
+    }
+    let normalized = SavedWindowBounds {
+        x: bounds.x.round(),
+        y: bounds.y.round(),
+        width: bounds.width.clamp(360.0, MAX_BASE_WIDTH).round(),
+        height: bounds.height.clamp(560.0, MAX_WINDOW_HEIGHT).round(),
+    };
+    if let Ok(mut base_guard) = state.base_overlay_width.lock() {
+        *base_guard = Some(normalized.width);
+    }
+    if let Ok(mut guard) = state.saved_window_bounds.lock() {
+        *guard = Some(normalized);
+    }
+    persist_window_bounds(&app, normalized);
+    Ok(normalized)
+}
+
+#[tauri::command]
+fn get_primary_work_area(app: tauri::AppHandle) -> SavedWindowBounds {
+    let (wx, wy, ww, wh) = primary_work_area_logical(&app);
+    SavedWindowBounds {
+        x: wx,
+        y: wy,
+        width: ww,
+        height: wh,
+    }
+}
+
+#[tauri::command]
+fn snap_overlay_to_standard_drawer(
+    app: tauri::AppHandle,
+    window: WebviewWindow,
+    state: State<'_, OverlayState>,
+) -> Result<SavedWindowBounds, String> {
+    let defaults = default_left_dock_bounds(&app);
+    let active_ext = state
+        .active_extension_width
+        .lock()
+        .map(|g| *g)
+        .unwrap_or(0.0);
+
+    if let Ok(mut base_guard) = state.base_overlay_width.lock() {
+        *base_guard = Some(defaults.width);
+    }
+    if let Ok(mut guard) = state.saved_window_bounds.lock() {
+        *guard = Some(defaults);
+    }
+    persist_window_bounds(&app, defaults);
+
+    let target_w = (defaults.width + active_ext).clamp(360.0, MAX_WINDOW_WIDTH);
+    state.restoring_bounds.store(true, Ordering::SeqCst);
+    let resize_res = window
+        .set_size(Size::Logical(LogicalSize::new(target_w, defaults.height)))
+        .map_err(|e| format!("Failed to snap drawer size: {e}"));
+    let _ = window.set_position(Position::Logical(LogicalPosition::new(
+        defaults.x, defaults.y,
+    )));
+    state.restoring_bounds.store(false, Ordering::SeqCst);
+    resize_res?;
+
+    let _ = window.emit("window-bounds-saved", defaults);
+    Ok(defaults)
 }
 
 /// Toggles Overlay Pin state: when pinned, prevents auto-hide on game focus
@@ -670,41 +853,28 @@ fn is_foreground_window_division2(app: &tauri::AppHandle) -> bool {
     }
 }
 
-/// Hides the main overlay smoothly when the user clicks back into The Division 2
-/// without calling SetForegroundWindow again (the game already has OS focus).
+/// Hides the main overlay immediately (0ms delay) on the main thread when OS focus moves away
+/// from LootWatch (to The Division 2 or any external window), preventing any hide lag.
 fn hide_main_window_on_focus_loss(app: &tauri::AppHandle, window: &WebviewWindow) {
     capture_and_save_main_bounds(app, window);
     let state = app.state::<OverlayState>();
     state.overlay_visible.store(false, Ordering::SeqCst);
-    let _ = window.emit("overlay-visibility-changed", false);
-
-    let app_handle = app.clone();
-    tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(Duration::from_millis(180)).await;
-        let state = app_handle.state::<OverlayState>();
-        if !state.overlay_visible.load(Ordering::SeqCst) {
-            let hide_handle = app_handle.clone();
-            let _ = app_handle.run_on_main_thread(move || {
-                if let Some(main_win) = hide_handle.get_webview_window("main") {
-                    let _ = main_win.hide();
-                }
-            });
-        }
-    });
+    let _ = window.hide();
+    let _ = app.emit("overlay-visibility-changed", false);
 }
 
-/// Hides the main overlay cleanly to the Windows System Tray after allowing the 180ms ease-out
-/// CSS fade animation to complete, then smoothly refocuses The Division 2 without Alt+Tab.
+/// Hides the main overlay cleanly to the Windows System Tray after allowing the 150ms
+/// GPU-only slide-back-into-left transition to finish, suspending Chromium (0% CPU/GPU).
 fn hide_main_window_with_fade(app: &tauri::AppHandle, window: &WebviewWindow) {
     capture_and_save_main_bounds(app, window);
     let state = app.state::<OverlayState>();
     state.focus_blur_generation.fetch_add(1, Ordering::SeqCst);
     state.overlay_visible.store(false, Ordering::SeqCst);
-    let _ = window.emit("overlay-visibility-changed", false);
+    let _ = app.emit("overlay-visibility-changed", false);
 
     let app_handle = app.clone();
     tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(Duration::from_millis(180)).await;
+        tokio::time::sleep(Duration::from_millis(155)).await;
         let state = app_handle.state::<OverlayState>();
         if !state.overlay_visible.load(Ordering::SeqCst) {
             let hide_handle = app_handle.clone();
@@ -718,9 +888,9 @@ fn hide_main_window_with_fade(app: &tauri::AppHandle, window: &WebviewWindow) {
     });
 }
 
-/// Shows and focuses the main overlay immediately at its exact persisted size & position
-/// so the cursor unlocks from The Division 2 without pressing Alt+Tab, then triggers the
-/// smooth 180ms fade/scale-in transition.
+/// Shows and focuses the stationary native Tauri window immediately at its exact persisted
+/// size & position (zero OS SetWindowPos animation), then emits `overlay-visibility-changed`
+/// so WebView2 performs the silky 200ms GPU compositor slide-out from the left edge.
 fn show_main_window_with_focus(app: &tauri::AppHandle, window: &WebviewWindow) {
     let state = app.state::<OverlayState>();
     state.focus_blur_generation.fetch_add(1, Ordering::SeqCst);
@@ -732,7 +902,7 @@ fn show_main_window_with_focus(app: &tauri::AppHandle, window: &WebviewWindow) {
     if !state.click_through.load(Ordering::SeqCst) {
         let _ = window.set_focus();
     }
-    let _ = window.emit("overlay-visibility-changed", true);
+    let _ = app.emit("overlay-visibility-changed", true);
 }
 
 /// Helper to toggle the main overlay window visibility cleanly (used by global F9 hotkey & tray).
@@ -875,28 +1045,29 @@ async fn fetch_external_url(url: String, api_key: Option<String>) -> Result<Stri
 }
 
 /// Expands the outer Tauri window outward to the right by `extension_width` logical pixels while
-/// locking the main overlay's current width `W` and exact `(x, y)` anchor position.
-/// When `extension_width == 0`, restores the exact original width `W` without moving or shrinking.
-/// Returns the locked base overlay width `W` so the frontend locks the main column width.
+/// keeping `x` anchored flush on the left edge (never overwriting the user's saved `baseOverlayWidth`).
+/// When `extension_width == 0`, restores the exact saved base width without moving or shrinking.
 #[tauri::command]
 fn set_overlay_extension(
     window: WebviewWindow,
     state: State<'_, OverlayState>,
     extension_width: f64,
 ) -> Result<f64, String> {
-    let scale = window.scale_factor().unwrap_or(1.0);
+    let scale = window.scale_factor().unwrap_or(1.0).max(0.5);
     let current_size = window
         .inner_size()
         .map(|s| ((s.width as f64) / scale, (s.height as f64) / scale))
-        .unwrap_or((440.0, 760.0));
+        .unwrap_or((DEFAULT_DRAWER_WIDTH, 1040.0));
     let saved_outer_pos = window.outer_position().ok();
 
-    let clamped_ext = extension_width.clamp(0.0, 1000.0);
+    let clamped_ext = extension_width.clamp(0.0, 1100.0);
     let prev_ext = state
         .active_extension_width
         .lock()
         .map(|g| *g)
         .unwrap_or(0.0);
+
+    let saved_bounds = state.saved_window_bounds.lock().ok().and_then(|g| *g);
 
     let locked_base = {
         let mut base_guard = state
@@ -906,14 +1077,20 @@ fn set_overlay_extension(
 
         if clamped_ext > 0.5 {
             if prev_ext <= 0.5 || base_guard.is_none() {
-                let inferred = (current_size.0 - prev_ext).clamp(360.0, 820.0);
-                *base_guard = Some(inferred);
+                let inferred = (current_size.0 - prev_ext)
+                    .max(saved_bounds.map(|b| b.width).unwrap_or(DEFAULT_DRAWER_WIDTH))
+                    .clamp(360.0, MAX_BASE_WIDTH);
+                *base_guard = Some(inferred.round());
             }
-            base_guard.unwrap_or(440.0)
-        } else {
             base_guard
-                .take()
-                .unwrap_or_else(|| (current_size.0 - prev_ext).clamp(360.0, 820.0))
+                .or_else(|| saved_bounds.map(|b| b.width))
+                .unwrap_or(DEFAULT_DRAWER_WIDTH)
+        } else {
+            let restored = base_guard
+                .or_else(|| saved_bounds.map(|b| b.width))
+                .unwrap_or_else(|| (current_size.0 - prev_ext).clamp(360.0, MAX_BASE_WIDTH));
+            *base_guard = Some(restored.round());
+            restored
         }
     };
 
@@ -921,38 +1098,25 @@ fn set_overlay_extension(
         *ext_guard = clamped_ext;
     }
 
-    let target_width = (locked_base + clamped_ext).clamp(360.0, 1600.0);
+    let target_width = (locked_base + clamped_ext).clamp(360.0, MAX_WINDOW_WIDTH);
+    let anchor_x = saved_bounds
+        .map(|b| b.x)
+        .or_else(|| saved_outer_pos.map(|p| (p.x as f64) / scale))
+        .unwrap_or(0.0);
+    let anchor_y = saved_bounds
+        .map(|b| b.y)
+        .or_else(|| saved_outer_pos.map(|p| (p.y as f64) / scale))
+        .unwrap_or(0.0);
+
     state.restoring_bounds.store(true, Ordering::SeqCst);
     let resize_res = window
-        .set_size(Size::Logical(LogicalSize::new(target_width, current_size.1)))
+        .set_size(Size::Logical(LogicalSize::new(target_width, current_size.1.max(560.0))))
         .map_err(|e| format!("Failed to resize overlay extension: {e}"));
-
-    if clamped_ext > 0.5 {
-        if let Some(pos) = saved_outer_pos {
-            let mut target_x = (pos.x as f64) / scale.max(0.5);
-            let target_y = (pos.y as f64) / scale.max(0.5);
-            if let Ok(Some(mon)) = window.current_monitor() {
-                let ms = mon.scale_factor().max(0.5);
-                let mx = (mon.position().x as f64) / ms;
-                let mw = (mon.size().width as f64) / ms;
-                if target_x + target_width > mx + mw - 8.0 {
-                    target_x = (mx + mw - target_width - 8.0).max(mx + 8.0);
-                }
-            }
-            let _ = window.set_position(Position::Logical(LogicalPosition::new(
-                target_x.round(),
-                target_y.round(),
-            )));
-        }
-    } else if let Ok(guard) = state.saved_window_bounds.lock() {
-        if let Some(saved) = *guard {
-            let _ = window.set_position(Position::Logical(LogicalPosition::new(saved.x, saved.y)));
-        } else if let Some(pos) = saved_outer_pos {
-            let _ = window.set_position(Position::Physical(pos));
-        }
-    } else if let Some(pos) = saved_outer_pos {
-        let _ = window.set_position(Position::Physical(pos));
-    }
+    // Keep x flush on the left edge (expand strictly outward to the right)
+    let _ = window.set_position(Position::Logical(LogicalPosition::new(
+        anchor_x.round(),
+        anchor_y.round(),
+    )));
     state.restoring_bounds.store(false, Ordering::SeqCst);
 
     resize_res?;
@@ -962,14 +1126,14 @@ fn set_overlay_extension(
 /// Smoothly widens or restores the overlay window width while preserving top-left (x, y) anchor.
 #[tauri::command]
 fn set_overlay_width(window: WebviewWindow, width: f64) -> Result<(), String> {
-    let scale = window.scale_factor().unwrap_or(1.0);
+    let scale = window.scale_factor().unwrap_or(1.0).max(0.5);
     let current_height = window
         .inner_size()
         .map(|s| (s.height as f64) / scale)
-        .unwrap_or(760.0);
+        .unwrap_or(1040.0);
     let saved_outer_pos = window.outer_position().ok();
 
-    let clamped_width = width.clamp(360.0, 1600.0);
+    let clamped_width = width.clamp(360.0, MAX_WINDOW_WIDTH);
     window
         .set_size(Size::Logical(LogicalSize::new(clamped_width, current_height)))
         .map_err(|e| format!("Failed to resize overlay window: {e}"))?;
@@ -997,15 +1161,33 @@ fn set_overlay_size(
         .map(|g| *g)
         .unwrap_or(0.0);
 
-    let clamped_base = width.clamp(360.0, 820.0);
-    if active_ext > 0.5 {
-        if let Ok(mut base_guard) = state.base_overlay_width.lock() {
-            *base_guard = Some(clamped_base);
-        }
+    let clamped_base = width.clamp(360.0, MAX_BASE_WIDTH).round();
+    let clamped_height = height.clamp(560.0, MAX_WINDOW_HEIGHT).round();
+
+    if let Ok(mut base_guard) = state.base_overlay_width.lock() {
+        *base_guard = Some(clamped_base);
     }
 
-    let target_width = (clamped_base + active_ext).clamp(360.0, 1600.0);
-    let clamped_height = height.clamp(560.0, 1000.0);
+    let scale = window.scale_factor().unwrap_or(1.0).max(0.5);
+    let next_x = saved_outer_pos
+        .map(|p| ((p.x as f64) / scale).round())
+        .unwrap_or(0.0);
+    let next_y = saved_outer_pos
+        .map(|p| ((p.y as f64) / scale).round())
+        .unwrap_or(0.0);
+
+    let saved = SavedWindowBounds {
+        x: next_x,
+        y: next_y,
+        width: clamped_base,
+        height: clamped_height,
+    };
+    if let Ok(mut guard) = state.saved_window_bounds.lock() {
+        *guard = Some(saved);
+    }
+    persist_window_bounds(&app, saved);
+
+    let target_width = (clamped_base + active_ext).clamp(360.0, MAX_WINDOW_WIDTH);
     state.restoring_bounds.store(true, Ordering::SeqCst);
     let resize_res = window
         .set_size(Size::Logical(LogicalSize::new(target_width, clamped_height)))
@@ -1017,7 +1199,7 @@ fn set_overlay_size(
     state.restoring_bounds.store(false, Ordering::SeqCst);
     resize_res?;
 
-    capture_and_save_main_bounds(&app, &window);
+    let _ = window.emit("window-bounds-saved", saved);
     Ok(())
 }
 
@@ -1570,6 +1752,334 @@ fn is_valid_discord_client_id(client_id: &str) -> bool {
     trimmed.len() >= 16 && trimmed.len() <= 24 && trimmed.chars().all(|c| c.is_ascii_digit())
 }
 
+#[cfg(desktop)]
+fn division2_user_data_dir() -> Option<PathBuf> {
+    let home = std::env::var_os("USERPROFILE")
+        .or_else(|| std::env::var_os("HOME"))?;
+    let dir = PathBuf::from(home)
+        .join("Documents")
+        .join("My Games")
+        .join("Tom Clancy's The Division 2");
+    if dir.is_dir() {
+        Some(dir)
+    } else {
+        None
+    }
+}
+
+/// Reads at most the final `max_bytes` (8 KB) of a local session/log file strictly read-only.
+/// Never reads entire large log files into memory and never writes anything to disk.
+#[cfg(desktop)]
+fn read_file_tail_lowercased(path: &Path, max_bytes: u64) -> Option<String> {
+    let mut file = fs::File::open(path).ok()?;
+    let len = file.metadata().ok()?.len();
+    if len == 0 {
+        return None;
+    }
+    let to_read = len.min(max_bytes);
+    if to_read < len {
+        file.seek(SeekFrom::End(-(to_read as i64))).ok()?;
+    } else {
+        file.seek(SeekFrom::Start(0)).ok()?;
+    }
+    let mut buf = Vec::with_capacity(to_read as usize);
+    file.take(to_read).read_to_end(&mut buf).ok()?;
+    Some(String::from_utf8_lossy(&buf).to_lowercase())
+}
+
+/// Returns the single most recently modified `.log` file inside the Division 2 user folder
+/// (and its immediate `logs/` subfolder, if present).
+#[cfg(desktop)]
+fn find_latest_division2_log(base_dir: &Path) -> Option<PathBuf> {
+    let mut latest: Option<(SystemTime, PathBuf)> = None;
+    let candidate_dirs = [base_dir.to_path_buf(), base_dir.join("logs")];
+    for dir in candidate_dirs {
+        let Ok(entries) = fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if !path.is_file() {
+                continue;
+            }
+            let is_log = path
+                .extension()
+                .and_then(|e| e.to_str())
+                .map(|e| e.eq_ignore_ascii_case("log"))
+                .unwrap_or(false);
+            if !is_log {
+                continue;
+            }
+            let modified = entry
+                .metadata()
+                .ok()
+                .and_then(|m| m.modified().ok())
+                .unwrap_or(UNIX_EPOCH);
+            let is_newer = match &latest {
+                Some((prev_time, _)) => modified > *prev_time,
+                None => true,
+            };
+            if is_newer {
+                latest = Some((modified, path));
+            }
+        }
+    }
+    latest.map(|(_, path)| path)
+}
+
+#[cfg(desktop)]
+fn contains_token_bounded(line: &str, token: &str) -> bool {
+    let bytes = line.as_bytes();
+    let tok_len = token.len();
+    let mut start = 0usize;
+    while let Some(rel_idx) = line[start..].find(token) {
+        let idx = start + rel_idx;
+        let before_ok = idx == 0 || !bytes[idx - 1].is_ascii_alphanumeric();
+        let after_idx = idx + tok_len;
+        let after_ok = after_idx >= bytes.len() || !bytes[after_idx].is_ascii_alphanumeric();
+        if before_ok && after_ok {
+            return true;
+        }
+        start = idx + 1;
+    }
+    false
+}
+
+#[cfg(desktop)]
+fn detect_map_from_line(line: &str) -> Option<&'static str> {
+    const NYC_TOKENS: &[&str] = &[
+        "manhattan",
+        "brooklyn",
+        "warlords",
+        "haven",
+        "civic_center",
+        "battery_park",
+        "two_bridges",
+        "financial_district",
+    ];
+    if contains_token_bounded(line, "nyc") || NYC_TOKENS.iter().any(|t| line.contains(t)) {
+        return Some("New York City");
+    }
+
+    const DC_TOKENS: &[&str] = &[
+        "washington",
+        "white_house",
+        "whitehouse",
+        "potomac",
+        "capitol",
+        "roosevelt",
+        "lincoln",
+    ];
+    if contains_token_bounded(line, "dc") || DC_TOKENS.iter().any(|t| line.contains(t)) {
+        return Some("Washington D.C.");
+    }
+
+    None
+}
+
+#[cfg(desktop)]
+fn detect_activity_from_line(line: &str) -> Option<&'static str> {
+    const DZ_TOKENS: &[&str] = &["darkzone", "dz_east", "dz_south", "dz_west", "rogue"];
+    if DZ_TOKENS.iter().any(|t| line.contains(t)) {
+        return Some("In the Dark Zone");
+    }
+
+    const MISSION_TOKENS: &[&str] = &[
+        "mission",
+        "incursion",
+        "raid",
+        "summit",
+        "countdown",
+        "stronghold",
+        "bounty_instance",
+    ];
+    if MISSION_TOKENS.iter().any(|t| line.contains(t)) {
+        return Some("In a Mission");
+    }
+
+    const FREEROAM_TOKENS: &[&str] = &[
+        "freeroam",
+        "free_roam",
+        "open_world",
+        "openworld",
+        "safehouse",
+        "safe_house",
+        "base_of_operations",
+        "white_house",
+        "whitehouse",
+        "haven",
+    ];
+    if FREEROAM_TOKENS.iter().any(|t| line.contains(t)) || contains_token_bounded(line, "boo") {
+        return Some("In Free Roam");
+    }
+
+    None
+}
+
+/// Returns true if the `line` indicates main menu, character select, or disconnected lobby.
+#[cfg(desktop)]
+fn is_main_menu_line(line: &str) -> bool {
+    const MENU_TOKENS: &[&str] = &[
+        "main_menu",
+        "mainmenu",
+        "character_select",
+        "charselect",
+        "characterselect",
+        "title_screen",
+        "press_any_key",
+        "lobby",
+        "disconnected",
+        "delta-03",
+        "mike-01",
+        "login_screen",
+        "front_end",
+        "frontend",
+    ];
+    MENU_TOKENS.iter().any(|t| line.contains(t))
+}
+
+/// Zero-overhead Windows idle time check via `USER32.dll::GetLastInputInfo` (zero screenshots,
+/// zero game memory access, 0% FPS impact). Returns seconds since last mouse or keyboard input.
+#[cfg(target_os = "windows")]
+fn get_system_idle_secs() -> u64 {
+    #[repr(C)]
+    struct LastInputInfo {
+        cb_size: u32,
+        dw_time: u32,
+    }
+    extern "system" {
+        fn GetLastInputInfo(plii: *mut LastInputInfo) -> i32;
+        fn GetTickCount() -> u32;
+    }
+    unsafe {
+        let mut lii = LastInputInfo {
+            cb_size: std::mem::size_of::<LastInputInfo>() as u32,
+            dw_time: 0,
+        };
+        if GetLastInputInfo(&mut lii) == 0 {
+            return 0;
+        }
+        let now = GetTickCount();
+        (now.wrapping_sub(lii.dw_time) / 1000) as u64
+    }
+}
+
+#[cfg(all(desktop, not(target_os = "windows")))]
+fn get_system_idle_secs() -> u64 {
+    0
+}
+
+/// 100% HUD-independent, zero-screenshot, anti-cheat-safe presence detection:
+/// 1) AFK (3+ minutes without mouse/keyboard input via GetLastInputInfo)
+/// 2) Main Menu / Character Select (from tail of session/log files or initial boot phase)
+/// 3) Active Map (Washington D.C. / New York City) + Activity (Free Roam / Mission / Dark Zone)
+#[cfg(desktop)]
+fn detect_division2_presence(
+    game_started_at: Option<Instant>,
+    has_visible_window: bool,
+) -> (String, String, String) {
+    if get_system_idle_secs() >= AUTO_PRESENCE_AFK_SECS {
+        return (
+            "AFK".to_string(),
+            String::new(),
+            "AFK — Away From Keyboard".to_string(),
+        );
+    }
+
+    let mut detected_map: Option<&'static str> = None;
+    let mut detected_activity: Option<&'static str> = None;
+    let mut detected_menu = false;
+
+    if let Some(dir) = division2_user_data_dir() {
+        let mut candidate_tails: Vec<String> = Vec::with_capacity(2);
+        if let Some(log_path) = find_latest_division2_log(&dir) {
+            if let Some(tail) = read_file_tail_lowercased(&log_path, AUTO_PRESENCE_TAIL_BYTES) {
+                candidate_tails.push(tail);
+            }
+        }
+        let state_cfg = dir.join("state.cfg");
+        if state_cfg.is_file() {
+            if let Some(tail) = read_file_tail_lowercased(&state_cfg, AUTO_PRESENCE_TAIL_BYTES) {
+                candidate_tails.push(tail);
+            }
+        }
+
+        // Scan newest log first, then state.cfg, walking bottom-up so the latest entry wins
+        for tail in &candidate_tails {
+            for line in tail.lines().rev() {
+                if detected_map.is_none() && detected_activity.is_none() && is_main_menu_line(line)
+                {
+                    detected_menu = true;
+                    break;
+                }
+                if detected_map.is_none() {
+                    detected_map = detect_map_from_line(line);
+                }
+                if detected_activity.is_none() {
+                    detected_activity = detect_activity_from_line(line);
+                }
+                if detected_map.is_some() && detected_activity.is_some() {
+                    break;
+                }
+            }
+            if detected_menu || (detected_map.is_some() && detected_activity.is_some()) {
+                break;
+            }
+        }
+    }
+
+    let in_initial_boot = !has_visible_window
+        || (detected_map.is_none()
+            && detected_activity.is_none()
+            && game_started_at
+                .map(|t| t.elapsed() < Duration::from_secs(25))
+                .unwrap_or(false));
+
+    if detected_menu || in_initial_boot {
+        return (
+            "In Main Menu".to_string(),
+            String::new(),
+            "In Main Menu".to_string(),
+        );
+    }
+
+    let activity = detected_activity.unwrap_or("In Free Roam").to_string();
+    let map = detected_map.unwrap_or("Washington D.C.").to_string();
+    let label = format!("{activity} — {map}");
+    (activity, map, label)
+}
+
+#[cfg(desktop)]
+fn apply_auto_presence_if_changed(
+    app: &tauri::AppHandle,
+    last_emitted: &mut Option<String>,
+    game_started_at: Option<Instant>,
+    has_visible_window: bool,
+) {
+    let (activity, map, label) = detect_division2_presence(game_started_at, has_visible_window);
+    if last_emitted.as_deref() == Some(label.as_str()) {
+        return;
+    }
+
+    *last_emitted = Some(label.clone());
+    let state = app.state::<OverlayState>();
+    if let Ok(mut guard) = state.discord_activity_state.lock() {
+        *guard = label.clone();
+    }
+    if let Ok(mut detail_guard) = state.discord_activity_detail.lock() {
+        *detail_guard = AUTO_PRESENCE_DISCORD_STATE.to_string();
+    }
+    sync_discord_rich_presence(app, false);
+    let _ = app.emit(
+        "auto-activity-changed",
+        AutoActivityPayload {
+            activity,
+            map,
+            label,
+        },
+    );
+}
+
 /// Clears Discord Rich Presence synchronously (used right before LootWatch exits on game shutdown).
 fn clear_discord_rich_presence_blocking(app: &tauri::AppHandle) {
     #[cfg(desktop)]
@@ -1843,7 +2353,12 @@ fn set_discord_rpc_config(
     activity: String,
     detail: Option<String>,
 ) -> Result<DiscordRpcStatus, String> {
-    let cleaned_id = client_id.trim().to_string();
+    let raw_id = client_id.trim();
+    let cleaned_id = if raw_id.is_empty() {
+        DISCORD_RPC_CLIENT_ID.to_string()
+    } else {
+        raw_id.to_string()
+    };
     let trimmed_activity = activity.trim();
     let next_activity = if trimmed_activity.is_empty() {
         "In Free Roam".to_string()
@@ -1857,20 +2372,23 @@ fn set_discord_rpc_config(
         .take(120)
         .collect();
 
+    let game_running = state.division2_running.load(Ordering::SeqCst);
     state.discord_rpc_enabled.store(enabled, Ordering::SeqCst);
     if let Ok(mut id_guard) = state.discord_client_id.lock() {
         *id_guard = cleaned_id.clone();
     }
-    if let Ok(mut act_guard) = state.discord_activity_state.lock() {
-        *act_guard = next_activity.clone();
-    }
-    if let Ok(mut detail_guard) = state.discord_activity_detail.lock() {
-        *detail_guard = next_detail;
+    // While The Division 2 is running, the 10s local log detector owns Discord activity/map state.
+    if !game_running {
+        if let Ok(mut act_guard) = state.discord_activity_state.lock() {
+            *act_guard = next_activity.clone();
+        }
+        if let Ok(mut detail_guard) = state.discord_activity_detail.lock() {
+            *detail_guard = next_detail;
+        }
     }
 
     sync_discord_rich_presence(&app, true);
 
-    let game_running = state.division2_running.load(Ordering::SeqCst);
     let current = state
         .discord_rpc_status
         .lock()
@@ -2138,6 +2656,66 @@ fn accept_arcade_invite_and_show_main(
     Ok(())
 }
 
+/// Opens (or reveals & focuses) the standalone always-on-top `mini-pin-window` (460x480)
+/// loading the root `index.html` so it never suffers from relative URL routing bugs.
+#[tauri::command]
+fn open_mini_pin_window(app: tauri::AppHandle) -> Result<(), String> {
+    let (win_x, win_y) = app
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .map(|monitor| {
+            let scale = monitor.scale_factor().max(1.0);
+            let screen_w = (monitor.size().width as f64) / scale;
+            ((screen_w - 460.0 - 20.0).max(16.0), 24.0)
+        })
+        .unwrap_or((800.0, 24.0));
+
+    if let Some(mini) = app.get_webview_window("mini-pin-window") {
+        let _ = mini.unminimize();
+        mini.show()
+            .map_err(|e| format!("Failed to show mini pin window: {e}"))?;
+        let _ = mini.set_always_on_top(true);
+        let _ = mini.set_focus();
+        return Ok(());
+    }
+
+    let mini = WebviewWindowBuilder::new(
+        &app,
+        "mini-pin-window",
+        WebviewUrl::App("index.html".into()),
+    )
+    .title("LootWatch — Mini Pinned Viewer")
+    .inner_size(460.0, 480.0)
+    .min_inner_size(300.0, 260.0)
+    .position(win_x, win_y)
+    .resizable(true)
+    .transparent(false)
+    .background_color(Color(13, 15, 20, 255))
+    .decorations(false)
+    .always_on_top(true)
+    .skip_taskbar(false)
+    .shadow(false)
+    .focused(true)
+    .build()
+    .map_err(|e| format!("Failed to create mini pin window: {e}"))?;
+
+    let _ = apply_native_window_opacity(&mini, 0.94);
+    let _ = mini.show();
+    let _ = mini.set_always_on_top(true);
+    let _ = mini.set_focus();
+    Ok(())
+}
+
+/// Closes/hides the standalone `mini-pin-window` cleanly.
+#[tauri::command]
+fn close_mini_pin_window(app: tauri::AppHandle) -> Result<(), String> {
+    if let Some(mini) = app.get_webview_window("mini-pin-window") {
+        let _ = mini.hide();
+    }
+    Ok(())
+}
+
 /// Spawns a sleek 340x64 borderless, always-on-top, click-through ReShade-style top-left
 /// notification banner (`label: "reshade-banner"`) at primary monitor (x: 16, y: 16) once
 /// The Division 2's main game window reaches the interactive menu phase.
@@ -2363,10 +2941,16 @@ pub fn run() {
         .on_window_event(|window, event| {
             if window.label() == "main" {
                 match event {
-                    WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
-                        if let Some(main_win) = window.app_handle().get_webview_window("main") {
-                            capture_and_save_main_bounds(window.app_handle(), &main_win);
+                    WindowEvent::Resized(new_size) => {
+                        let scale = window.scale_factor().unwrap_or(1.0).max(0.5);
+                        let lw = (new_size.width as f64) / scale;
+                        let lh = (new_size.height as f64) / scale;
+                        if lw >= MIN_PERSIST_WIDTH && lh >= MIN_PERSIST_HEIGHT {
+                            schedule_debounced_save_main_bounds(window.app_handle());
                         }
+                    }
+                    WindowEvent::Moved(_) => {
+                        schedule_debounced_save_main_bounds(window.app_handle());
                     }
                     WindowEvent::CloseRequested { api, .. } => {
                         if let Some(main_win) = window.app_handle().get_webview_window("main") {
@@ -2400,58 +2984,40 @@ pub fn run() {
                             && !state.click_through.load(Ordering::SeqCst)
                             && state.overlay_visible.load(Ordering::SeqCst)
                         {
-                            let blur_gen =
-                                state.focus_blur_generation.fetch_add(1, Ordering::SeqCst) + 1;
+                            // Zero-delay instant hide on focus loss: skip the 250ms debounce
+                            // completely. Check synchronously on the main thread that focus moved
+                            // outside LootWatch (not `mini-pin-window` or any owned window) and
+                            // hide immediately via `window.hide()`.
                             let app_handle = window.app_handle().clone();
-                            tauri::async_runtime::spawn(async move {
-                                // 250ms debounce prevents rapid focus/blur storms and lets Windows
-                                // settle focus on secondary LootWatch windows or The Division 2.
-                                tokio::time::sleep(Duration::from_millis(250)).await;
-                                let state = app_handle.state::<OverlayState>();
-                                if state.focus_blur_generation.load(Ordering::SeqCst) != blur_gen {
-                                    return;
-                                }
-                                if !state.auto_hide_on_game_focus.load(Ordering::SeqCst)
-                                    || state.is_pinned.load(Ordering::SeqCst)
-                                    || state.click_through.load(Ordering::SeqCst)
-                                    || !state.overlay_visible.load(Ordering::SeqCst)
+                            let _ = app_handle.run_on_main_thread(move || {
+                                let st = app_handle.state::<OverlayState>();
+                                if !st.auto_hide_on_game_focus.load(Ordering::SeqCst)
+                                    || st.is_pinned.load(Ordering::SeqCst)
+                                    || st.click_through.load(Ordering::SeqCst)
+                                    || !st.overlay_visible.load(Ordering::SeqCst)
                                 {
                                     return;
                                 }
-                                // Never hide when focus stays inside ANY LootWatch window
-                                // (main, arcade-invite-toast, reshade-banner, etc.)
+                                if let Some(mini) = app_handle.get_webview_window("mini-pin-window")
+                                {
+                                    if mini.is_focused().unwrap_or(false) {
+                                        return;
+                                    }
+                                }
                                 if is_any_lootwatch_window_focused(&app_handle) {
                                     return;
                                 }
-                                // Only hide when OS focus has genuinely moved to The Division 2
-                                if is_foreground_window_division2(&app_handle) {
-                                    let main_handle = app_handle.clone();
-                                    let _ = app_handle.run_on_main_thread(move || {
-                                        let st = main_handle.state::<OverlayState>();
-                                        if st.focus_blur_generation.load(Ordering::SeqCst)
-                                            != blur_gen
-                                            || st.is_pinned.load(Ordering::SeqCst)
-                                            || st.click_through.load(Ordering::SeqCst)
-                                            || !st.overlay_visible.load(Ordering::SeqCst)
-                                        {
-                                            return;
-                                        }
-                                        if is_any_lootwatch_window_focused(&main_handle) {
-                                            return;
-                                        }
-                                        if let Some(main_win) =
-                                            main_handle.get_webview_window("main")
-                                        {
-                                            hide_main_window_on_focus_loss(&main_handle, &main_win);
-                                        }
-                                    });
+                                if let Some(main_win) = app_handle.get_webview_window("main") {
+                                    hide_main_window_on_focus_loss(&app_handle, &main_win);
                                 }
                             });
                         }
                     }
                     _ => {}
                 }
-            } else if window.label() == "arcade-invite-toast" {
+            } else if window.label() == "arcade-invite-toast"
+                || window.label() == "mini-pin-window"
+            {
                 if let WindowEvent::CloseRequested { api, .. } = event {
                     api.prevent_close();
                     let _ = window.hide();
@@ -2571,6 +3137,9 @@ pub fn run() {
                     let mut game_was_detected = false;
                     let mut main_window_first_seen: Option<Instant> = None;
                     let mut reshade_banner_shown_for_session = false;
+                    let mut last_presence_scan: Option<Instant> = None;
+                    let mut last_emitted_presence: Option<String> = None;
+                    let mut game_started_at: Option<Instant> = None;
 
                     let scan_division2 = |sys_ref: &mut System| -> (bool, bool, Vec<u32>) {
                         sys_ref.refresh_processes_specifics(
@@ -2621,10 +3190,18 @@ pub fn run() {
                             game_was_detected = true;
                             main_window_first_seen = None;
                             reshade_banner_shown_for_session = false;
+                            last_presence_scan = Some(Instant::now());
+                            last_emitted_presence = None;
+                            game_started_at = Some(Instant::now());
                             state
                                 .discord_session_start
                                 .store(current_unix_secs(), Ordering::SeqCst);
-                            sync_discord_rich_presence(&watcher_handle, false);
+                            apply_auto_presence_if_changed(
+                                &watcher_handle,
+                                &mut last_emitted_presence,
+                                game_started_at,
+                                has_visible_window,
+                            );
                             let _ = watcher_handle.emit("division2-process-status", true);
 
                             let in_wait_mode = state.wait_for_game_mode.load(Ordering::SeqCst);
@@ -2686,6 +3263,9 @@ pub fn run() {
                             game_was_detected = false;
                             main_window_first_seen = None;
                             reshade_banner_shown_for_session = false;
+                            last_presence_scan = None;
+                            last_emitted_presence = None;
+                            game_started_at = None;
                             state.discord_session_start.store(0, Ordering::SeqCst);
                             if let Ok(mut guard) = state.discord_activity_state.lock() {
                                 *guard = "In Free Roam".to_string();
@@ -2732,6 +3312,22 @@ pub fn run() {
                                 break;
                             }
                         } else if is_running {
+                            // Every 10s while TheDivision2.exe runs, read only the last 8 KB of
+                            // local Division 2 session/log files (0 screenshots, 0 GPU impact) and
+                            // update Discord RPC + Supabase friend status only when Map/Activity changes.
+                            let presence_due = match last_presence_scan {
+                                Some(prev) => prev.elapsed() >= AUTO_PRESENCE_SCAN_INTERVAL,
+                                None => true,
+                            };
+                            if presence_due {
+                                last_presence_scan = Some(Instant::now());
+                                apply_auto_presence_if_changed(
+                                    &watcher_handle,
+                                    &mut last_emitted_presence,
+                                    game_started_at,
+                                    has_visible_window,
+                                );
+                            }
 
                             // If Discord Desktop wasn't open yet, retry cleanly every 15 seconds while TheDivision2.exe runs
                             if state.discord_rpc_enabled.load(Ordering::SeqCst) {
@@ -2767,6 +3363,18 @@ pub fn run() {
                 if let Ok(mut guard) = app.state::<OverlayState>().saved_window_bounds.lock() {
                     *guard = Some(persisted);
                 }
+                if let Ok(mut base_guard) = app.state::<OverlayState>().base_overlay_width.lock() {
+                    *base_guard = Some(persisted.width);
+                }
+            } else {
+                let defaults = default_left_dock_bounds(app.handle());
+                if let Ok(mut guard) = app.state::<OverlayState>().saved_window_bounds.lock() {
+                    *guard = Some(defaults);
+                }
+                if let Ok(mut base_guard) = app.state::<OverlayState>().base_overlay_width.lock() {
+                    *base_guard = Some(defaults.width);
+                }
+                persist_window_bounds(app.handle(), defaults);
             }
 
             if let Some(window) = app.get_webview_window("main") {
@@ -2793,6 +3401,9 @@ pub fn run() {
             fetch_external_url,
             get_install_path,
             get_saved_window_bounds,
+            save_window_bounds,
+            get_primary_work_area,
+            snap_overlay_to_standard_drawer,
             set_overlay_extension,
             set_overlay_width,
             set_overlay_size,
@@ -2817,7 +3428,9 @@ pub fn run() {
             show_arcade_invite_toast,
             hide_arcade_invite_toast,
             accept_arcade_invite_and_show_main,
-            show_reshade_banner
+            show_reshade_banner,
+            open_mini_pin_window,
+            close_mini_pin_window
         ])
         .run(tauri::generate_context!())
         .expect("Error while running LootWatch Tauri overlay");

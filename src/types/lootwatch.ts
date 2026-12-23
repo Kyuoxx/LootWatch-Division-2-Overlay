@@ -27,11 +27,11 @@ export type WindowSizePreset = 'compact' | 'standard' | 'wide';
 
 export const WINDOW_SIZE_PRESETS: Record<
   WindowSizePreset,
-  { id: WindowSizePreset; label: string; width: number; height: number }
+  { id: WindowSizePreset; label: string; width: number; height: number; fullHeight?: boolean }
 > = {
   compact: { id: 'compact', label: 'Compact', width: 380, height: 640 },
-  standard: { id: 'standard', label: 'Standard', width: 440, height: 760 },
-  wide: { id: 'wide', label: 'Wide', width: 540, height: 860 },
+  standard: { id: 'standard', label: 'Standard', width: 540, height: 1040, fullHeight: true },
+  wide: { id: 'wide', label: 'Wide', width: 640, height: 920 },
 };
 
 export type CatalogCategory =
@@ -369,6 +369,8 @@ export interface OverlaySettings {
   themeAccent: ThemeAccentId;
   customThemeColor?: string;
   festiveTheme?: boolean;
+  holidayThemeOverride?: 'auto' | 'christmas' | 'new-year' | 'valentines' | 'anniversary' | 'independence' | 'halloween' | 'thanksgiving';
+  lastAutoHolidayId?: 'christmas' | 'new-year' | 'valentines' | 'anniversary' | 'independence' | 'halloween' | 'thanksgiving' | null;
   opacity: number;
   uiScale: number;
   windowPreset: WindowSizePreset;

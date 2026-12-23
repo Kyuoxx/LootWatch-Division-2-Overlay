@@ -48,9 +48,18 @@ import {
 } from '../data';
 import type { WalkthroughGuide } from '../data/walkthroughsCatalog';
 import {
+  resolveEffectiveHolidayTheme,
+  type HolidayThemeDefinition,
+} from '../data/holidayThemes';
+import {
   getSavedWindowBounds,
+  loadLocalWindowBounds,
+  saveLocalWindowBounds,
+  saveWindowBoundsToRust,
   setOverlayExtension,
   setOverlaySize,
+  snapOverlayToStandardDrawer,
+  subscribeWindowBoundsSaved,
   type DiscordRpcStatus,
 } from '../lib/tauriOverlay';
 import { resolveThemeAccent } from '../lib/themeAccents';
@@ -96,6 +105,8 @@ interface LootWatchHudProps {
   ) => Promise<{ ok: boolean; enabled: boolean; error?: string }>;
   isClickThrough: boolean;
   isOverlayVisible?: boolean;
+  isDrawerOpen?: boolean;
+  activeHolidayTheme?: HolidayThemeDefinition | null;
   isPinned: boolean;
   onTogglePin: () => void;
   onMouseDownDrag?: (e: React.MouseEvent<HTMLElement>) => void;
@@ -180,11 +191,14 @@ interface LootWatchHudProps {
   expandedWalkthrough: WalkthroughGuide | null;
   onCloseExpandedWalkthrough: () => void;
   onOpenWalkthroughPopout: (guide: WalkthroughGuide) => void;
+  onPullOutMiniWalkthrough?: (guide: WalkthroughGuide, sectionId?: string) => void;
+  onPullOutMiniMap?: (mapId: 'interactive-nyc' | 'interactive-dc') => void;
   onPreviewWalkthrough?: (guide: WalkthroughGuide) => void;
   walkthroughCompletedIds: Set<string>;
   onToggleWalkthroughCompleted: (id: string) => void;
   // Discord Rich Presence & Auto-Updater
   discordRpcStatus: DiscordRpcStatus;
+  autoActivityLabel?: string | null;
   updateState: AppUpdateState;
   onCheckForUpdates: () => void;
   onInstallUpdate: () => void;
@@ -201,6 +215,8 @@ export function LootWatchHud({
   onToggleAutoLaunchWithGame,
   isClickThrough,
   isOverlayVisible = true,
+  isDrawerOpen,
+  activeHolidayTheme: activeHolidayThemeProp,
   isPinned,
   onTogglePin,
   onMouseDownDrag,
@@ -258,10 +274,13 @@ export function LootWatchHud({
   expandedWalkthrough,
   onCloseExpandedWalkthrough,
   onOpenWalkthroughPopout,
+  onPullOutMiniWalkthrough,
+  onPullOutMiniMap,
   onPreviewWalkthrough,
   walkthroughCompletedIds,
   onToggleWalkthroughCompleted,
   discordRpcStatus,
+  autoActivityLabel,
   updateState,
   onCheckForUpdates,
   onInstallUpdate,
@@ -331,14 +350,55 @@ export function LootWatchHud({
     (isWeaponItem(selectedDetailItem) || isArmorItem(selectedDetailItem));
   const isCompareOpen = isDetailOpen && canCompareSelected && compareOpen;
 
-  // Lock the main overlay column width to the user's current width W so opening
-  // Build Breakdown, Item Detail, or Compare NEVER shrinks or reflows the primary column.
-  const [lockedBaseWidth, setLockedBaseWidth] = useState<number>(() => {
-    if (fullViewport && typeof window !== 'undefined' && window.innerWidth >= 360) {
-      return Math.min(820, Math.max(360, Math.round(window.innerWidth)));
+  // Drive GPU-only left-edge slide-out/in animation strictly via transform: translate3d(...)
+  // When showing (false -> true), paint one frame at -100% then slide smoothly to 0% over 200ms.
+  const targetDrawerOpen = isDrawerOpen ?? isOverlayVisible;
+  const [drawerSlideOpen, setDrawerSlideOpen] = useState<boolean>(targetDrawerOpen);
+  useEffect(() => {
+    if (!fullViewport) {
+      setDrawerSlideOpen(targetDrawerOpen);
+      return;
+    }
+    if (!targetDrawerOpen) {
+      setDrawerSlideOpen(false);
+      return;
+    }
+    setDrawerSlideOpen(false);
+    const rafId = window.requestAnimationFrame(() => {
+      setDrawerSlideOpen(true);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [fullViewport, targetDrawerOpen]);
+
+  // Store user's manually dragged width separately as `baseOverlayWidth` so opening/closing
+  // right-hand detail or build breakdown panels never overwrites their saved custom width.
+  const [baseOverlayWidth, setBaseOverlayWidth] = useState<number>(() => {
+    if (fullViewport) {
+      const local = loadLocalWindowBounds();
+      if (local && local.width >= 320) {
+        return Math.min(1200, Math.max(360, Math.round(local.width)));
+      }
+      if (typeof window !== 'undefined' && window.innerWidth >= 360) {
+        return Math.min(1200, Math.max(360, Math.round(window.innerWidth)));
+      }
+      return 540;
     }
     return presetSpec.width;
   });
+  const [baseOverlayHeight, setBaseOverlayHeight] = useState<number>(() => {
+    if (fullViewport) {
+      const local = loadLocalWindowBounds();
+      if (local && local.height >= 400) {
+        return Math.min(4000, Math.max(560, Math.round(local.height)));
+      }
+      if (typeof window !== 'undefined' && window.innerHeight >= 400) {
+        return Math.min(4000, Math.max(560, Math.round(window.innerHeight)));
+      }
+      return 1040;
+    }
+    return presetSpec.height;
+  });
+  const lockedBaseWidth = baseOverlayWidth;
 
   const isMapsWide =
     !isExpandedPanelView && activeTab === 'maps' && mapsWideMode;
@@ -353,40 +413,84 @@ export function LootWatchHud({
       ? Math.max(0, Math.max(760, lockedBaseWidth) - lockedBaseWidth)
       : sidePanelExtensionWidth;
 
-  // Hydrate lockedBaseWidth from Rust's persisted window bounds on startup
+  const extensionWidthRef = React.useRef(extensionWidth);
+  extensionWidthRef.current = extensionWidth;
+  const suppressResizeCaptureRef = React.useRef(false);
+  const suppressResizeTimerRef = React.useRef<number | null>(null);
+  const resizeSaveDebounceRef = React.useRef<number | null>(null);
+
+  // Hydrate baseOverlayWidth/Height from Rust (%LOCALAPPDATA%\LootWatch\window_bounds.json)
+  // and keep localStorage (`lootwatch_window_bounds`) synced on every Rust window-bounds-saved event.
   useEffect(() => {
     if (!fullViewport) return;
     let active = true;
     void getSavedWindowBounds().then((saved) => {
-      if (active && saved && saved.width >= 360) {
-        setLockedBaseWidth(Math.min(820, Math.max(360, Math.round(saved.width))));
+      if (active && saved && saved.width >= 320 && saved.height >= 400) {
+        setBaseOverlayWidth(Math.min(1200, Math.max(360, Math.round(saved.width))));
+        setBaseOverlayHeight(Math.min(4000, Math.max(560, Math.round(saved.height))));
+        saveLocalWindowBounds(saved);
+      }
+    });
+    const unsubBounds = subscribeWindowBoundsSaved((saved) => {
+      if (!active || extensionWidthRef.current > 0) return;
+      if (saved.width >= 320 && saved.height >= 400) {
+        setBaseOverlayWidth(Math.min(1200, Math.max(360, Math.round(saved.width))));
+        setBaseOverlayHeight(Math.min(4000, Math.max(560, Math.round(saved.height))));
       }
     });
     return () => {
       active = false;
+      unsubBounds();
     };
   }, [fullViewport]);
 
-  const suppressResizeCaptureRef = React.useRef(false);
-  const suppressResizeTimerRef = React.useRef<number | null>(null);
-
-  // Track manual user window resizes when no right-side extension or expanded panel is open
+  // Track manual drag-resizes with 250ms debounce, ignore <320x400 events, and never overwrite
+  // baseOverlayWidth while a right-hand extension panel is open.
   useEffect(() => {
     if (!fullViewport) {
-      setLockedBaseWidth(presetSpec.width);
+      setBaseOverlayWidth(presetSpec.width);
+      setBaseOverlayHeight(presetSpec.height);
       return;
     }
     const handleResize = () => {
       if (suppressResizeCaptureRef.current) return;
-      if (extensionWidth === 0 && window.innerWidth >= 360) {
-        setLockedBaseWidth(Math.min(820, Math.max(360, Math.round(window.innerWidth))));
+      if (extensionWidthRef.current > 0) return;
+      const w = Math.round(window.innerWidth);
+      const h = Math.round(window.innerHeight);
+      if (w < 320 || h < 400) return;
+
+      const nextW = Math.min(1200, Math.max(360, w));
+      const nextH = Math.min(4000, Math.max(560, h));
+      setBaseOverlayWidth(nextW);
+      setBaseOverlayHeight(nextH);
+
+      if (resizeSaveDebounceRef.current !== null) {
+        window.clearTimeout(resizeSaveDebounceRef.current);
       }
+      resizeSaveDebounceRef.current = window.setTimeout(() => {
+        resizeSaveDebounceRef.current = null;
+        if (suppressResizeCaptureRef.current || extensionWidthRef.current > 0) return;
+        const prev = loadLocalWindowBounds();
+        const bounds = {
+          x: prev?.x ?? 0,
+          y: prev?.y ?? 0,
+          width: nextW,
+          height: nextH,
+        };
+        void saveWindowBoundsToRust(bounds);
+      }, 250);
     };
     window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [fullViewport, extensionWidth, presetSpec.width]);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      if (resizeSaveDebounceRef.current !== null) {
+        window.clearTimeout(resizeSaveDebounceRef.current);
+        resizeSaveDebounceRef.current = null;
+      }
+    };
+  }, [fullViewport, presetSpec.width, presetSpec.height]);
 
-  const baseHeight = presetSpec.height;
+  const baseHeight = fullViewport ? baseOverlayHeight : presetSpec.height;
   const expandedWidth = lockedBaseWidth + extensionWidth;
   const fallbackWidthRef = React.useRef(lockedBaseWidth);
   const fallbackHeightRef = React.useRef(baseHeight);
@@ -426,8 +530,14 @@ export function LootWatchHud({
     selectedDetailItem,
   ]);
 
-  // Expand/collapse the native Tauri window smoothly to 760px (or side detail width) and restore base width W
+  // Expand/collapse the native Tauri window outward to the right while keeping x anchored flush left
+  // and preserving the user's saved `baseOverlayWidth`.
+  const hasMountedExtRef = React.useRef(false);
   useEffect(() => {
+    if (!hasMountedExtRef.current) {
+      hasMountedExtRef.current = true;
+      if (extensionWidth === 0) return;
+    }
     let active = true;
     suppressResizeCaptureRef.current = true;
     if (suppressResizeTimerRef.current !== null) {
@@ -441,14 +551,14 @@ export function LootWatchHud({
     )
       .then((returnedBase) => {
         if (active && typeof returnedBase === 'number' && returnedBase >= 360) {
-          setLockedBaseWidth(Math.round(returnedBase));
+          setBaseOverlayWidth(Math.round(returnedBase));
         }
       })
       .finally(() => {
         suppressResizeTimerRef.current = window.setTimeout(() => {
           suppressResizeCaptureRef.current = false;
           suppressResizeTimerRef.current = null;
-        }, 180);
+        }, 280);
       });
     return () => {
       active = false;
@@ -460,23 +570,64 @@ export function LootWatchHud({
       if (suppressResizeTimerRef.current !== null) {
         window.clearTimeout(suppressResizeTimerRef.current);
       }
-      void setOverlayExtension(0, fallbackWidthRef.current, fallbackHeightRef.current);
+      if (extensionWidthRef.current > 0) {
+        void setOverlayExtension(0, fallbackWidthRef.current, fallbackHeightRef.current);
+      }
     };
   }, []);
 
   const handleSelectWindowPreset = (presetId: WindowSizePreset) => {
-    const next = WINDOW_SIZE_PRESETS[presetId];
     onUpdateSettings({ windowPreset: presetId });
-    setLockedBaseWidth(next.width);
-    void setOverlaySize(next.width, next.height);
+    suppressResizeCaptureRef.current = true;
+    if (suppressResizeTimerRef.current !== null) {
+      window.clearTimeout(suppressResizeTimerRef.current);
+    }
+
+    if (presetId === 'standard') {
+      void snapOverlayToStandardDrawer()
+        .then((snapped) => {
+          if (snapped) {
+            setBaseOverlayWidth(snapped.width);
+            setBaseOverlayHeight(snapped.height);
+          } else {
+            setBaseOverlayWidth(WINDOW_SIZE_PRESETS.standard.width);
+            setBaseOverlayHeight(WINDOW_SIZE_PRESETS.standard.height);
+          }
+        })
+        .finally(() => {
+          suppressResizeTimerRef.current = window.setTimeout(() => {
+            suppressResizeCaptureRef.current = false;
+            suppressResizeTimerRef.current = null;
+          }, 280);
+        });
+      return;
+    }
+
+    const next = WINDOW_SIZE_PRESETS[presetId];
+    setBaseOverlayWidth(next.width);
+    setBaseOverlayHeight(next.height);
+    void setOverlaySize(next.width, next.height).finally(() => {
+      suppressResizeTimerRef.current = window.setTimeout(() => {
+        suppressResizeCaptureRef.current = false;
+        suppressResizeTimerRef.current = null;
+      }, 280);
+    });
   };
 
   const activeWishlist = wishlist.filter((w) => !w.acquired);
-  const isFestive = Boolean(settings.festiveTheme);
+  const resolvedHolidayTheme =
+    activeHolidayThemeProp !== undefined
+      ? activeHolidayThemeProp
+      : resolveEffectiveHolidayTheme({
+          festiveTheme: settings.festiveTheme,
+          override: settings.holidayThemeOverride ?? 'auto',
+        });
+  const isFestive = Boolean(resolvedHolidayTheme);
   const resolvedTheme = resolveThemeAccent(
     settings.themeAccent,
     settings.customThemeColor,
-    isFestive
+    isFestive,
+    resolvedHolidayTheme?.colors ?? null
   );
   const accentColor = resolvedTheme.hex;
   const compact = false;
@@ -684,28 +835,36 @@ export function LootWatchHud({
 
   return (
     <div
-      className={`relative overflow-hidden border transition-[opacity,transform,border-color,box-shadow] duration-[200ms] ease-[cubic-bezier(0.16,1,0.3,1)] shadow-2xl ${
-        fullViewport ? 'w-screen h-screen rounded-md' : 'rounded-md'
+      className={`relative overflow-hidden border shadow-2xl ${
+        fullViewport
+          ? `hud-drawer-surface w-screen h-screen rounded-r-md rounded-l-none border-l-0 ${
+              drawerSlideOpen ? 'hud-drawer-open' : 'hud-drawer-closed pointer-events-none'
+            }`
+          : `rounded-md transition-[opacity,transform,border-color,box-shadow] duration-[200ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              isOverlayVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.98] pointer-events-none'
+            }`
       } ${
         isClickThrough ? 'pointer-events-none select-none' : ''
-      } ${
-        isOverlayVisible
-          ? 'opacity-100 scale-100'
-          : 'opacity-0 scale-[0.98] pointer-events-none hud-suspended'
-      }`}
+      } ${!isOverlayVisible ? 'hud-suspended' : ''}`}
       style={outerPreviewStyle}
     >
-      {/* Limited Christmas Theme: Falling Snow Background & Top/Bottom Holiday Edge Lights (paused when hidden) */}
-      <FestiveSnowLayer active={isFestive} isPaused={!isOverlayVisible} />
+      {/* Calendar-Aware Holiday & Division 2 Anniversary Particle Effects & Edge Lights (paused/unmounted when hidden) */}
+      <FestiveSnowLayer
+        active={isFestive}
+        isPaused={!isOverlayVisible}
+        holidayTheme={resolvedHolidayTheme}
+      />
       <FestiveEdgeLights
         active={isFestive}
         isPaused={!isOverlayVisible}
         edge="top"
+        holidayTheme={resolvedHolidayTheme}
       />
       <FestiveEdgeLights
         active={isFestive}
         isPaused={!isOverlayVisible}
         edge="bottom"
+        holidayTheme={resolvedHolidayTheme}
       />
 
       {/* Root Scaled HUD Shell (80%–125% smooth zoom across text, icons, cards, rail & side panel) */}
@@ -788,6 +947,7 @@ export function LootWatchHud({
             isOverlayVisible={isOverlayVisible}
             isPinned={isPinned}
             festiveTheme={isFestive}
+            holidayTheme={resolvedHolidayTheme}
             onTogglePin={onTogglePin}
             onMouseDownDrag={onMouseDownDrag}
           />
@@ -1064,6 +1224,7 @@ export function LootWatchHud({
                   completedIds={walkthroughCompletedIds}
                   onToggleCompleted={onToggleWalkthroughCompleted}
                   onOpenWalkthroughPopout={onOpenWalkthroughPopout}
+                  onPullOutMiniWalkthrough={onPullOutMiniWalkthrough}
                   onPreviewWalkthrough={onPreviewWalkthrough}
                   isLoggedIn={isLoggedIn}
                 />
@@ -1073,6 +1234,7 @@ export function LootWatchHud({
                 <MapsTab
                   isWide={isMapsWide}
                   onToggleWide={() => setMapsWideMode((prev) => !prev)}
+                  onPullOutMiniMap={onPullOutMiniMap}
                 />
               )}
 
@@ -1145,13 +1307,15 @@ export function LootWatchHud({
               onChallengeFriendFromDrawer(friend, gameType);
             }}
             discordRichPresenceEnabled={settings.discordRichPresenceEnabled}
-            discordActivityStatus={settings.discordActivityStatus}
-            discordActivityDetail={settings.discordActivityDetail}
-            onChangeDiscordActivity={(status) =>
-              onUpdateSettings({
-                discordActivityStatus: status,
-                discordActivityDetail: '',
-              })
+            discordActivityStatus={
+              autoActivityLabel ||
+              discordRpcStatus.activity?.trim() ||
+              settings.discordActivityStatus
+            }
+            discordActivityDetail={
+              autoActivityLabel || discordRpcStatus.activity?.trim()
+                ? ''
+                : settings.discordActivityDetail
             }
           />
 
@@ -1197,6 +1361,7 @@ export function LootWatchHud({
             themeAccent={settings.themeAccent}
             customThemeColor={settings.customThemeColor}
             festiveTheme={isFestive}
+            holidayPalette={resolvedHolidayTheme?.colors ?? null}
             widthPx={Math.round(BUILD_BREAKDOWN_PANEL_WIDTH / uiScale)}
             onInspectSideDetail={handleInspectBuildItemSideDetail}
             onClose={handleCloseBuildBreakdown}

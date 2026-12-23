@@ -26,16 +26,6 @@ import { isArmorItem, isWeaponItem } from '../data/itemDetailEnricher';
 import { DiscordUnlinkedCard } from './DiscordUnlinkedCard';
 import { Division2AutoIcon } from './Division2AutoIcon';
 
-const DISCORD_ACTIVITY_PRESETS = [
-  'In Free Roam',
-  'In A Escalation',
-  'Summitting',
-  'In Incursion',
-  'Countdown',
-  'Dark Zone Sweat',
-  'Low Manning a Raid',
-] as const;
-
 const ROLE_OPTIONS: Array<{
   id: 'Tank' | 'DPS' | 'Support' | 'Healer';
   label: string;
@@ -132,7 +122,6 @@ interface SlideOutMenuDrawerProps {
   discordRichPresenceEnabled: boolean;
   discordActivityStatus: string;
   discordActivityDetail?: string;
-  onChangeDiscordActivity: (status: string) => void;
 }
 
 export function SlideOutMenuDrawer({
@@ -160,7 +149,6 @@ export function SlideOutMenuDrawer({
   discordRichPresenceEnabled,
   discordActivityStatus,
   discordActivityDetail,
-  onChangeDiscordActivity,
 }: SlideOutMenuDrawerProps) {
   const [accountTab, setAccountTab] = useState<'friends' | 'customize'>('friends');
   const [newFriendName, setNewFriendName] = useState('');
@@ -1059,12 +1047,12 @@ export function SlideOutMenuDrawer({
             </>
           ) : (
             <div className="space-y-4">
-              {/* Live Discord Rich Presence Activity Status Selector */}
-              <section className="p-2.5 rounded bg-[#121622] border border-indigo-400/35 space-y-2">
+              {/* Automatic Live Discord Rich Presence & Friend Activity Readout */}
+              <section className="p-2.5 rounded bg-[#121622] border border-indigo-400/35 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
                     <Radio className="w-3.5 h-3.5 text-indigo-400 shrink-0" aria-hidden="true" />
-                    <span>1-Click Objective Quick-Selector</span>
+                    <span>Live Presence (Auto-Detected)</span>
                   </div>
                   <span
                     className={`px-1.5 py-0.5 rounded font-mono text-[9px] font-bold uppercase ${
@@ -1073,31 +1061,17 @@ export function SlideOutMenuDrawer({
                         : 'bg-slate-700/60 text-slate-400 border border-white/10'
                     }`}
                   >
-                    {discordRichPresenceEnabled ? 'Active' : 'Paused'}
+                    {discordRichPresenceEnabled ? 'Auto' : 'Paused'}
                   </span>
                 </div>
-                <p className="text-[10px] text-slate-400 leading-snug">
-                  Synced to Discord &amp; friends{discordActivityDetail?.trim() ? `: ${discordActivityStatus} — ${discordActivityDetail.trim()}` : `: ${discordActivityStatus}`}
+                <p className="text-[11px] font-mono text-indigo-200 leading-snug">
+                  {discordActivityDetail?.trim()
+                    ? `${discordActivityStatus} — ${discordActivityDetail.trim()}`
+                    : discordActivityStatus}
                 </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {DISCORD_ACTIVITY_PRESETS.map((status) => {
-                    const active = discordActivityStatus === status;
-                    return (
-                      <button
-                        key={status}
-                        type="button"
-                        onClick={() => onChangeDiscordActivity(status)}
-                        className={`px-2 py-1 rounded text-[10px] font-medium transition-colors border text-left ${
-                          active
-                            ? 'bg-indigo-500 text-white border-indigo-300 font-semibold'
-                            : 'bg-white/[0.04] text-slate-300 border-white/10 hover:text-white hover:border-indigo-400/45'
-                        }`}
-                      >
-                        {status}
-                      </button>
-                    );
-                  })}
-                </div>
+                <p className="text-[9.5px] text-slate-400 leading-snug">
+                  Automatically updates Map &amp; Activity every 10s from local Division 2 session logs (no screenshots, 0% FPS impact).
+                </p>
               </section>
 
               {/* Favorite Role Pill Selector */}

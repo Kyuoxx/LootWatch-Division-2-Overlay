@@ -76,6 +76,7 @@ interface BuildBreakdownWindowProps {
   themeAccent?: ThemeAccentId;
   customThemeColor?: string;
   festiveTheme?: boolean;
+  holidayPalette?: { primary: string; secondary: string; accent: string } | null;
   fullViewport?: boolean;
   embedded?: boolean;
   widthPx?: number;
@@ -131,6 +132,7 @@ export function BuildBreakdownWindow({
   themeAccent = 'shd-orange',
   customThemeColor,
   festiveTheme = false,
+  holidayPalette = null,
   fullViewport = false,
   embedded = false,
   widthPx,
@@ -143,7 +145,8 @@ export function BuildBreakdownWindow({
   const accentColor = resolveThemeAccent(
     themeAccent,
     customThemeColor,
-    festiveTheme
+    festiveTheme,
+    holidayPalette
   ).hex;
 
   const [hoveredEntry, setHoveredEntry] = useState<InspectedEntry | null>(null);

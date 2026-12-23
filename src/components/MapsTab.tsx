@@ -3,6 +3,7 @@ import {
   Check,
   ChevronDown,
   Clock,
+  ExternalLink,
   Eye,
   EyeOff,
   Filter,
@@ -81,7 +82,24 @@ interface TacticalMapDef {
 
 const POLAR_CATEGORY_ID = 9001;
 const POLAR_STORAGE_KEY = 'lootwatch_map_polarizers_checked';
+const MAP_FILTER_STATE_STORAGE_KEY = 'lootwatch_map_filter_state';
 const POLAR_LOCATION_ID_OFFSET = 900000;
+
+interface PersistedMapFilterState {
+  activeCategoriesByMap?: Record<string, number[]>;
+  polarLightEnabled?: boolean;
+  hideCollected?: boolean;
+}
+
+function loadPersistedMapFilters(): PersistedMapFilterState {
+  try {
+    const raw = localStorage.getItem(MAP_FILTER_STATE_STORAGE_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as PersistedMapFilterState;
+  } catch {
+    return {};
+  }
+}
 
 const MIN_ZOOM = 1.0;
 const MAX_ZOOM = 4.5;
@@ -460,10 +478,26 @@ function renderSafeDescription(text: string): React.ReactNode {
 interface MapsTabProps {
   isWide: boolean;
   onToggleWide: () => void;
+  initialMapId?: TacticalMapDef['id'];
+  miniMode?: boolean;
+  onPullOutMiniMap?: (mapId: TacticalMapDef['id']) => void;
 }
 
-export function MapsTab({ isWide, onToggleWide }: MapsTabProps) {
-  const [activeMapId, setActiveMapId] = useState<TacticalMapDef['id']>('interactive-nyc');
+export function MapsTab({
+  isWide,
+  onToggleWide,
+  initialMapId,
+  miniMode = false,
+  onPullOutMiniMap,
+}: MapsTabProps) {
+  const [activeMapId, setActiveMapId] = useState<TacticalMapDef['id']>(
+    initialMapId ?? 'interactive-nyc'
+  );
+  useEffect(() => {
+    if (initialMapId) {
+      setActiveMapId(initialMapId);
+    }
+  }, [initialMapId]);
   const activeMap = useMemo(
     () => TACTICAL_MAPS.find((m) => m.id === activeMapId) ?? TACTICAL_MAPS[0],
     [activeMapId]
@@ -477,12 +511,15 @@ export function MapsTab({ isWide, onToggleWide }: MapsTabProps) {
   );
 
   // Default ON while event is active; default OFF once 2027-01-07T08:00:00Z passes
-  const [polarLightEnabled, setPolarLightEnabled] = useState<boolean>(
-    () => Date.now() < POLAR_LIGHT_END_UTC_MS
-  );
+  const [polarLightEnabled, setPolarLightEnabled] = useState<boolean>(() => {
+    const saved = loadPersistedMapFilters();
+    if (typeof saved.polarLightEnabled === 'boolean') return saved.polarLightEnabled;
+    return Date.now() < POLAR_LIGHT_END_UTC_MS;
+  });
   const autoEndedRef = useRef(Date.now() >= POLAR_LIGHT_END_UTC_MS);
 
   useEffect(() => {
+    if (miniMode) return;
     const tick = () => {
       if (document.visibilityState !== 'visible') return;
       const t = Date.now();
@@ -494,7 +531,7 @@ export function MapsTab({ isWide, onToggleWide }: MapsTabProps) {
     };
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [miniMode]);
 
   // Automatically read base artwork natural dimensions for exact mathematical projection
   const [naturalSizeByMap, setNaturalSizeByMap] = useState<
@@ -515,10 +552,14 @@ export function MapsTab({ isWide, onToggleWide }: MapsTabProps) {
 
   // Active regular category filters per map (Control Points, Safe Rooms, SHD Tech, Hunters)
   const [activeCategoriesByMap, setActiveCategoriesByMap] = useState<Record<string, number[]>>(() => {
+    const saved = loadPersistedMapFilters().activeCategoriesByMap;
     const init: Record<string, number[]> = {};
     for (const m of TACTICAL_MAPS) {
       const available = new Set(m.dataset.categories.map((c) => c.id));
-      init[m.id] = m.defaultCategories.filter((id) => available.has(id));
+      const stored = saved?.[m.id];
+      init[m.id] = Array.isArray(stored)
+        ? stored.filter((id) => available.has(id))
+        : m.defaultCategories.filter((id) => available.has(id));
     }
     return init;
   });
@@ -529,9 +570,56 @@ export function MapsTab({ isWide, onToggleWide }: MapsTabProps) {
 
   const [legendOpen, setLegendOpen] = useState(false);
   const [checklistOpen, setChecklistOpen] = useState(false);
-  const [hideCollected, setHideCollected] = useState(false);
+  const [hideCollected, setHideCollected] = useState<boolean>(() => {
+    const saved = loadPersistedMapFilters();
+    return Boolean(saved.hideCollected);
+  });
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedLocationId, setSelectedLocationId] = useState<number | null>(null);
+
+  // Persist map filter layer so mini-pin-window opens with exact user-selected filters
+  useEffect(() => {
+    if (miniMode) return;
+    try {
+      const state: PersistedMapFilterState = {
+        activeCategoriesByMap,
+        polarLightEnabled,
+        hideCollected,
+      };
+      localStorage.setItem(MAP_FILTER_STATE_STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // ignore storage limits
+    }
+  }, [activeCategoriesByMap, hideCollected, miniMode, polarLightEnabled]);
+
+  // Sync live filter & checkmark updates across main overlay and mini-pin-window
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === MAP_FILTER_STATE_STORAGE_KEY) {
+        const saved = loadPersistedMapFilters();
+        if (saved.activeCategoriesByMap) {
+          setActiveCategoriesByMap((prev) => ({
+            ...prev,
+            ...saved.activeCategoriesByMap,
+          }));
+        }
+        if (typeof saved.polarLightEnabled === 'boolean') {
+          setPolarLightEnabled(saved.polarLightEnabled);
+        }
+        if (typeof saved.hideCollected === 'boolean') {
+          setHideCollected(saved.hideCollected);
+        }
+      } else if (e.key === POLAR_STORAGE_KEY) {
+        setPolarizerChecked(loadCheckedIds(POLAR_STORAGE_KEY));
+      } else if (e.key && TACTICAL_MAPS.some((m) => m.storageKey === e.key)) {
+        const next: Record<string, number[]> = {};
+        for (const m of TACTICAL_MAPS) next[m.id] = loadCheckedIds(m.storageKey);
+        setCheckedByMap(next);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
   const [hoverInfo, setHoverInfo] = useState<{
     title: string;
     catTitle: string;
@@ -1203,8 +1291,9 @@ export function MapsTab({ isWide, onToggleWide }: MapsTabProps) {
   const polarizerProgressPct = Math.round((polarizerChecked.length / POLAR_LIGHT_PINS.length) * 100);
 
   return (
-    <div className="space-y-2.5">
-      {/* Top 2-Map Switcher & Toolbar (Strictly Outside Map Artwork) */}
+    <div className={miniMode ? 'relative w-full h-full flex flex-col bg-[#090B0F] overflow-hidden' : 'space-y-2.5'}>
+      {/* Top 2-Map Switcher & Toolbar (Hidden in miniMode for 100% pure map canvas) */}
+      {!miniMode && (
       <section className="rounded-md border border-white/10 bg-[#12151E] p-2 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0 flex-1">
@@ -1340,28 +1429,41 @@ export function MapsTab({ isWide, onToggleWide }: MapsTabProps) {
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={onToggleWide}
-            aria-pressed={isWide}
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold border whitespace-nowrap transition-colors ${
-              isWide
-                ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-100 hover:bg-cyan-500/30'
-                : 'bg-white/5 border-white/15 text-slate-200 hover:text-white hover:border-cyan-400/45'
-            }`}
-          >
-            {isWide ? (
-              <>
-                <Minimize2 className="w-3 h-3" aria-hidden="true" />
-                <span>Standard Width</span>
-              </>
-            ) : (
-              <>
-                <Maximize2 className="w-3 h-3" aria-hidden="true" />
-                <span>Wider View</span>
-              </>
-            )}
-          </button>
+          {!miniMode && onPullOutMiniMap && (
+            <button
+              type="button"
+              onClick={() => onPullOutMiniMap(activeMap.id)}
+              title="Pull Out Mini Pinnable Map Window"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold border whitespace-nowrap transition-colors bg-[#FF6B00]/15 border-[#FF6B00]/45 text-[#FF8C3A] hover:bg-[#FF6B00]/25 hover:text-white"
+            >
+              <ExternalLink className="w-3 h-3" aria-hidden="true" />
+              <span>Pull Out Mini Window</span>
+            </button>
+          )}
+          {!miniMode && (
+            <button
+              type="button"
+              onClick={onToggleWide}
+              aria-pressed={isWide}
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold border whitespace-nowrap transition-colors ${
+                isWide
+                  ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-100 hover:bg-cyan-500/30'
+                  : 'bg-white/5 border-white/15 text-slate-200 hover:text-white hover:border-cyan-400/45'
+              }`}
+            >
+              {isWide ? (
+                <>
+                  <Minimize2 className="w-3 h-3" aria-hidden="true" />
+                  <span>Standard Width</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="w-3 h-3" aria-hidden="true" />
+                  <span>Wider View</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
 
         {/* Instant Keyword Search Bar */}
@@ -1400,9 +1502,10 @@ export function MapsTab({ isWide, onToggleWide }: MapsTabProps) {
           </span>
         </div>
       </section>
+      )}
 
       {/* Collapsible Map Legend & Category Filters Drawer */}
-      {legendOpen && (
+      {!miniMode && legendOpen && (
         <section
           aria-label="Map legend and category filters"
           className="rounded-md border border-white/10 bg-[#12151E] p-2.5 space-y-2.5"
@@ -1492,7 +1595,7 @@ export function MapsTab({ isWide, onToggleWide }: MapsTabProps) {
       )}
 
       {/* High-FPS Map Viewport: GPU-Transformed Base Image + Razor-Sharp HTML5 <canvas> Pin Layer */}
-      <section className="relative rounded-md border border-white/15 bg-[#090B0F] overflow-hidden">
+      <section className={miniMode ? 'relative w-full h-full flex-1 bg-[#090B0F] overflow-hidden' : 'relative rounded-md border border-white/15 bg-[#090B0F] overflow-hidden'}>
         <div
           ref={viewportRef}
           onPointerDown={handleViewportPointerDown}
@@ -1629,9 +1732,11 @@ export function MapsTab({ isWide, onToggleWide }: MapsTabProps) {
         <section
           key={selectedPin.loc.id}
           aria-label="Selected map marker details"
-          className={`animate-pin-card-in rounded-md border p-3 space-y-2 bg-[#12151E] ${
-            selectedPin.isPolarizer ? 'border-cyan-400/55' : 'border-white/20'
-          }`}
+          className={`animate-pin-card-in p-3 space-y-2 bg-[#12151E]/95 ${
+            miniMode
+              ? 'absolute inset-x-2 bottom-2 z-50 rounded-xl border shadow-2xl max-h-[55%] overflow-y-auto'
+              : 'rounded-md border'
+          } ${selectedPin.isPolarizer ? 'border-cyan-400/55' : 'border-white/20'}`}
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 space-y-1">
@@ -1697,8 +1802,8 @@ export function MapsTab({ isWide, onToggleWide }: MapsTabProps) {
         </section>
       )}
 
-      {/* Collapsible Polarizers Checklist Quick-Drawer (Visible ONLY when Polar Light Event is toggled ON) */}
-      {activeMap.hasPolarizers && polarLightEnabled && (
+      {/* Collapsible Polarizers Checklist Quick-Drawer (Visible ONLY when Polar Light Event is toggled ON and not in miniMode) */}
+      {!miniMode && activeMap.hasPolarizers && polarLightEnabled && (
         <section
           aria-label="Polarizers Checklist"
           className="rounded-md border border-cyan-400/30 bg-[#12151E] overflow-hidden"
@@ -1786,7 +1891,8 @@ export function MapsTab({ isWide, onToggleWide }: MapsTabProps) {
         </section>
       )}
 
-      {/* Bottom Progress Bar & Reset Controls */}
+      {/* Bottom Progress Bar & Reset Controls (Hidden in miniMode) */}
+      {!miniMode && (
       <section
         aria-label="Map progress and controls"
         className="rounded-md border border-white/10 bg-[#12151E] px-2.5 py-2 space-y-2"
@@ -1833,6 +1939,7 @@ export function MapsTab({ isWide, onToggleWide }: MapsTabProps) {
           />
         </div>
       </section>
+      )}
     </div>
   );
 }

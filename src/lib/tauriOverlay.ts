@@ -133,8 +133,8 @@ export async function setOverlayClickThrough(enabled: boolean): Promise<boolean>
  */
 export async function setOverlayExtension(
   extensionWidth: number,
-  fallbackBaseWidth = 440,
-  fallbackHeight = 760
+  fallbackBaseWidth = 540,
+  fallbackHeight = 1040
 ): Promise<number | null> {
   if (!isTauriRuntime()) return null;
   try {
@@ -158,17 +158,156 @@ export interface SavedWindowBounds {
   height: number;
 }
 
+export const WINDOW_BOUNDS_STORAGE_KEY = 'lootwatch_window_bounds';
+
+export function loadLocalWindowBounds(): SavedWindowBounds | null {
+  try {
+    const raw = localStorage.getItem(WINDOW_BOUNDS_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SavedWindowBounds>;
+    if (
+      typeof parsed.width !== 'number' ||
+      typeof parsed.height !== 'number' ||
+      !Number.isFinite(parsed.width) ||
+      !Number.isFinite(parsed.height) ||
+      parsed.width < 320 ||
+      parsed.height < 400
+    ) {
+      return null;
+    }
+    return {
+      x: typeof parsed.x === 'number' && Number.isFinite(parsed.x) ? Math.round(parsed.x) : 0,
+      y: typeof parsed.y === 'number' && Number.isFinite(parsed.y) ? Math.round(parsed.y) : 0,
+      width: Math.round(Math.min(1200, Math.max(360, parsed.width))),
+      height: Math.round(Math.min(4000, Math.max(560, parsed.height))),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveLocalWindowBounds(bounds: SavedWindowBounds): void {
+  if (
+    !Number.isFinite(bounds.width) ||
+    !Number.isFinite(bounds.height) ||
+    bounds.width < 320 ||
+    bounds.height < 400
+  ) {
+    return;
+  }
+  try {
+    const normalized: SavedWindowBounds = {
+      x: Number.isFinite(bounds.x) ? Math.round(bounds.x) : 0,
+      y: Number.isFinite(bounds.y) ? Math.round(bounds.y) : 0,
+      width: Math.round(Math.min(1200, Math.max(360, bounds.width))),
+      height: Math.round(Math.min(4000, Math.max(560, bounds.height))),
+    };
+    localStorage.setItem(WINDOW_BOUNDS_STORAGE_KEY, JSON.stringify(normalized));
+  } catch {
+    // Ignore storage limits
+  }
+}
+
 /**
  * Retrieves the persisted main overlay logical bounds (width, height, x, y) saved by Rust
  * across F9 toggles and full app restarts.
  */
 export async function getSavedWindowBounds(): Promise<SavedWindowBounds | null> {
-  if (!isTauriRuntime()) return null;
+  if (!isTauriRuntime()) return loadLocalWindowBounds();
   try {
-    return await invoke<SavedWindowBounds | null>('get_saved_window_bounds');
+    const saved = await invoke<SavedWindowBounds | null>('get_saved_window_bounds');
+    if (saved) {
+      saveLocalWindowBounds(saved);
+      return saved;
+    }
+    return loadLocalWindowBounds();
+  } catch {
+    return loadLocalWindowBounds();
+  }
+}
+
+/**
+ * Persists custom logical window bounds to both localStorage and Rust (%LOCALAPPDATA%\LootWatch\window_bounds.json).
+ */
+export async function saveWindowBoundsToRust(bounds: SavedWindowBounds): Promise<void> {
+  if (bounds.width < 320 || bounds.height < 400) return;
+  saveLocalWindowBounds(bounds);
+  if (!isTauriRuntime()) return;
+  try {
+    await invoke<SavedWindowBounds>('save_window_bounds', { bounds });
+  } catch {
+    // Ignore outside Tauri runtime
+  }
+}
+
+/**
+ * Reads the primary monitor's logical work area (excluding taskbar) for full-height drawer sizing.
+ */
+export async function getPrimaryWorkArea(): Promise<SavedWindowBounds | null> {
+  if (!isTauriRuntime()) {
+    if (typeof window === 'undefined') return null;
+    return {
+      x: 0,
+      y: 0,
+      width: window.screen.availWidth || 1920,
+      height: window.screen.availHeight || 1040,
+    };
+  }
+  try {
+    return await invoke<SavedWindowBounds>('get_primary_work_area');
   } catch {
     return null;
   }
+}
+
+/**
+ * Snaps the main overlay cleanly to the full-height left-docked Standard drawer
+ * (x = 0, y = 0, 540px wide × full monitor work-area height) and persists it.
+ */
+export async function snapOverlayToStandardDrawer(): Promise<SavedWindowBounds | null> {
+  if (!isTauriRuntime()) {
+    const fallback: SavedWindowBounds = {
+      x: 0,
+      y: 0,
+      width: 540,
+      height: typeof window !== 'undefined' ? window.screen.availHeight || 1040 : 1040,
+    };
+    saveLocalWindowBounds(fallback);
+    return fallback;
+  }
+  try {
+    const snapped = await invoke<SavedWindowBounds>('snap_overlay_to_standard_drawer');
+    saveLocalWindowBounds(snapped);
+    return snapped;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Subscribes to Rust `window-bounds-saved` events so manual drag-resizes and moves stay
+ * synchronized in localStorage (`lootwatch_window_bounds`) and React `baseOverlayWidth`.
+ */
+export function subscribeWindowBoundsSaved(
+  onSaved: (bounds: SavedWindowBounds) => void
+): () => void {
+  if (!isTauriRuntime()) return () => {};
+  let unlisten: UnlistenFn | undefined;
+  let disposed = false;
+  void listen<SavedWindowBounds>('window-bounds-saved', (event) => {
+    const next = event.payload;
+    if (next && next.width >= 320 && next.height >= 400) {
+      saveLocalWindowBounds(next);
+      onSaved(next);
+    }
+  }).then((fn) => {
+    if (disposed) fn();
+    else unlisten = fn;
+  });
+  return () => {
+    disposed = true;
+    unlisten?.();
+  };
 }
 
 /**
@@ -269,7 +408,6 @@ export async function subscribeTauriOverlayEvents(handlers: {
   }
 
   const unlisteners: UnlistenFn[] = [];
-  let focusDebounceTimer: number | null = null;
 
   try {
     const unlistenLock = await listen<boolean>('hud-lock-changed', (event) => {
@@ -281,27 +419,16 @@ export async function subscribeTauriOverlayEvents(handlers: {
       const unlistenVis = await listen<boolean>(
         'overlay-visibility-changed',
         (event) => {
-          if (focusDebounceTimer !== null) {
-            window.clearTimeout(focusDebounceTimer);
-            focusDebounceTimer = null;
-          }
           handlers.onVisibilityChanged?.(Boolean(event.payload));
         }
       );
       unlisteners.push(unlistenVis);
 
-      // Debounce focus changes by 250ms so rapid focus/blur handoffs never stall the UI thread
+      // Immediate zero-delay focus response (matches Rust instant focus-loss hide)
       const unlistenFocus = await getCurrentWindow().onFocusChanged(
         ({ payload: focused }) => {
-          if (focusDebounceTimer !== null) {
-            window.clearTimeout(focusDebounceTimer);
-            focusDebounceTimer = null;
-          }
           if (focused) {
-            focusDebounceTimer = window.setTimeout(() => {
-              focusDebounceTimer = null;
-              handlers.onVisibilityChanged?.(true);
-            }, 250);
+            handlers.onVisibilityChanged?.(true);
           }
         }
       );
@@ -312,10 +439,6 @@ export async function subscribeTauriOverlayEvents(handlers: {
   }
 
   return () => {
-    if (focusDebounceTimer !== null) {
-      window.clearTimeout(focusDebounceTimer);
-      focusDebounceTimer = null;
-    }
     for (const unlisten of unlisteners) {
       unlisten();
     }
@@ -697,6 +820,36 @@ export function subscribeDiscordRpcStatus(
   };
 }
 
+export interface AutoActivityPayload {
+  activity: string;
+  map: string;
+  label: string;
+}
+
+/**
+ * Subscribes to automatic Division 2 Map/Activity changes detected every 10s from the tail
+ * of local session/log files (0 screenshots, 0 FPS impact).
+ */
+export function subscribeAutoActivityChanged(
+  onChanged: (payload: AutoActivityPayload) => void
+): () => void {
+  if (!isTauriRuntime()) return () => {};
+  let unlisten: UnlistenFn | undefined;
+  let disposed = false;
+  void listen<AutoActivityPayload>('auto-activity-changed', (event) => {
+    if (event.payload && typeof event.payload.label === 'string') {
+      onChanged(event.payload);
+    }
+  }).then((fn) => {
+    if (disposed) fn();
+    else unlisten = fn;
+  });
+  return () => {
+    disposed = true;
+    unlisten?.();
+  };
+}
+
 
 export async function getOverlayVisible(): Promise<boolean> {
   if (!isTauriRuntime()) return true;
@@ -981,6 +1134,141 @@ export function subscribeArcadeRecordsSync(
   };
 }
 
+// =========================================================================
+// PULL-OUT MINI PINNABLE WINDOW (`mini-pin-window`) FOR MAPS & WALKTHROUGHS
+// =========================================================================
 
+export const MINI_WINDOW_PAYLOAD_KEY = 'lootwatch_mini_window_payload';
+export const MINI_WINDOW_LOAD_EVENT = 'mini-window-load';
 
+export interface MiniWindowPayload {
+  type: 'map' | 'walkthrough';
+  guideId?: string;
+  sectionId?: string;
+  mapId?: 'interactive-nyc' | 'interactive-dc';
+}
 
+export function isMiniPinWindowRuntime(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('window') === 'mini-pin-window') return true;
+    if (isTauriRuntime()) {
+      return getCurrentWindow().label === 'mini-pin-window';
+    }
+  } catch {
+    // ignore outside Tauri
+  }
+  return false;
+}
+
+export function saveMiniWindowPayload(payload: MiniWindowPayload): void {
+  try {
+    localStorage.setItem(MINI_WINDOW_PAYLOAD_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore storage limits
+  }
+}
+
+export function loadMiniWindowPayload(): MiniWindowPayload | null {
+  try {
+    const raw = localStorage.getItem(MINI_WINDOW_PAYLOAD_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<MiniWindowPayload>;
+    if (parsed.type === 'map' || parsed.type === 'walkthrough') {
+      return {
+        type: parsed.type,
+        guideId: typeof parsed.guideId === 'string' ? parsed.guideId : undefined,
+        sectionId:
+          typeof parsed.sectionId === 'string' ? parsed.sectionId : undefined,
+        mapId:
+          parsed.mapId === 'interactive-nyc' || parsed.mapId === 'interactive-dc'
+            ? parsed.mapId
+            : undefined,
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function openMiniPinWindow(
+  payload: MiniWindowPayload
+): Promise<boolean> {
+  saveMiniWindowPayload(payload);
+  if (!isTauriRuntime()) return false;
+  try {
+    await emit(MINI_WINDOW_LOAD_EVENT, payload);
+  } catch {
+    // ignore if window is not yet created
+  }
+  try {
+    await invoke('open_mini_pin_window');
+    // Emit once more after ensuring window exists so an already-mounted viewer switches instantly
+    window.setTimeout(() => {
+      void emit(MINI_WINDOW_LOAD_EVENT, payload).catch(() => {});
+    }, 60);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function closeMiniPinWindow(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await invoke('close_mini_pin_window');
+  } catch {
+    try {
+      await getCurrentWindow().close();
+    } catch {
+      // ignore
+    }
+  }
+}
+
+export function subscribeMiniWindowLoad(
+  onLoad: (payload: MiniWindowPayload) => void
+): () => void {
+  if (!isTauriRuntime()) return () => {};
+  let unlisten: UnlistenFn | undefined;
+  let disposed = false;
+  void listen<MiniWindowPayload>(MINI_WINDOW_LOAD_EVENT, (event) => {
+    const p = event.payload;
+    if (p && (p.type === 'map' || p.type === 'walkthrough')) {
+      saveMiniWindowPayload(p);
+      onLoad(p);
+    }
+  }).then((fn) => {
+    if (disposed) fn();
+    else unlisten = fn;
+  });
+  return () => {
+    disposed = true;
+    unlisten?.();
+  };
+}
+
+/**
+ * Subscribes to the main overlay's visibility events (`overlay-visibility-changed`)
+ * so `mini-pin-window` hides its top grip bar, opacity slider, and buttons whenever
+ * the main LootWatch overlay is hidden (F9 off / game focused).
+ */
+export function subscribeOverlayVisibilityChanged(
+  onChange: (visible: boolean) => void
+): () => void {
+  if (!isTauriRuntime()) return () => {};
+  let unlisten: UnlistenFn | undefined;
+  let disposed = false;
+  void listen<boolean>('overlay-visibility-changed', (event) => {
+    onChange(Boolean(event.payload));
+  }).then((fn) => {
+    if (disposed) fn();
+    else unlisten = fn;
+  });
+  return () => {
+    disposed = true;
+    unlisten?.();
+  };
+}

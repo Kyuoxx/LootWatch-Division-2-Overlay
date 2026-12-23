@@ -109,6 +109,23 @@ body,
   will-change: auto !important;
 }
 
+/* Zero-hitch GPU compositor left-edge HUD drawer transitions (never animates OS SetWindowPos) */
+.hud-drawer-surface {
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+}
+
+.hud-drawer-open {
+  transform: translate3d(0, 0, 0);
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hud-drawer-closed {
+  transform: translate3d(-100%, 0, 0);
+  transition: transform 150ms cubic-bezier(0.4, 0, 1, 1);
+}
+
 /* Freeze all CSS animations & transitions cleanly when the overlay is hidden (F9 / Tray / document.hidden) */
 .hud-suspended,
 .hud-suspended * {
@@ -370,6 +387,10 @@ body,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hud-drawer-open,
+  .hud-drawer-closed {
+    transition: none !important;
+  }
   .pixel-wave,
   .animate-pixel-boom,
   .animate-pixel-splash,
@@ -384,7 +405,9 @@ body,
   .animate-reshade-in,
   .animate-reshade-out,
   .festive-snowflake,
-  .festive-bulb {
+  .festive-bulb,
+  .holiday-particle,
+  .holiday-glow-bar {
     animation: none !important;
   }
 }
@@ -413,11 +436,143 @@ body,
   }
 }
 
+@keyframes holiday-rise-sparkle {
+  0% {
+    transform: translate3d(0, 100vh, 0) scale(0.7);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.78;
+  }
+  65% {
+    transform: translate3d(var(--snow-drift, 12px), 36vh, 0) scale(1.08);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(calc(var(--snow-drift, 12px) * -0.5), -18px, 0) scale(0.5);
+    opacity: 0;
+  }
+}
+
+@keyframes holiday-firework-burst {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.35);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(var(--snow-drift, 16px), -18px, 0) scale(1.35);
+    opacity: 0.6;
+  }
+  80% {
+    transform: translate3d(calc(var(--snow-drift, 16px) * 1.4), 6px, 0) scale(0.7);
+    opacity: 0;
+  }
+}
+
+@keyframes holiday-heart-drift {
+  0% {
+    transform: translate3d(0, -14px, 0) rotate(-8deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(var(--snow-drift, 16px), 42vh, 0) rotate(12deg);
+    opacity: 0.58;
+  }
+  100% {
+    transform: translate3d(calc(var(--snow-drift, 16px) * -0.5), 102vh, 0) rotate(-14deg);
+    opacity: 0.1;
+  }
+}
+
+@keyframes holiday-wisp-float {
+  0% {
+    transform: translate3d(0, 96vh, 0) scale(0.8);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.58;
+  }
+  55% {
+    transform: translate3d(var(--snow-drift, 18px), 46vh, 0) scale(1.18);
+    opacity: 0.42;
+  }
+  100% {
+    transform: translate3d(calc(var(--snow-drift, 18px) * -0.6), -20px, 0) scale(0.72);
+    opacity: 0;
+  }
+}
+
+@keyframes holiday-leaf-fall {
+  0% {
+    transform: translate3d(0, -16px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  14% {
+    opacity: 0.76;
+  }
+  45% {
+    transform: translate3d(var(--snow-drift, 24px), 44vh, 0) rotate(140deg);
+    opacity: 0.64;
+  }
+  100% {
+    transform: translate3d(calc(var(--snow-drift, 24px) * -0.35), 104vh, 0) rotate(310deg);
+    opacity: 0.12;
+  }
+}
+
+@keyframes holiday-beacon-pulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.96;
+  }
+}
+
 .festive-snowflake {
   will-change: transform;
   animation-name: festive-snow-fall;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
+}
+
+.holiday-particle {
+  will-change: transform, opacity;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.holiday-effect-sparkles {
+  animation-name: holiday-rise-sparkle;
+}
+
+.holiday-effect-firework {
+  animation-name: holiday-firework-burst;
+  animation-timing-function: ease-out;
+}
+
+.holiday-effect-hearts {
+  animation-name: holiday-heart-drift;
+}
+
+.holiday-effect-spooky {
+  animation-name: holiday-wisp-float;
+  animation-timing-function: ease-in-out;
+}
+
+.holiday-effect-leaves {
+  animation-name: holiday-leaf-fall;
+}
+
+.holiday-glow-bar {
+  will-change: opacity;
+  animation: holiday-beacon-pulse 2.6s ease-in-out infinite;
 }
 
 .festive-bulb {
@@ -428,7 +583,9 @@ body,
 }
 
 .hud-suspended .festive-snowflake,
-.hud-suspended .festive-bulb {
+.hud-suspended .festive-bulb,
+.hud-suspended .holiday-particle,
+.hud-suspended .holiday-glow-bar {
   animation-play-state: paused !important;
   will-change: auto !important;
 }

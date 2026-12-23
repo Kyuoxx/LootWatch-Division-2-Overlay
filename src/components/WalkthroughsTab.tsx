@@ -14,6 +14,7 @@ import {
   Users,
   MapPin,
   ShieldAlert,
+  ExternalLink,
 } from 'lucide-react';
 import {
   HUNTER_REGION_META,
@@ -27,6 +28,7 @@ interface WalkthroughsTabProps {
   completedIds: Set<string>;
   onToggleCompleted: (id: string) => void;
   onOpenWalkthroughPopout: (guide: WalkthroughGuide) => void;
+  onPullOutMiniWalkthrough?: (guide: WalkthroughGuide, sectionId?: string) => void;
   onPreviewWalkthrough?: (guide: WalkthroughGuide) => void;
   isLoggedIn: boolean;
 }
@@ -53,6 +55,7 @@ export function WalkthroughsTab({
   completedIds,
   onToggleCompleted,
   onOpenWalkthroughPopout,
+  onPullOutMiniWalkthrough,
   onPreviewWalkthrough,
   isLoggedIn,
 }: WalkthroughsTabProps) {
@@ -184,6 +187,20 @@ export function WalkthroughsTab({
                 <span className="font-mono tabular-nums text-[10px] text-slate-400">
                   {guide.sections.length} Enc.
                 </span>
+              )}
+              {onPullOutMiniWalkthrough && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onPullOutMiniWalkthrough(guide);
+                  }}
+                  title="Pull Out Mini Pinnable Window"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white/5 hover:bg-[#FF6B00]/20 border border-white/15 hover:border-[#FF6B00]/50 text-[10px] font-semibold text-slate-200 hover:text-[#FF8C3A] whitespace-nowrap transition-colors"
+                >
+                  <ExternalLink className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                  <span>Mini</span>
+                </button>
               )}
               <button
                 type="button"
@@ -402,14 +419,27 @@ export function WalkthroughsTab({
                     key={section.id}
                     className="rounded bg-[#131722] border border-white/[0.09] p-2.5 space-y-2"
                   >
-                    <div className="pb-1.5 border-b border-white/[0.07]">
-                      <h5 className="text-[11.5px] font-bold text-white leading-snug">
-                        {section.title}
-                      </h5>
-                      {section.subtitle && (
-                        <div className="text-[10px] text-slate-400 mt-0.5">
-                          {section.subtitle}
-                        </div>
+                    <div className="pb-1.5 border-b border-white/[0.07] flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h5 className="text-[11.5px] font-bold text-white leading-snug">
+                          {section.title}
+                        </h5>
+                        {section.subtitle && (
+                          <div className="text-[10px] text-slate-400 mt-0.5">
+                            {section.subtitle}
+                          </div>
+                        )}
+                      </div>
+                      {onPullOutMiniWalkthrough && (
+                        <button
+                          type="button"
+                          onClick={() => onPullOutMiniWalkthrough(guide, section.id)}
+                          title={`Pull out "${section.title}" into mini window`}
+                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-cyan-500/10 hover:bg-cyan-500/25 border border-cyan-400/35 text-[9.5px] font-semibold text-cyan-200 whitespace-nowrap shrink-0 transition-colors"
+                        >
+                          <ExternalLink className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                          <span>Pull Out</span>
+                        </button>
                       )}
                     </div>
 

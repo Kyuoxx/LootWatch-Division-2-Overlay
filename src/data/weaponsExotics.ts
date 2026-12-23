@@ -12535,5 +12535,56 @@ export const WEAPONS_EXOTICS_CATALOG: DivisionCatalogItem[] = [
       "Supports all standard Pistol talents and can be recalibrated/optimized at the Tinkering Station"
     ],
     "coreType": "Red"
+  },
+  {
+    "id": "td2_item_blizzard_srs_a1",
+    "name": "Blizzard SRS A1",
+    "category": "weapon",
+    "subtype": "Marksman Rifle (Carbon SRS A1)",
+    "slot": "Weapon",
+    "rarity": "Named",
+    "maxLv40Roll": "15% Marksman Rifle Damage • 111% Headshot Damage • 10% DTTOC",
+    "classifiedMaxRoll": "1.5× Prototype / Classified Ceiling",
+    "stats": [
+      {
+        "label": "Core",
+        "value": "Marksman Rifle Damage",
+        "rerollable": false
+      },
+      {
+        "label": "Fixed",
+        "value": "Headshot Damage",
+        "rerollable": false
+      },
+      {
+        "label": "Rollable 3rd",
+        "value": "Damage to Targets Out of Cover / Damage to Armor / Critical Hit Chance",
+        "rerollable": true
+      }
+    ],
+    "talentName": "On My Mark",
+    "description": "On My Mark: Aiming down sights at an enemy for 1s marks them (20s window PvE / 8s PvP). Each additional marked target amplifies Weapon Damage by +10% in PvE (+25% in PvP), distributed equally across marked targets.",
+    "obtainGuide": "Polar Light Event Gear Caches (Polar Keys) at the Seasonal Event Vendor",
+    "dropLocations": [
+      "Polar Light Event Gear Caches (Polar Keys)",
+      "Seasonal Event Vendor"
+    ],
+    "tags": [
+      "blizzard",
+      "srs",
+      "a1",
+      "polar",
+      "light",
+      "named",
+      "marksman",
+      "rifle",
+      "on",
+      "my",
+      "mark"
+    ],
+    "sources": [
+      "Polar Light Event Gear Caches (Polar Keys) at the Seasonal Event Vendor"
+    ],
+    "coreType": "Red"
   }
 ];

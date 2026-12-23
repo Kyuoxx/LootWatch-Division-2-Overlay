@@ -7,6 +7,7 @@ import {
 } from './components/SetupWizard';
 import { ArcadeInviteToastWindow } from './components/ArcadeInviteToastWindow';
 import { BootStatusToastWindow } from './components/BootStatusToastWindow';
+import { MiniPinWindow } from './components/MiniPinWindow';
 import { PixelGamepadIcon } from './components/ArcadePixelSprites';
 import type { ActiveArcadeMatchConfig } from './components/QueueArcadeModal';
 import { WindowsSetupModal } from './components/WindowsSetupModal';
@@ -23,11 +24,13 @@ import {
   getOverlayClickThrough,
   getOverlayVisible,
   getStartWithWindowsEnabled,
+  isMiniPinWindowRuntime,
   isTauriRuntime,
   loadPendingArcadeInvite,
   matchesShortcutEvent,
   minimizeOverlayWindow,
   openArcadeInviteToast,
+  openMiniPinWindow,
   rebindOverlayHotkey,
   saveArcadeMatchPayload,
   saveWalkthroughGuideId,
@@ -41,6 +44,7 @@ import {
   subscribeArcadeInviteDecisions,
   subscribeArcadeRecordsSync,
   subscribeArcadeToastPayload,
+  subscribeAutoActivityChanged,
   subscribeDeepLinkAuth,
   subscribeDiscordRpcStatus,
   subscribeDivision2ProcessStatus,
@@ -48,6 +52,7 @@ import {
   subscribeWalkthroughProgressSync,
   syncWatcherSettingsToRust,
   type DiscordRpcStatus,
+  type MiniWindowPayload,
 } from './lib/tauriOverlay';
 import {
   checkForAppUpdate,
@@ -118,6 +123,12 @@ import {
   normalizeHexColor,
   normalizeThemeAccentId,
 } from './lib/themeAccents';
+import {
+  detectCalendarHolidayTheme,
+  msUntilNextLocalMidnight,
+  resolveEffectiveHolidayTheme,
+  type HolidayThemeOverride,
+} from './data/holidayThemes';
 import type {
   AgentProfile,
   ArcadeChallengeInvite,
@@ -153,6 +164,8 @@ const DEFAULT_SETTINGS: OverlaySettings = {
   themeAccent: 'shd-orange',
   customThemeColor: '#FF6B00',
   festiveTheme: false,
+  holidayThemeOverride: 'auto',
+  lastAutoHolidayId: null,
   opacity: 0.88,
   uiScale: 1,
   windowPreset: 'standard',
@@ -181,7 +194,7 @@ interface ClickPing {
 }
 
 function resolveFallbackDiscordRpcStatus(s: OverlaySettings): DiscordRpcStatus {
-  const clientId = (s.discordClientId ?? '').trim();
+  const clientId = (s.discordClientId ?? '').trim() || DEFAULT_DISCORD_CLIENT_ID;
   if (!s.discordRichPresenceEnabled) {
     return {
       state: 'disabled',
@@ -238,9 +251,10 @@ function readStoredSettings(): OverlaySettings {
         ...parsed,
         discordClientId:
           parsed.discordClientId !== undefined &&
+          String(parsed.discordClientId).trim() !== '' &&
           parsed.discordClientId !== '541358340013195264' &&
           parsed.discordClientId !== 'PASTE_YOUR_19_DIGIT_APP_ID'
-            ? String(parsed.discordClientId)
+            ? String(parsed.discordClientId).trim()
             : DEFAULT_DISCORD_CLIENT_ID,
         discordActivityStatus: normalizeLegacyDiscordActivity(
           parsed.discordActivityStatus
@@ -252,6 +266,11 @@ function readStoredSettings(): OverlaySettings {
         themeAccent: normalizeThemeAccentId(parsed.themeAccent),
         customThemeColor: normalizeHexColor(parsed.customThemeColor, '#FF6B00'),
         festiveTheme: Boolean(parsed.festiveTheme),
+        holidayThemeOverride:
+          typeof parsed.holidayThemeOverride === 'string'
+            ? (parsed.holidayThemeOverride as HolidayThemeOverride)
+            : 'auto',
+        lastAutoHolidayId: parsed.lastAutoHolidayId ?? null,
       };
       if (!parsed.settingsVersion || parsed.settingsVersion < SETTINGS_SCHEMA_VERSION) {
         merged.settingsVersion = SETTINGS_SCHEMA_VERSION;
@@ -388,7 +407,11 @@ export default function App() {
     if (typeof window === 'undefined') return null;
     return new URLSearchParams(window.location.search).get('window');
   }, []);
+  const isMiniPin = useMemo(() => isMiniPinWindowRuntime(), []);
 
+  if (isMiniPin || popoutRoute === 'mini-pin-window') {
+    return <MiniPinWindow />;
+  }
   if (popoutRoute === 'arcade-invite-toast') {
     return <ArcadeInviteToastPopoutApp />;
   }
@@ -419,6 +442,96 @@ function MainOverlayApp() {
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, []);
+
+  // Automatic local calendar holiday & Division 2 Anniversary detection (startup + midnight + wake)
+  const [calendarNow, setCalendarNow] = useState<Date>(() => new Date());
+
+  const applyCalendarHolidaySync = useCallback((now: Date) => {
+    setCalendarNow(now);
+    const detected = detectCalendarHolidayTheme(now);
+    setSettings((prev) => {
+      const override = prev.holidayThemeOverride ?? 'auto';
+      // Don't touch settings if Developer Settings preview override is active
+      if (override !== 'auto') return prev;
+
+      const detectedId = detected?.id ?? null;
+      const lastAutoId = prev.lastAutoHolidayId ?? null;
+
+      // Entering a new holiday window OR rolling directly into the next holiday (e.g., Dec 28 -> Dec 29)
+      if (detectedId && detectedId !== lastAutoId) {
+        const next: OverlaySettings = {
+          ...prev,
+          festiveTheme: true,
+          lastAutoHolidayId: detectedId,
+        };
+        try {
+          localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      }
+
+      // Leaving a holiday window cleanly resets back to standard Faction/Hunter/Rogue theme
+      if (!detectedId && lastAutoId !== null) {
+        const next: OverlaySettings = {
+          ...prev,
+          festiveTheme: false,
+          lastAutoHolidayId: null,
+        };
+        try {
+          localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      }
+
+      return prev;
+    });
+  }, []);
+
+  useEffect(() => {
+    applyCalendarHolidaySync(new Date());
+    let midnightTimer: number | null = null;
+    let disposed = false;
+
+    const scheduleMidnightCheck = () => {
+      if (midnightTimer !== null) window.clearTimeout(midnightTimer);
+      midnightTimer = window.setTimeout(() => {
+        if (disposed) return;
+        const now = new Date();
+        applyCalendarHolidaySync(now);
+        scheduleMidnightCheck();
+      }, msUntilNextLocalMidnight(new Date()));
+    };
+
+    scheduleMidnightCheck();
+
+    const onWakeCheck = () => {
+      if (!document.hidden) {
+        applyCalendarHolidaySync(new Date());
+        scheduleMidnightCheck();
+      }
+    };
+    document.addEventListener('visibilitychange', onWakeCheck);
+
+    return () => {
+      disposed = true;
+      if (midnightTimer !== null) window.clearTimeout(midnightTimer);
+      document.removeEventListener('visibilitychange', onWakeCheck);
+    };
+  }, [applyCalendarHolidaySync]);
+
+  const activeHolidayTheme = useMemo(
+    () =>
+      resolveEffectiveHolidayTheme({
+        festiveTheme: settings.festiveTheme,
+        override: settings.holidayThemeOverride ?? 'auto',
+        date: calendarNow,
+      }),
+    [settings.festiveTheme, settings.holidayThemeOverride, calendarNow]
+  );
   const [isPinned, setIsPinned] = useState<boolean>(() => {
     try {
       return localStorage.getItem(OVERLAY_PINNED_STORAGE_KEY) === 'true';
@@ -485,6 +598,9 @@ function MainOverlayApp() {
   const [discordRpcStatus, setDiscordRpcStatus] = useState<DiscordRpcStatus>(() =>
     resolveFallbackDiscordRpcStatus(readStoredSettings())
   );
+  const [autoActivityLabel, setAutoActivityLabel] = useState<string | null>(null);
+  const [previewMiniPayload, setPreviewMiniPayload] =
+    useState<MiniWindowPayload | null>(null);
   const [updateState, setUpdateState] = useState<AppUpdateState>(
     INITIAL_APP_UPDATE_STATE
   );
@@ -1186,17 +1302,34 @@ function MainOverlayApp() {
         setDiscordRpcStatus(nextStatus);
       }
     });
+    const unlistenAutoActivity = subscribeAutoActivityChanged((payload) => {
+      if (active && payload.label.trim()) {
+        setAutoActivityLabel(payload.label.trim());
+      }
+    });
+    const unlistenProcess = subscribeDivision2ProcessStatus((running) => {
+      if (active && !running) {
+        setAutoActivityLabel(null);
+      }
+    });
     return () => {
       active = false;
       unlisten();
+      unlistenAutoActivity();
+      unlistenProcess();
     };
   }, [inTauri]);
 
   const liveActivityForFriends = useMemo(() => {
+    if (autoActivityLabel) return autoActivityLabel;
     const base = (settings.discordActivityStatus || 'In Free Roam').trim();
     const detail = (settings.discordActivityDetail ?? '').trim();
     return detail ? `${base} — ${detail}` : base;
-  }, [settings.discordActivityStatus, settings.discordActivityDetail]);
+  }, [
+    autoActivityLabel,
+    settings.discordActivityStatus,
+    settings.discordActivityDetail,
+  ]);
 
   // Synchronize Discord Rich Presence toggle, Client ID, primary status & secondary detail to Rust IPC & Supabase
   useEffect(() => {
@@ -1205,7 +1338,7 @@ function MainOverlayApp() {
     } else {
       void setDiscordRpcConfig({
         enabled: settings.discordRichPresenceEnabled,
-        clientId: settings.discordClientId,
+        clientId: settings.discordClientId.trim() || DEFAULT_DISCORD_CLIENT_ID,
         activity: settings.discordActivityStatus,
         detail: settings.discordActivityDetail ?? '',
       }).then((next) => {
@@ -1955,6 +2088,8 @@ function MainOverlayApp() {
     onToggleAutoLaunchWithGame: handleToggleAutoLaunchWithGame,
     isClickThrough,
     isOverlayVisible: effectiveOverlayVisible,
+    isDrawerOpen: isOverlayVisible,
+    activeHolidayTheme,
     isPinned,
     onTogglePin: handleTogglePin,
     protoMissions,
@@ -2015,24 +2150,48 @@ function MainOverlayApp() {
     expandedWalkthrough,
     onCloseExpandedWalkthrough: handleCloseExpandedWalkthrough,
     onOpenWalkthroughPopout: handleOpenWalkthroughPopout,
+    onPullOutMiniWalkthrough: (guide: WalkthroughGuide, sectionId?: string) => {
+      const payload: MiniWindowPayload = {
+        type: 'walkthrough',
+        guideId: guide.id,
+        sectionId,
+      };
+      if (inTauri) {
+        void openMiniPinWindow(payload);
+      } else {
+        setPreviewMiniPayload(payload);
+      }
+    },
+    onPullOutMiniMap: (mapId: 'interactive-nyc' | 'interactive-dc') => {
+      const payload: MiniWindowPayload = {
+        type: 'map',
+        mapId,
+      };
+      if (inTauri) {
+        void openMiniPinWindow(payload);
+      } else {
+        setPreviewMiniPayload(payload);
+      }
+    },
     onPreviewWalkthrough: applyWalkthroughActivityStatus,
     walkthroughCompletedIds,
     onToggleWalkthroughCompleted: handleToggleWalkthroughCompleted,
     discordRpcStatus,
+    autoActivityLabel,
     updateState,
     onCheckForUpdates: handleCheckForUpdates,
     onInstallUpdate: () => void handleInstallUpdate(),
   };
 
-  // NATIVE TAURI V2 WINDOWS RUNTIME: Frameless HUD (or First-Run Setup Wizard on first launch)
+  // NATIVE TAURI V2 WINDOWS RUNTIME: Frameless full-height left-docked HUD drawer
   if (inTauri) {
     if (showSetupWizard) {
       return (
         <div
-          className={`w-screen h-screen transition-[opacity,transform] duration-[180ms] ease-out ${
+          className={`hud-drawer-surface w-screen h-screen ${
             isOverlayVisible
-              ? 'opacity-100 scale-100'
-              : 'opacity-0 scale-[0.98] pointer-events-none'
+              ? 'hud-drawer-open'
+              : 'hud-drawer-closed pointer-events-none hud-suspended'
           }`}
         >
           <SetupWizard
@@ -2288,6 +2447,17 @@ function MainOverlayApp() {
             invite={previewIncomingInvite}
             onAccept={handleAcceptPreviewInvite}
             onDecline={handleDeclinePreviewInvite}
+          />
+        </div>
+      )}
+
+      {previewMiniPayload && (
+        <div className="fixed top-5 right-5 w-[460px] h-[480px] max-w-[92vw] max-h-[85vh] z-50 rounded-2xl shadow-2xl overflow-hidden">
+          <MiniPinWindow
+            initialPayload={previewMiniPayload}
+            onClosePreview={() => setPreviewMiniPayload(null)}
+            mainOverlayVisiblePreview={isOverlayVisible}
+            previewMode
           />
         </div>
       )}

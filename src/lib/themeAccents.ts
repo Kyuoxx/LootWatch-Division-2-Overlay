@@ -75,6 +75,12 @@ export const FESTIVE_THEME_PALETTE = {
   gold: '#F59E0B',
 } as const;
 
+export interface ActiveHolidayPalette {
+  primary: string;
+  secondary: string;
+  accent: string;
+}
+
 export interface ResolvedThemeAccent {
   id: ThemeAccentId;
   hex: string;
@@ -90,25 +96,33 @@ export interface ResolvedThemeAccent {
 export function resolveThemeAccent(
   themeAccent?: ThemeAccentId | string,
   customThemeColor?: string,
-  festiveTheme = false
+  festiveTheme = false,
+  holidayPalette?: ActiveHolidayPalette | null
 ): ResolvedThemeAccent {
   const id = normalizeThemeAccentId(themeAccent);
-  const hex = festiveTheme
-    ? FESTIVE_THEME_PALETTE.crimson
+  const useHoliday = Boolean(festiveTheme || holidayPalette);
+  const primary = holidayPalette?.primary ?? FESTIVE_THEME_PALETTE.crimson;
+  const secondary = holidayPalette?.secondary ?? FESTIVE_THEME_PALETTE.pine;
+  const accent = holidayPalette?.accent ?? FESTIVE_THEME_PALETTE.gold;
+
+  const hex = useHoliday
+    ? primary
     : id === 'custom'
       ? normalizeHexColor(customThemeColor, '#FF6B00')
       : FACTION_HEX_MAP[id];
 
   const { r, g, b } = hexToRgb(hex);
+  const sec = hexToRgb(secondary);
+  const acc = hexToRgb(accent);
   const softBg = `rgba(${r}, ${g}, ${b}, 0.14)`;
-  const borderColor = festiveTheme
-    ? 'rgba(220, 38, 38, 0.72)'
+  const borderColor = useHoliday
+    ? `rgba(${r}, ${g}, ${b}, 0.72)`
     : `rgba(${r}, ${g}, ${b}, 0.68)`;
-  const ringColor = festiveTheme
-    ? 'rgba(245, 158, 11, 0.34)'
+  const ringColor = useHoliday
+    ? `rgba(${acc.r}, ${acc.g}, ${acc.b}, 0.34)`
     : `rgba(${r}, ${g}, ${b}, 0.30)`;
-  const glowShadow = festiveTheme
-    ? '0 0 24px rgba(220, 38, 38, 0.28), 0 0 12px rgba(21, 128, 61, 0.22)'
+  const glowShadow = useHoliday
+    ? `0 0 24px rgba(${r}, ${g}, ${b}, 0.28), 0 0 12px rgba(${sec.r}, ${sec.g}, ${sec.b}, 0.24)`
     : `0 0 24px rgba(${r}, ${g}, ${b}, 0.22)`;
   const scrollThumb = `rgba(${r}, ${g}, ${b}, 0.32)`;
   const scrollThumbHover = `rgba(${r}, ${g}, ${b}, 0.56)`;
@@ -121,9 +135,12 @@ export function resolveThemeAccent(
     '--accent-glow': glowShadow,
     '--accent-scroll-thumb': scrollThumb,
     '--accent-scroll-hover': scrollThumbHover,
-    '--festive-crimson': FESTIVE_THEME_PALETTE.crimson,
-    '--festive-pine': FESTIVE_THEME_PALETTE.pine,
-    '--festive-gold': FESTIVE_THEME_PALETTE.gold,
+    '--festive-crimson': primary,
+    '--festive-pine': secondary,
+    '--festive-gold': accent,
+    '--holiday-primary': primary,
+    '--holiday-secondary': secondary,
+    '--holiday-accent': accent,
   } as CSSProperties;
 
   return {
