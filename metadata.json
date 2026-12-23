@@ -1,0 +1,6 @@
+{
+  "name": "LootWatch — Division 2 Desktop Overlay",
+  "description": "Lightweight Tauri v2 floating tactical HUD overlay for The Division 2 with live UTC reset timers, Escalation targeted loot, fast item & mod search, global hotkeys, click-through lock, and Supabase Discord cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,594 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Barlow Condensed", sans-serif;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-pixel: "Press Start 2P", "IBM Plex Mono", monospace;
+  --color-shd: #FF6B00;
+  --color-shd-muted: #CC5500;
+  --color-hud-bg: #0F1117;
+  --color-hud-surface: #161A23;
+  --color-hud-border: rgba(255, 255, 255, 0.09);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: #0D0F14;
+  font-family: var(--font-sans);
+  overflow: hidden;
+}
+
+/* Custom ultra-thin tactical scrollbar for compact 420x680 HUD */
+.hud-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent-scroll-thumb, rgba(255, 107, 0, 0.35)) transparent;
+}
+
+.hud-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.hud-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.hud-scroll::-webkit-scrollbar-thumb {
+  background: var(--accent-scroll-thumb, rgba(255, 107, 0, 0.3));
+  border-radius: 3px;
+}
+
+.hud-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-scroll-hover, rgba(255, 107, 0, 0.55));
+}
+
+/* Crisp compact range slider for HUD opacity */
+.shd-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.16);
+  outline: none;
+}
+
+.shd-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--accent-color, #FF6B00);
+  border: 1px solid #0F1117;
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.shd-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+.shd-slider::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--accent-color, #FF6B00);
+  border: 1px solid #0F1117;
+  cursor: pointer;
+}
+
+@keyframes lootwatch-ticker {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.lootwatch-ticker-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: lootwatch-ticker 28s linear infinite;
+}
+
+.lootwatch-ticker-viewport:hover .lootwatch-ticker-track {
+  animation-play-state: paused;
+}
+
+.lootwatch-ticker-paused {
+  animation: none !important;
+  animation-play-state: paused !important;
+  will-change: auto !important;
+}
+
+/* Zero-hitch GPU compositor left-edge HUD drawer transitions (never animates OS SetWindowPos) */
+.hud-drawer-surface {
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+}
+
+.hud-drawer-open {
+  transform: translate3d(0, 0, 0);
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hud-drawer-closed {
+  transform: translate3d(-100%, 0, 0);
+  transition: transform 150ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* Freeze all CSS animations & transitions cleanly when the overlay is hidden (F9 / Tray / document.hidden) */
+.hud-suspended,
+.hud-suspended * {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lootwatch-ticker-track {
+    animation: none;
+  }
+}
+
+@keyframes slide-in-left {
+  from {
+    transform: translate3d(-20px, 0, 0);
+    opacity: 0;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    transform: translate3d(18px, 0, 0);
+    opacity: 0;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes tab-fade-in {
+  from {
+    transform: translate3d(0, 6px, 0);
+    opacity: 0;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes modal-scale-in {
+  from {
+    transform: translate3d(0, 8px, 0) scale(0.97);
+    opacity: 0;
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes accordion-reveal {
+  from {
+    transform: translate3d(0, -5px, 0);
+    opacity: 0;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes reshade-banner-in {
+  from {
+    transform: translate3d(-28px, 0, 0);
+    opacity: 0;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes reshade-banner-out {
+  from {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(-24px, 0, 0);
+    opacity: 0;
+  }
+}
+
+.animate-slide-in-left {
+  will-change: transform, opacity;
+  animation: slide-in-left 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-in-right {
+  will-change: transform, opacity;
+  animation: slide-in-right 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-tab-in {
+  will-change: transform, opacity;
+  animation: tab-fade-in 190ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-modal-in {
+  will-change: transform, opacity;
+  animation: modal-scale-in 210ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-accordion-in {
+  will-change: transform, opacity;
+  animation: accordion-reveal 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-reshade-in {
+  will-change: transform, opacity;
+  animation: reshade-banner-in 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-reshade-out {
+  will-change: transform, opacity;
+  animation: reshade-banner-out 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ===== 8-BIT PIXEL ARCADE STYLES (ZERO EXTERNAL ASSETS) ===== */
+.font-pixel {
+  font-family: var(--font-pixel);
+  letter-spacing: 0.02em;
+}
+
+.pixel-art {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.pixel-frame {
+  box-shadow:
+    inset 0 0 0 2px #070a10,
+    inset 0 0 0 4px rgba(255, 107, 0, 0.35),
+    0 4px 0 0 rgba(0, 0, 0, 0.65);
+}
+
+.pixel-frame-cyan {
+  box-shadow:
+    inset 0 0 0 2px #070a10,
+    inset 0 0 0 4px rgba(34, 211, 238, 0.38),
+    0 4px 0 0 rgba(0, 0, 0, 0.65);
+}
+
+.pixel-btn {
+  box-shadow:
+    inset -2px -2px 0 0 rgba(0, 0, 0, 0.35),
+    inset 2px 2px 0 0 rgba(255, 255, 255, 0.16);
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 2px 2px 0 0 rgba(0, 0, 0, 0.4);
+}
+
+@keyframes ocean-shimmer {
+  0%, 100% {
+    opacity: 0.25;
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 0.58;
+    transform: translate3d(1px, 0, 0);
+  }
+}
+
+.pixel-wave {
+  animation: ocean-shimmer 2.4s steps(2, end) infinite;
+}
+
+@keyframes pixel-boom-anim {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.9;
+  }
+  45% {
+    transform: scale(1.22);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-pixel-boom {
+  animation: pixel-boom-anim 340ms steps(4, end) forwards;
+}
+
+@keyframes pixel-splash-anim {
+  0% {
+    transform: scale(0.5);
+    opacity: 1;
+  }
+  65% {
+    transform: scale(1.18);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+}
+
+.animate-pixel-splash {
+  animation: pixel-splash-anim 320ms steps(4, end) forwards;
+}
+
+@keyframes pixel-banner-pop {
+  0% {
+    transform: translate3d(0, -10px, 0) scale(0.92);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-pixel-banner {
+  animation: pixel-banner-pop 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes pixel-toast-up {
+  0% {
+    transform: translate3d(0, 16px, 0);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+.animate-pixel-toast {
+  animation: pixel-toast-up 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes map-pin-card-in {
+  0% {
+    transform: translate3d(0, 10px, 0) scale(0.96);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-pin-card-in {
+  transform-origin: top center;
+  will-change: transform, opacity;
+  animation: map-pin-card-in 210ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-drawer-open,
+  .hud-drawer-closed {
+    transition: none !important;
+  }
+  .pixel-wave,
+  .animate-pixel-boom,
+  .animate-pixel-splash,
+  .animate-pixel-banner,
+  .animate-pixel-toast,
+  .animate-pin-card-in,
+  .animate-slide-in-left,
+  .animate-slide-in-right,
+  .animate-tab-in,
+  .animate-modal-in,
+  .animate-accordion-in,
+  .animate-reshade-in,
+  .animate-reshade-out,
+  .festive-snowflake,
+  .festive-bulb,
+  .holiday-particle,
+  .holiday-glow-bar {
+    animation: none !important;
+  }
+}
+
+/* ===== LIMITED CHRISTMAS THEME EFFECTS (PAUSED WHEN HUD IS HIDDEN) ===== */
+@keyframes festive-snow-fall {
+  0% {
+    transform: translate3d(0, -12px, 0);
+  }
+  50% {
+    transform: translate3d(var(--snow-drift, 10px), 380px, 0);
+  }
+  100% {
+    transform: translate3d(calc(var(--snow-drift, 10px) * -0.4), 790px, 0);
+  }
+}
+
+@keyframes festive-bulb-twinkle {
+  0%, 100% {
+    opacity: 0.48;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes holiday-rise-sparkle {
+  0% {
+    transform: translate3d(0, 100vh, 0) scale(0.7);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.78;
+  }
+  65% {
+    transform: translate3d(var(--snow-drift, 12px), 36vh, 0) scale(1.08);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(calc(var(--snow-drift, 12px) * -0.5), -18px, 0) scale(0.5);
+    opacity: 0;
+  }
+}
+
+@keyframes holiday-firework-burst {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.35);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(var(--snow-drift, 16px), -18px, 0) scale(1.35);
+    opacity: 0.6;
+  }
+  80% {
+    transform: translate3d(calc(var(--snow-drift, 16px) * 1.4), 6px, 0) scale(0.7);
+    opacity: 0;
+  }
+}
+
+@keyframes holiday-heart-drift {
+  0% {
+    transform: translate3d(0, -14px, 0) rotate(-8deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(var(--snow-drift, 16px), 42vh, 0) rotate(12deg);
+    opacity: 0.58;
+  }
+  100% {
+    transform: translate3d(calc(var(--snow-drift, 16px) * -0.5), 102vh, 0) rotate(-14deg);
+    opacity: 0.1;
+  }
+}
+
+@keyframes holiday-wisp-float {
+  0% {
+    transform: translate3d(0, 96vh, 0) scale(0.8);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.58;
+  }
+  55% {
+    transform: translate3d(var(--snow-drift, 18px), 46vh, 0) scale(1.18);
+    opacity: 0.42;
+  }
+  100% {
+    transform: translate3d(calc(var(--snow-drift, 18px) * -0.6), -20px, 0) scale(0.72);
+    opacity: 0;
+  }
+}
+
+@keyframes holiday-leaf-fall {
+  0% {
+    transform: translate3d(0, -16px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  14% {
+    opacity: 0.76;
+  }
+  45% {
+    transform: translate3d(var(--snow-drift, 24px), 44vh, 0) rotate(140deg);
+    opacity: 0.64;
+  }
+  100% {
+    transform: translate3d(calc(var(--snow-drift, 24px) * -0.35), 104vh, 0) rotate(310deg);
+    opacity: 0.12;
+  }
+}
+
+@keyframes holiday-beacon-pulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.96;
+  }
+}
+
+.festive-snowflake {
+  will-change: transform;
+  animation-name: festive-snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.holiday-particle {
+  will-change: transform, opacity;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.holiday-effect-sparkles {
+  animation-name: holiday-rise-sparkle;
+}
+
+.holiday-effect-firework {
+  animation-name: holiday-firework-burst;
+  animation-timing-function: ease-out;
+}
+
+.holiday-effect-hearts {
+  animation-name: holiday-heart-drift;
+}
+
+.holiday-effect-spooky {
+  animation-name: holiday-wisp-float;
+  animation-timing-function: ease-in-out;
+}
+
+.holiday-effect-leaves {
+  animation-name: holiday-leaf-fall;
+}
+
+.holiday-glow-bar {
+  will-change: opacity;
+  animation: holiday-beacon-pulse 2.6s ease-in-out infinite;
+}
+
+.festive-bulb {
+  will-change: opacity, transform;
+  animation-name: festive-bulb-twinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.hud-suspended .festive-snowflake,
+.hud-suspended .festive-bulb,
+.hud-suspended .holiday-particle,
+.hud-suspended .holiday-glow-bar {
+  animation-play-state: paused !important;
+  will-change: auto !important;
+}
+
+
+

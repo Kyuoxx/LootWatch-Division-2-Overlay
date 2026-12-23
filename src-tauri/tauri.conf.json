@@ -1,0 +1,111 @@
+{
+    "$schema":  "https://schema.tauri.app/config/2",
+    "productName":  "LootWatch",
+    "version":  "1.0.3",
+    "identifier":  "com.kyuox.lootwatch.overlay",
+    "build":  {
+                  "beforeDevCommand":  "npm run dev",
+                  "devUrl":  "http://localhost:3000",
+                  "beforeBuildCommand":  "npm run build",
+                  "frontendDist":  "../dist"
+              },
+    "app":  {
+                "withGlobalTauri":  false,
+                "windows":  [
+                                {
+                                    "label":  "main",
+                                    "title":  "LootWatch By Kyuox â€” Division 2 Overlay",
+                                    "width":  440,
+                                    "height":  760,
+                                    "minWidth":  360,
+                                    "minHeight":  560,
+                                    "maxWidth":  1600,
+                                    "x":  24,
+                                    "y":  36,
+                                    "transparent":  false,
+                                    "backgroundColor":  "#0D0F14",
+                                    "additionalBrowserArgs":  "--disable-gpu --disable-gpu-compositing --disable-gpu-vsync --disable-features=CalculateNativeWinOcclusion",
+                                    "decorations":  false,
+                                    "alwaysOnTop":  true,
+                                    "resizable":  true,
+                                    "skipTaskbar":  false,
+                                    "shadow":  false,
+                                    "visible":  false,
+                                    "focus":  true
+                                },
+                                {
+                                    "label":  "arcade-invite-toast",
+                                    "title":  "LootWatch â€” Incoming Arcade Challenge",
+                                    "url":  "index.html?window=arcade-invite-toast",
+                                    "width":  340,
+                                    "height":  115,
+                                    "resizable":  false,
+                                    "transparent":  false,
+                                    "backgroundColor":  "#0D0F14",
+                                    "additionalBrowserArgs":  "--disable-gpu --disable-gpu-compositing --disable-gpu-vsync --disable-features=CalculateNativeWinOcclusion",
+                                    "decorations":  false,
+                                    "alwaysOnTop":  true,
+                                    "skipTaskbar":  true,
+                                    "shadow":  false,
+                                    "visible":  false,
+                                    "focus":  false
+                                },
+                                {
+                                    "label":  "mini-pin-window",
+                                    "title":  "LootWatch â€” Mini Pinned Viewer",
+                                    "url":  "index.html",
+                                    "width":  460,
+                                    "height":  480,
+                                    "minWidth":  300,
+                                    "minHeight":  260,
+                                    "resizable":  true,
+                                    "transparent":  false,
+                                    "backgroundColor":  "#0D0F14",
+                                    "additionalBrowserArgs":  "--disable-gpu --disable-gpu-compositing --disable-gpu-vsync --disable-features=CalculateNativeWinOcclusion",
+                                    "decorations":  false,
+                                    "alwaysOnTop":  true,
+                                    "skipTaskbar":  false,
+                                    "shadow":  false,
+                                    "visible":  false,
+                                    "focus":  true
+                                }
+                            ],
+                "security":  {
+                                 "csp":  null,
+                                 "capabilities":  [
+                                                      "default"
+                                                  ]
+                             }
+            },
+    "plugins":  {
+                    "deep-link":  {
+                                      "desktop":  {
+                                                      "schemes":  [
+                                                                      "lootwatch"
+                                                                  ]
+                                                  }
+                                  },
+                    "updater":  {
+                                    "pubkey":  "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEJCNzFGM0U4N0NFMzczOTQKUldTVWMrTjg2UE54dTFHRkx3OWRhVzdhUzd1cS90OGNqcWRPWU9uQUxLRGJ2TDNSZWNVZ2gwLzgK",
+                                    "endpoints":  [
+                                                      "https://github.com/Kyuox/LootWatch/releases/latest/download/latest.json"
+                                                  ]
+                                }
+                },
+    "bundle":  {
+                   "active":  true,
+                   "createUpdaterArtifacts":  true,
+                   "targets":  "all",
+                   "icon":  [
+                                "icons/32x32.png",
+                                "icons/128x128.png",
+                                "icons/icon.ico"
+                            ],
+                   "windows":  {
+                                   "nsis":  {
+                                                "installMode":  "both",
+                                                "installerHooks":  "windows/hooks.nsh"
+                                            }
+                               }
+               }
+}
