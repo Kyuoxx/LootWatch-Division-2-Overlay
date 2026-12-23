@@ -850,6 +850,110 @@ export function subscribeAutoActivityChanged(
   };
 }
 
+/**
+ * Signal B: Immediately syncs the active Division 2 map/DLC name to Rust so Discord Rich Presence
+ * never stays stuck on Washington D.C. when fast-traveling without state.cfg updates.
+ */
+export async function setActiveGameMap(mapName: string): Promise<void> {
+  const cleaned = mapName.trim();
+  if (!cleaned || !isTauriRuntime()) return;
+  try {
+    await invoke<string>('set_active_game_map', { mapName: cleaned });
+  } catch {
+    // Ignore outside Tauri runtime
+  }
+}
+
+/**
+ * Maps any walkthrough, hunter guide, raid, incursion, mode, or Escalation mission label
+ * to its canonical Division 2 base game / expansion / DLC map name.
+ */
+export function resolveGameMapFromText(text: string): string | null {
+  const lower = text.toLowerCase();
+  // 1. 8-Player Raids
+  if (lower.includes('dark hours') || lower.includes('darkhours') || lower.includes('national airport')) {
+    return 'Washington National Airport (Dark Hours)';
+  }
+  if (lower.includes('iron horse') || lower.includes('ironhorse') || lower.includes('ironworks') || lower.includes('foundry')) {
+    return 'Ironworks Foundry (Iron Horse)';
+  }
+  // 2. Year 5 / Year 6 Endgame & Modes
+  if (lower.includes('paradise lost') || lower.includes('meret')) {
+    return 'Meret Estate (Paradise Lost Incursion)';
+  }
+  if (lower.includes('countdown') || lower.includes('pentco') || lower.includes('fairview')) {
+    return 'Pentco Fairview Power Plant (Countdown)';
+  }
+  if (lower.includes('descent')) {
+    return 'Descent Simulation';
+  }
+  // 3. Battle for Brooklyn DLC (before generic NYC tokens)
+  if (
+    lower.includes('brooklyn') ||
+    lower.includes('dumbo') ||
+    lower.includes('red hook') ||
+    lower.includes('redhook')
+  ) {
+    return 'Brooklyn';
+  }
+  // 4. Year 1 Outskirts Expeditions & Episodes
+  if (lower.includes('kenly')) return 'Kenly College';
+  if (lower.includes('white oak') || lower.includes('whiteoak')) return 'Camp White Oak';
+  if (lower.includes('manning') || lower.includes('national zoo')) return 'Manning National Zoo';
+  if (lower.includes('pentagon') || lower.includes('darpa')) return 'The Pentagon & DARPA';
+  if (lower.includes('coney island') || lower.includes('coneyisland')) return 'Coney Island';
+  // 5. Warlords of New York (WoNY)
+  if (lower.includes('the summit') || /\bsummit\b/.test(lower)) return 'The Summit';
+  if (
+    lower.includes('manhattan') ||
+    lower.includes('warlords') ||
+    /\bwony\b/.test(lower) ||
+    /\bnyc\b/.test(lower) ||
+    lower.includes('new york') ||
+    lower.includes('polar light') ||
+    lower.includes('polarizer') ||
+    lower.includes('civic center') ||
+    lower.includes('two bridges') ||
+    lower.includes('financial district') ||
+    lower.includes('battery park') ||
+    lower.includes('haven') ||
+    lower.includes('wall street') ||
+    lower.includes('the tombs') ||
+    lower.includes('pathway park') ||
+    lower.includes('stranded tanker') ||
+    lower.includes('liberty island')
+  ) {
+    return 'Lower Manhattan (NYC)';
+  }
+  // 6. Dark Zones
+  if (lower.includes('dark zone east') || lower.includes('dz east')) return 'Dark Zone East';
+  if (lower.includes('dark zone south') || lower.includes('dz south')) return 'Dark Zone South';
+  if (lower.includes('dark zone west') || lower.includes('dz west')) return 'Dark Zone West';
+  // 7. Base Game Washington D.C.
+  if (
+    lower.includes('washington') ||
+    /\bd\.?c\.?\b/.test(lower) ||
+    lower.includes('capitol') ||
+    lower.includes('tidal basin') ||
+    lower.includes('roosevelt') ||
+    lower.includes('lincoln') ||
+    lower.includes('jefferson') ||
+    lower.includes('potomac') ||
+    lower.includes('white house') ||
+    lower.includes('district union') ||
+    lower.includes('federal emergency') ||
+    lower.includes('space administration') ||
+    lower.includes('american history') ||
+    lower.includes('air & space') ||
+    lower.includes('grand washington') ||
+    lower.includes('bank headquarters') ||
+    lower.includes('dcd headquarters') ||
+    lower.includes('viewpoint museum')
+  ) {
+    return 'Washington D.C.';
+  }
+  return null;
+}
 
 export async function getOverlayVisible(): Promise<boolean> {
   if (!isTauriRuntime()) return true;
@@ -1182,9 +1286,11 @@ export function loadMiniWindowPayload(): MiniWindowPayload | null {
         sectionId:
           typeof parsed.sectionId === 'string' ? parsed.sectionId : undefined,
         mapId:
-          parsed.mapId === 'interactive-nyc' || parsed.mapId === 'interactive-dc'
-            ? parsed.mapId
-            : undefined,
+          parsed.mapId === 'interactive-dc'
+            ? 'interactive-dc'
+            : parsed.mapId === 'interactive-nyc' || parsed.mapId === 'polar-light'
+              ? 'interactive-nyc'
+              : undefined,
       };
     }
     return null;

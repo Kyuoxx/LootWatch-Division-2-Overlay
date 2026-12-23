@@ -2441,3 +2441,229 @@ export function subscribeTwoWayRealtime(
     void client.removeChannel(channel);
   };
 }
+
+// =========================================================================
+// LIVE CLOUD MAP PIN OVERRIDES (`map_pin_overrides`)
+// Syncs exact (x%, y%) coordinates for Polar Light, D.C., and NYC across all users.
+// =========================================================================
+
+export interface MapPinOverrideRow {
+  map_id: string;
+  pin_id: string;
+  x: number;
+  y: number;
+  updated_at?: string;
+}
+
+const MAP_PIN_OVERRIDES_CACHE_KEY = 'lootwatch_map_pin_overrides_v2';
+
+function clampPct(value: number): number {
+  return Math.round(Math.min(100, Math.max(0, value)) * 100) / 100;
+}
+
+function normalizeCloudMapId(raw: string): string {
+  const trimmed = raw.trim().toLowerCase();
+  if (trimmed === 'interactive-nyc' || trimmed === 'polar-light' || trimmed === 'nyc') {
+    return 'nyc';
+  }
+  if (trimmed === 'interactive-dc' || trimmed === 'dc') {
+    return 'dc';
+  }
+  return trimmed;
+}
+
+function normalizeMapPinRow(raw: Record<string, unknown> | null | undefined): MapPinOverrideRow | null {
+  if (!raw) return null;
+  const rawMapId = typeof raw.map_id === 'string' ? raw.map_id.trim() : '';
+  const rawPinId =
+    typeof raw.pin_id === 'string'
+      ? raw.pin_id.trim()
+      : typeof raw.pin_id === 'number' && Number.isFinite(raw.pin_id)
+        ? String(Math.round(raw.pin_id))
+        : '';
+  const x = Number(raw.x);
+  const y = Number(raw.y);
+  if (!rawMapId || !rawPinId || !Number.isFinite(x) || !Number.isFinite(y)) {
+    return null;
+  }
+  const mapId = normalizeCloudMapId(rawMapId);
+  const pinId =
+    rawMapId.trim().toLowerCase() === 'polar-light' && !rawPinId.startsWith('polarizer-')
+      ? `polarizer-${rawPinId}`
+      : rawPinId;
+  return {
+    map_id: mapId,
+    pin_id: pinId,
+    x: clampPct(x),
+    y: clampPct(y),
+    updated_at: typeof raw.updated_at === 'string' ? raw.updated_at : undefined,
+  };
+}
+
+export function loadCachedMapPinOverrides(): MapPinOverrideRow[] {
+  try {
+    const raw =
+      localStorage.getItem(MAP_PIN_OVERRIDES_CACHE_KEY) ||
+      localStorage.getItem('lootwatch_map_pin_overrides_v1');
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    const out: MapPinOverrideRow[] = [];
+    for (const item of parsed) {
+      const normalized = normalizeMapPinRow(item as Record<string, unknown>);
+      if (normalized) out.push(normalized);
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+export function saveCachedMapPinOverrides(rows: MapPinOverrideRow[]): void {
+  try {
+    localStorage.setItem(MAP_PIN_OVERRIDES_CACHE_KEY, JSON.stringify(rows));
+  } catch {
+    // ignore storage limits
+  }
+}
+
+export async function fetchMapPinOverrides(): Promise<MapPinOverrideRow[]> {
+  const client = supabase;
+  if (!client) return loadCachedMapPinOverrides();
+  try {
+    const { data, error } = await client
+      .from('map_pin_overrides')
+      .select('*')
+      .in('map_id', ['nyc', 'dc']);
+    if (error || !Array.isArray(data)) {
+      return loadCachedMapPinOverrides();
+    }
+    const normalized: MapPinOverrideRow[] = [];
+    for (const item of data) {
+      const row = normalizeMapPinRow(item as Record<string, unknown>);
+      if (row) normalized.push(row);
+    }
+    saveCachedMapPinOverrides(normalized);
+    return normalized;
+  } catch {
+    return loadCachedMapPinOverrides();
+  }
+}
+
+export async function upsertMapPinOverrides(
+  rows: MapPinOverrideRow[]
+): Promise<{ ok: boolean; count: number; error?: string }> {
+  const sanitized: MapPinOverrideRow[] = rows
+    .filter(
+      (r) =>
+        Boolean(r.map_id.trim()) &&
+        Boolean(String(r.pin_id).trim()) &&
+        Number.isFinite(r.x) &&
+        Number.isFinite(r.y)
+    )
+    .map((r) => ({
+      map_id: normalizeCloudMapId(r.map_id),
+      pin_id: String(r.pin_id).trim(),
+      x: clampPct(r.x),
+      y: clampPct(r.y),
+      updated_at: new Date().toISOString(),
+    }));
+
+  if (sanitized.length === 0) {
+    return { ok: true, count: 0 };
+  }
+
+  const merged = new Map<string, MapPinOverrideRow>();
+  for (const existing of loadCachedMapPinOverrides()) {
+    merged.set(`${existing.map_id}:${existing.pin_id}`, existing);
+  }
+  for (const row of sanitized) {
+    merged.set(`${row.map_id}:${row.pin_id}`, row);
+  }
+
+  const client = supabase;
+  if (!client) {
+    return {
+      ok: false,
+      count: 0,
+      error: 'Supabase is not configured in this environment.',
+    };
+  }
+
+  try {
+    const { error } = await client
+      .from('map_pin_overrides')
+      .upsert(sanitized, { onConflict: 'map_id,pin_id' });
+    if (error) {
+      return {
+        ok: false,
+        count: 0,
+        error: error.message || 'Failed to publish pin positions to Supabase.',
+      };
+    }
+    saveCachedMapPinOverrides(Array.from(merged.values()));
+    return { ok: true, count: sanitized.length };
+  } catch (err) {
+    return {
+      ok: false,
+      count: 0,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+export function subscribeMapPinOverrides(
+  onChange: (event: {
+    type: 'INSERT' | 'UPDATE' | 'DELETE';
+    row: MapPinOverrideRow | null;
+    mapId?: string;
+    pinId?: string;
+  }) => void
+): () => void {
+  const client = supabase;
+  if (!client) return () => {};
+
+  const channel = client
+    .channel('map-pin-overrides-live')
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'map_pin_overrides',
+      },
+      (payload) => {
+        if (payload.eventType === 'DELETE') {
+          const oldRec = payload.old as Record<string, unknown> | null;
+          const rawMapId = typeof oldRec?.map_id === 'string' ? oldRec.map_id : undefined;
+          const rawPinId =
+            typeof oldRec?.pin_id === 'string'
+              ? oldRec.pin_id.trim()
+              : typeof oldRec?.pin_id === 'number' && Number.isFinite(oldRec.pin_id)
+                ? String(Math.round(oldRec.pin_id))
+                : undefined;
+          onChange({
+            type: 'DELETE',
+            row: null,
+            mapId: rawMapId ? normalizeCloudMapId(rawMapId) : undefined,
+            pinId: rawPinId,
+          });
+          return;
+        }
+        const normalized = normalizeMapPinRow(payload.new as Record<string, unknown> | null);
+        if (normalized) {
+          onChange({
+            type: payload.eventType === 'INSERT' ? 'INSERT' : 'UPDATE',
+            row: normalized,
+          });
+        }
+      }
+    )
+    .subscribe();
+
+  return () => {
+    void client.removeChannel(channel);
+  };
+}
+
+

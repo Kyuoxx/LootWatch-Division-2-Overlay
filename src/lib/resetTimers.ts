@@ -151,6 +151,18 @@ export function getUtcLootRotationDay(now: Date): number {
   return Math.floor(shifted / DAILY_CYCLE_MS);
 }
 
+/**
+ * Returns the active daily 08:00:00 UTC cycle identifier (e.g. "2026-12-23") calculated
+ * from the most recent 08:00 UTC boundary (12:00 AM PST / 3:00 AM EST).
+ */
+export function getCurrentUtc08ResetCycleId(now: Date): string {
+  const shifted = new Date(now.getTime() - 8 * 60 * 60 * 1000);
+  const y = shifted.getUTCFullYear();
+  const m = pad2(shifted.getUTCMonth() + 1);
+  const d = pad2(shifted.getUTCDate());
+  return `${y}-${m}-${d}`;
+}
+
 export function formatUtcClock(now: Date): string {
   return `${pad2(now.getUTCHours())}:${pad2(now.getUTCMinutes())}:${pad2(
     now.getUTCSeconds()

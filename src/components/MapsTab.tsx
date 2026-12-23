@@ -3,6 +3,7 @@ import {
   Check,
   ChevronDown,
   Clock,
+  CloudUpload,
   ExternalLink,
   Eye,
   EyeOff,
@@ -11,6 +12,7 @@ import {
   Maximize2,
   Minimize2,
   Minus,
+  Move,
   Plus,
   RotateCcw,
   Search,
@@ -20,9 +22,21 @@ import {
 import dcRawData from '../data/dc-map-data.json';
 import nycRawData from '../data/nyc-map-data.json';
 import {
+  getCurrentUtc08ResetCycleId,
+  getDailyResetCountdown,
   getPolarLightEventCountdown,
   POLAR_LIGHT_END_UTC_MS,
 } from '../lib/resetTimers';
+import { setActiveGameMap } from '../lib/tauriOverlay';
+import {
+  fetchMapPinOverrides,
+  loadCachedMapPinOverrides,
+  subscribeMapPinOverrides,
+  upsertMapPinOverrides,
+  type MapPinOverrideRow,
+} from '../services/supabase';
+
+export type TacticalMapId = 'interactive-nyc' | 'interactive-dc';
 
 export interface OfflineMapCategory {
   id: number;
@@ -38,8 +52,13 @@ export interface OfflineMapLocation {
   latitude: number;
   longitude: number;
   description?: string;
+  /** Default percentage coordinates (0–100) for Polarizer pins before cloud overrides. */
+  pctX?: number;
+  pctY?: number;
   polarizerId?: number;
-  region?: string;
+  district?: string;
+  /** Cloud `map_pin_overrides.pin_id` key (e.g. 'polarizer-1' or '24675'). */
+  overridePinId?: string;
 }
 
 export interface OfflineMapDataset {
@@ -54,40 +73,518 @@ export interface GeoBounds {
   maxLat: number;
 }
 
-interface ProjectedPin {
-  loc: OfflineMapLocation;
-  /** Automatic normalized percentage (0–100) relative to exact base map image bounds. */
-  x: number;
-  y: number;
-  color: string;
-  catTitle: string;
-  isPolarizer: boolean;
-}
+export type MapGlyphKind =
+  | 'snowflake'
+  | 'hunter'
+  | 'flag'
+  | 'house'
+  | 'shd'
+  | 'comms'
+  | 'crate'
+  | 'mission'
+  | 'skull';
 
 interface TacticalMapDef {
-  id: 'interactive-nyc' | 'interactive-dc';
+  id: TacticalMapId;
+  /** Canonical Supabase `map_pin_overrides.map_id` ('nyc' | 'dc'). */
+  cloudMapId: 'nyc' | 'dc';
   title: string;
   shortLabel: string;
-  badge: string;
   imageSrc: string;
   imageAlt: string;
   storageKey: string;
-  defaultBounds: GeoBounds;
-  /** Reference native dimensions (width / height) of the calibrated base artwork. */
-  referenceAspectRatio: number;
+  bounds: GeoBounds;
   defaultCategories: number[];
   dataset: OfflineMapDataset;
-  hasPolarizers: boolean;
+  hasPolarLight: boolean;
+}
+
+interface WorldPin {
+  loc: OfflineMapLocation;
+  worldX: number;
+  worldY: number;
+  color: string;
+  glyph: MapGlyphKind;
+  catTitle: string;
+  isPolarizer: boolean;
+  overridePinId: string;
 }
 
 const POLAR_CATEGORY_ID = 9001;
 const POLAR_STORAGE_KEY = 'lootwatch_map_polarizers_checked';
+const POLAR_CYCLE_STORAGE_KEY = 'lootwatch_map_polarizers_cycle';
+const POLAR_ENABLED_STORAGE_KEY = 'lootwatch_polar_light_enabled';
 const MAP_FILTER_STATE_STORAGE_KEY = 'lootwatch_map_filter_state';
-const POLAR_LOCATION_ID_OFFSET = 900000;
+
+const MIN_ZOOM = 1.0;
+const MAX_ZOOM = 4.0;
+const ZOOM_STEP = 0.35;
+
+/** Exact percentage coordinates & landmarks for all 20 Polar Light Event Polarizers. */
+const POLAR_LIGHT_PINS: Array<{
+  id: number;
+  district: string;
+  x: number;
+  y: number;
+  landmark: string;
+}> = [
+  // Civic Center (7 Polarizers)
+  { id: 1, district: 'Civic Center', x: 53.5, y: 33.0, landmark: 'West Civic Center / Worth St & Broadway' },
+  { id: 2, district: 'Civic Center', x: 62.7, y: 25.0, landmark: 'North Civic Center / Foley Square Alley' },
+  { id: 3, district: 'Civic Center', x: 68.9, y: 19.8, landmark: 'Northeast Civic Center / Chatham Square Courtyard' },
+  { id: 4, district: 'Civic Center', x: 71.7, y: 30.0, landmark: 'East Civic Center / Municipal Plaza' },
+  { id: 5, district: 'Civic Center', x: 77.0, y: 31.2, landmark: 'Brooklyn Bridge Approach West' },
+  { id: 6, district: 'Civic Center', x: 79.3, y: 36.8, landmark: 'Brooklyn Bridge Underpass' },
+  { id: 10, district: 'Civic Center', x: 56.2, y: 40.7, landmark: 'South Civic Center / City Hall Park' },
+  // Two Bridges (3 Polarizers)
+  { id: 7, district: 'Two Bridges', x: 75.4, y: 42.0, landmark: 'North Two Bridges / Pearl St Overpass' },
+  { id: 8, district: 'Two Bridges', x: 71.2, y: 47.2, landmark: 'Central Two Bridges / Madison St Courtyard' },
+  { id: 9, district: 'Two Bridges', x: 66.7, y: 50.2, landmark: 'West Two Bridges / Frankfort St Alley' },
+  // Financial District (5 Polarizers)
+  { id: 11, district: 'Financial District', x: 46.4, y: 60.0, landmark: 'North Financial District / Fulton St Plaza' },
+  { id: 12, district: 'Financial District', x: 50.5, y: 65.2, landmark: 'East Financial District / Wall St Approach' },
+  { id: 13, district: 'Financial District', x: 50.9, y: 73.0, landmark: 'Southeast Financial District / Hanover Square' },
+  { id: 14, district: 'Financial District', x: 42.5, y: 70.7, landmark: 'Southwest Financial District / Exchange Place' },
+  { id: 15, district: 'Financial District', x: 41.9, y: 62.8, landmark: 'West Financial District / Liberty St Courtyard' },
+  // Battery Park (5 Polarizers)
+  { id: 16, district: 'Battery Park', x: 28.5, y: 60.4, landmark: 'North Battery Park / World Trade Center Plaza' },
+  { id: 17, district: 'Battery Park', x: 24.7, y: 66.0, landmark: 'West Battery Park / Brookfield Esplanade' },
+  { id: 18, district: 'Battery Park', x: 26.7, y: 71.4, landmark: 'Central Battery Park / Rector St Promenade' },
+  { id: 19, district: 'Battery Park', x: 30.0, y: 78.4, landmark: 'South Battery Park / Castle Clinton Garden' },
+  { id: 20, district: 'Battery Park', x: 31.5, y: 89.4, landmark: 'South Ferry Terminal / Waterfront Pier' },
+];
+
+const POLAR_LOCATIONS: OfflineMapLocation[] = POLAR_LIGHT_PINS.map((p) => ({
+  id: p.id,
+  category_id: POLAR_CATEGORY_ID,
+  title: `Polarizer #${p.id}`,
+  latitude: 0,
+  longitude: 0,
+  pctX: p.x,
+  pctY: p.y,
+  polarizerId: p.id,
+  district: p.district,
+  overridePinId: `polarizer-${p.id}`,
+  description: `${p.district} — ${p.landmark}`,
+}));
+
+const DC_BASE = dcRawData as OfflineMapDataset;
+const NYC_BASE = nycRawData as OfflineMapDataset;
+
+export const TACTICAL_MAPS: TacticalMapDef[] = [
+  {
+    id: 'interactive-nyc',
+    cloudMapId: 'nyc',
+    title: 'New York City Interactive Map',
+    shortLabel: 'New York City',
+    imageSrc: '/maps/nyc-base-map.jpg',
+    imageAlt: 'New York City Tactical Map',
+    storageKey: 'lootwatch_map_collected_nyc',
+    bounds: {
+      minLng: -74.03093,
+      maxLng: -73.96943,
+      minLat: 40.69188,
+      maxLat: 40.72296,
+    },
+    defaultCategories: [292, 296, 308, 331],
+    dataset: NYC_BASE,
+    hasPolarLight: true,
+  },
+  {
+    id: 'interactive-dc',
+    cloudMapId: 'dc',
+    title: 'Washington D.C. Interactive Map',
+    shortLabel: 'Washington D.C.',
+    imageSrc: '/maps/dc-base-map.jpg',
+    imageAlt: 'Washington D.C. Tactical Map',
+    storageKey: 'lootwatch_map_collected_dc',
+    bounds: {
+      minLng: -77.07598,
+      maxLng: -76.99448,
+      minLat: 38.87654,
+      maxLat: 38.90865,
+    },
+    defaultCategories: [292, 296, 308, 331],
+    dataset: DC_BASE,
+    hasPolarLight: false,
+  },
+];
+
+const GROUP_LABELS: Record<number, string> = {
+  39: 'Polar Light Event',
+  40: 'Locations & Fast Travel',
+  41: 'Collectibles & SHD Tech',
+  42: 'Loot, Crates & Keys',
+  43: 'Resources & Crafting',
+  44: 'Missions, Hunters & Secrets',
+  45: 'Materials',
+};
+
+function getCategoryStyle(cat?: OfflineMapCategory): {
+  color: string;
+  glyph: MapGlyphKind;
+} {
+  if (!cat) return { color: '#94A3B8', glyph: 'crate' };
+  const title = cat.title.toLowerCase();
+  if (cat.id === POLAR_CATEGORY_ID || title.includes('polarizer')) {
+    return { color: '#06B6D4', glyph: 'snowflake' };
+  }
+  if (cat.id === 331 || title.includes('hunter')) {
+    return { color: '#EF4444', glyph: 'hunter' };
+  }
+  if (cat.id === 292 || title.includes('control point')) {
+    return { color: '#FF6B00', glyph: 'flag' };
+  }
+  if (cat.id === 296 || title.includes('safe room') || title.includes('safe house')) {
+    return { color: '#22C55E', glyph: 'house' };
+  }
+  if (cat.id === 297 || title.includes('settlement')) {
+    return { color: '#3B82F6', glyph: 'house' };
+  }
+  if (cat.id === 308 || title.includes('shd tech')) {
+    return { color: '#F97316', glyph: 'shd' };
+  }
+  if (
+    cat.id === 303 ||
+    cat.id === 302 ||
+    cat.id === 301 ||
+    cat.id === 357 ||
+    cat.id === 329 ||
+    title.includes('comms') ||
+    title.includes('echo') ||
+    title.includes('artifact') ||
+    title.includes('field data') ||
+    title.includes('trophy')
+  ) {
+    return {
+      color: cat.id === 302 || title.includes('echo') ? '#A855F7' : '#38BDF8',
+      glyph: 'comms',
+    };
+  }
+  if (
+    cat.id === 309 ||
+    cat.id === 310 ||
+    cat.id === 328 ||
+    cat.id === 334 ||
+    title.includes('mission') ||
+    title.includes('stronghold') ||
+    title.includes('assignment')
+  ) {
+    return { color: '#FACC15', glyph: 'mission' };
+  }
+  if (
+    cat.id === 324 ||
+    cat.id === 327 ||
+    title.includes('named') ||
+    title.includes('contaminated')
+  ) {
+    return { color: '#DC2626', glyph: 'skull' };
+  }
+  if (
+    cat.group_id === 42 ||
+    cat.group_id === 43 ||
+    cat.group_id === 45 ||
+    title.includes('crate') ||
+    title.includes('key') ||
+    title.includes('airdrop') ||
+    title.includes('gear') ||
+    title.includes('weapon') ||
+    title.includes('resupply') ||
+    title.includes('stash')
+  ) {
+    return { color: '#EAB308', glyph: 'crate' };
+  }
+  if (title.includes('landmark') || title.includes('checkpoint') || title.includes('extraction')) {
+    return { color: '#FF6B00', glyph: 'flag' };
+  }
+  if (title.includes('vendor') || title.includes('underground') || title.includes('hotel')) {
+    return { color: '#3B82F6', glyph: 'house' };
+  }
+  return { color: '#FACC15', glyph: 'mission' };
+}
+
+/** Crisp 1:1 SVG vector glyph matching the Canvas 2D map blips for Legend & Detail Card. */
+function MapGlyphSvg({
+  glyph,
+  className = 'w-3 h-3',
+}: {
+  glyph: MapGlyphKind | 'check';
+  className?: string;
+}) {
+  switch (glyph) {
+    case 'check':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M5 13l4.5 4.5L19 7" />
+        </svg>
+      );
+    case 'snowflake':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+          <path d="M12 2v20M3.34 7l17.32 10M20.66 7L3.34 17" />
+          <path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5" />
+        </svg>
+      );
+    case 'hunter':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M5 4l14 16M19 4L5 20" />
+          <path d="M5 9c0-2 2-4 3-4M19 9c0-2-2-4-3-4" />
+        </svg>
+      );
+    case 'flag':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+          <path d="M6 21V4" fill="none" strokeWidth="2.3" />
+          <path d="M7 4h11l-3 4.5L18 13H7z" />
+        </svg>
+      );
+    case 'house':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
+          <path d="M12 3L3 10.5h2.5V20h5v-5h3v5h5v-9.5H21L12 3z" />
+        </svg>
+      );
+    case 'shd':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
+          <polygon points="12,3 21,12 12,21 3,12" />
+          <circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case 'comms':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" aria-hidden="true">
+          <path d="M4 12v0M8 8v8M12 4v16M16 8v8M20 12v0" />
+        </svg>
+      );
+    case 'crate':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true">
+          <rect x="4" y="6" width="16" height="13" rx="2" />
+          <path d="M4 11h16M10 11v3h4v-3" />
+        </svg>
+      );
+    case 'mission':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
+          <path d="M12 2.5l2.9 6 6.6.95-4.8 4.65 1.15 6.6L12 17.55 6.15 20.7l1.15-6.6-4.8-4.65 6.6-.95z" />
+        </svg>
+      );
+    case 'skull':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
+          <path d="M12 3C7.6 3 4 6.4 4 10.6c0 2.5 1.3 4.7 3.3 6.1V20h2.8v-1.8h3.8V20h2.8v-3.3c2-1.4 3.3-3.6 3.3-6.1C20 6.4 16.4 3 12 3zm-3 9.2a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm6 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z" />
+        </svg>
+      );
+  }
+}
+
+/** Draws the matching high-contrast white custom vector icon centered at (x, y) on Canvas. */
+function drawCanvasGlyph(
+  ctx: CanvasRenderingContext2D,
+  glyph: MapGlyphKind | 'check',
+  x: number,
+  y: number,
+  r: number
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.lineWidth = Math.max(0.8, r * 0.22);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  const s = r * 0.62;
+  switch (glyph) {
+    case 'check': {
+      ctx.lineWidth = Math.max(1.1, r * 0.3);
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.72, s * 0.05);
+      ctx.lineTo(-s * 0.12, s * 0.68);
+      ctx.lineTo(s * 0.78, -s * 0.62);
+      ctx.stroke();
+      break;
+    }
+    case 'snowflake': {
+      for (let i = 0; i < 3; i++) {
+        ctx.save();
+        ctx.rotate((i * Math.PI) / 3);
+        ctx.beginPath();
+        ctx.moveTo(0, -s * 0.98);
+        ctx.lineTo(0, s * 0.98);
+        ctx.stroke();
+        // Little crystal barbs
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.28, -s * 0.62);
+        ctx.lineTo(0, -s * 0.42);
+        ctx.lineTo(s * 0.28, -s * 0.62);
+        ctx.moveTo(-s * 0.28, s * 0.62);
+        ctx.lineTo(0, s * 0.42);
+        ctx.lineTo(s * 0.28, s * 0.62);
+        ctx.stroke();
+        ctx.restore();
+      }
+      break;
+    }
+    case 'hunter': {
+      // Crossed axes / mask blades
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.72, -s * 0.72);
+      ctx.lineTo(s * 0.72, s * 0.72);
+      ctx.moveTo(s * 0.72, -s * 0.72);
+      ctx.lineTo(-s * 0.72, s * 0.72);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(-s * 0.56, -s * 0.56, s * 0.28, -Math.PI * 0.7, Math.PI * 0.1);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(s * 0.56, -s * 0.56, s * 0.28, Math.PI * 0.9, Math.PI * 1.7);
+      ctx.stroke();
+      break;
+    }
+    case 'flag': {
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.45, s * 0.85);
+      ctx.lineTo(-s * 0.45, -s * 0.82);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.4, -s * 0.78);
+      ctx.lineTo(s * 0.76, -s * 0.42);
+      ctx.lineTo(-s * 0.4, s * 0.02);
+      ctx.closePath();
+      ctx.fill();
+      break;
+    }
+    case 'house': {
+      ctx.beginPath();
+      ctx.moveTo(0, -s * 0.82);
+      ctx.lineTo(s * 0.82, -s * 0.08);
+      ctx.lineTo(s * 0.58, -s * 0.08);
+      ctx.lineTo(s * 0.58, s * 0.74);
+      ctx.lineTo(s * 0.18, s * 0.74);
+      ctx.lineTo(s * 0.18, s * 0.22);
+      ctx.lineTo(-s * 0.18, s * 0.22);
+      ctx.lineTo(-s * 0.18, s * 0.74);
+      ctx.lineTo(-s * 0.58, s * 0.74);
+      ctx.lineTo(-s * 0.58, -s * 0.08);
+      ctx.lineTo(-s * 0.82, -s * 0.08);
+      ctx.closePath();
+      ctx.fill();
+      break;
+    }
+    case 'shd': {
+      // SHD Phoenix Diamond
+      ctx.beginPath();
+      ctx.moveTo(0, -s * 0.92);
+      ctx.lineTo(s * 0.92, 0);
+      ctx.lineTo(0, s * 0.92);
+      ctx.lineTo(-s * 0.92, 0);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, s * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case 'comms': {
+      // Audio waveform bars
+      const bars = [
+        { ox: -0.68, h: 0.34 },
+        { ox: -0.34, h: 0.78 },
+        { ox: 0, h: 0.54 },
+        { ox: 0.34, h: 0.88 },
+        { ox: 0.68, h: 0.34 },
+      ];
+      ctx.beginPath();
+      for (const bar of bars) {
+        ctx.moveTo(bar.ox * s, -bar.h * s);
+        ctx.lineTo(bar.ox * s, bar.h * s);
+      }
+      ctx.stroke();
+      break;
+    }
+    case 'crate': {
+      ctx.strokeRect(-s * 0.72, -s * 0.54, s * 1.44, s * 1.08);
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.72, -s * 0.08);
+      ctx.lineTo(s * 0.72, -s * 0.08);
+      ctx.stroke();
+      ctx.fillRect(-s * 0.16, -s * 0.2, s * 0.32, s * 0.34);
+      break;
+    }
+    case 'mission': {
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const ang = (i * Math.PI) / 5 - Math.PI / 2;
+        const rad = i % 2 === 0 ? s * 0.92 : s * 0.4;
+        const px = Math.cos(ang) * rad;
+        const py = Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      break;
+    }
+    case 'skull': {
+      ctx.beginPath();
+      ctx.arc(0, -s * 0.12, s * 0.64, Math.PI * 0.85, Math.PI * 2.15);
+      ctx.lineTo(s * 0.38, s * 0.72);
+      ctx.lineTo(-s * 0.38, s * 0.72);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#090B0F';
+      ctx.beginPath();
+      ctx.arc(-s * 0.24, -s * 0.08, s * 0.16, 0, Math.PI * 2);
+      ctx.arc(s * 0.24, -s * 0.08, s * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+  }
+  ctx.restore();
+}
+
+function loadCheckedIds(storageKey: string): number[] {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed)
+      ? parsed.filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCheckedIds(storageKey: string, ids: number[]): void {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(ids));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+/** Loads Polarizer IDs and automatically clears them if a new 08:00 UTC daily cycle has started. */
+function loadPolarizersWithDailyReset(now: Date): { ids: number[]; didReset: boolean } {
+  const currentCycle = getCurrentUtc08ResetCycleId(now);
+  try {
+    const storedCycle = localStorage.getItem(POLAR_CYCLE_STORAGE_KEY);
+    if (storedCycle !== currentCycle) {
+      localStorage.setItem(POLAR_STORAGE_KEY, JSON.stringify([]));
+      localStorage.setItem(POLAR_CYCLE_STORAGE_KEY, currentCycle);
+      return { ids: [], didReset: storedCycle !== null };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return { ids: loadCheckedIds(POLAR_STORAGE_KEY), didReset: false };
+}
 
 interface PersistedMapFilterState {
   activeCategoriesByMap?: Record<string, number[]>;
-  polarLightEnabled?: boolean;
   hideCollected?: boolean;
 }
 
@@ -101,386 +598,25 @@ function loadPersistedMapFilters(): PersistedMapFilterState {
   }
 }
 
-const MIN_ZOOM = 1.0;
-const MAX_ZOOM = 4.5;
-const ZOOM_STEP = 0.35;
-
-/** All 20 Polar Light Event Polarizer pins mapped onto Manhattan (NYC) unified geo space. */
-const POLAR_LIGHT_PINS: Array<{
-  id: number;
-  region: string;
-  lat: number;
-  lng: number;
-}> = [
-  // Civic Center
-  { id: 1, region: 'Civic Center', lat: 40.712617, lng: -74.004987 },
-  { id: 2, region: 'Civic Center', lat: 40.714104, lng: -74.001262 },
-  { id: 3, region: 'Civic Center', lat: 40.715071, lng: -73.998751 },
-  { id: 4, region: 'Civic Center', lat: 40.713174, lng: -73.997617 },
-  { id: 5, region: 'Civic Center', lat: 40.712951, lng: -73.995471 },
-  { id: 6, region: 'Civic Center', lat: 40.71191, lng: -73.994539 },
-  { id: 10, region: 'Civic Center', lat: 40.711185, lng: -74.003894 },
-  // Two Bridges
-  { id: 7, region: 'Two Bridges', lat: 40.710943, lng: -73.996119 },
-  { id: 8, region: 'Two Bridges', lat: 40.709977, lng: -73.997819 },
-  { id: 9, region: 'Two Bridges', lat: 40.709419, lng: -73.999642 },
-  // Financial District
-  { id: 11, region: 'Financial District', lat: 40.707597, lng: -74.007862 },
-  { id: 12, region: 'Financial District', lat: 40.70663, lng: -74.006202 },
-  { id: 13, region: 'Financial District', lat: 40.705179, lng: -74.00604 },
-  { id: 14, region: 'Financial District', lat: 40.705607, lng: -74.009442 },
-  { id: 15, region: 'Financial District', lat: 40.707076, lng: -74.009685 },
-  // Battery Park
-  { id: 16, region: 'Battery Park', lat: 40.707522, lng: -74.015111 },
-  { id: 17, region: 'Battery Park', lat: 40.706481, lng: -74.01665 },
-  { id: 18, region: 'Battery Park', lat: 40.705477, lng: -74.01584 },
-  { id: 19, region: 'Battery Park', lat: 40.704175, lng: -74.014503 },
-  { id: 20, region: 'Battery Park', lat: 40.70213, lng: -74.013896 },
-];
-
-const POLAR_FEATURED_CATEGORY: OfflineMapCategory = {
-  id: POLAR_CATEGORY_ID,
-  group_id: 39,
-  title: 'Polar Light Event (20 Polarizers)',
-  icon: 'snowflake',
-};
-
-const POLAR_LOCATIONS: OfflineMapLocation[] = POLAR_LIGHT_PINS.map((pin) => ({
-  id: POLAR_LOCATION_ID_OFFSET + pin.id,
-  category_id: POLAR_CATEGORY_ID,
-  title: `Polarizer #${pin.id}`,
-  latitude: pin.lat,
-  longitude: pin.lng,
-  polarizerId: pin.id,
-  region: pin.region,
-  description: `**Event:** Polar Light (Ends Jan 7, 2027 · 08:00 UTC)\n**District:** ${pin.region}\nCollect all 20 Polarizers across Lower Manhattan before Polar & Treasury keys expire.`,
-}));
-
-const GROUP_LABELS: Record<number, string> = {
-  39: 'Limited Event',
-  40: 'Locations & Zones',
-  41: 'Collectibles & Tech',
-  42: 'Loot & Crates',
-  43: 'Resources',
-  44: 'Activities & Secrets',
-  45: 'Crafting Materials',
-};
-
-const CATEGORY_COLOR_BY_ID: Record<number, string> = {
-  [POLAR_CATEGORY_ID]: '#22d3ee', // Polar Light Event (cyan snowflake)
-  292: '#f97316', // Control Point (amber-orange)
-  293: '#fb923c', // Checkpoint
-  294: '#facc15', // Extraction Area
-  295: '#f59e0b', // Landmark
-  296: '#10b981', // Safe Room (emerald)
-  297: '#34d399', // Settlement
-  299: '#94a3b8', // Underground
-  300: '#fde047', // Vendor
-  301: '#c084fc', // Artifact
-  302: '#a855f7', // Echo
-  303: '#38bdf8', // Comms
-  304: '#fbbf24', // Key
-  305: '#eab308', // Locked Crate
-  306: '#60a5fa', // Airdrop: Gear
-  307: '#2dd4bf', // SHD Terminal
-  308: '#38bdf8', // SHD Tech (sky cyan)
-  309: '#3b82f6', // Main Mission
-  310: '#60a5fa', // Side Mission
-  311: '#94a3b8', // Miscellaneous
-  312: '#eab308', // Weapon Crate
-  313: '#a3e635', // Gear
-  314: '#4ade80', // Food
-  315: '#60a5fa', // Components
-  316: '#38bdf8', // Water
-  317: '#cbd5e1', // Minor Loot
-  318: '#a78bfa', // Airdrop: Other
-  319: '#fb7185', // Grenade Resupply
-  320: '#fbbf24', // Ammo Resupply
-  321: '#34d399', // Armor Resupply
-  322: '#f472b6', // Special Ammo
-  323: '#94a3b8', // Stash
-  324: '#f43f5e', // Named Enemy
-  325: '#e879f9', // Easter Egg
-  326: '#c084fc', // Electronic / Ceramic
-  327: '#ef4444', // Contaminated Zone
-  328: '#f97316', // Stronghold
-  329: '#f472b6', // Backpack Trophy
-  330: '#86efac', // Resource Crate
-  331: '#ef4444', // Hunter (crimson)
-  332: '#d946ef', // Hydden Hotel
-  333: '#2dd4bf', // Snitch
-  334: '#f43f5e', // Secret Mission
-  353: '#93c5fd', // Titanium / Steel
-  354: '#a78bfa', // Carbon Fibre / Poly
-  355: '#84cc16', // Olive Weapon Crate
-  356: '#38bdf8', // Assignment
-  357: '#67e8f9', // Field Data
-  962: '#f472b6', // Graffiti
-};
-
-const GROUP_FALLBACK_COLOR: Record<number, string> = {
-  39: '#22d3ee',
-  40: '#f59e0b',
-  41: '#38bdf8',
-  42: '#eab308',
-  43: '#4ade80',
-  44: '#ef4444',
-  45: '#a78bfa',
-};
-
-function getCategoryColor(cat?: OfflineMapCategory): string {
-  if (!cat) return '#94a3b8';
-  return CATEGORY_COLOR_BY_ID[cat.id] ?? GROUP_FALLBACK_COLOR[cat.group_id] ?? '#94a3b8';
-}
-
-const NYC_BASE = nycRawData as OfflineMapDataset;
-const DC_BASE = dcRawData as OfflineMapDataset;
-
-const MERGED_NYC_DATASET: OfflineMapDataset = {
-  categories: [POLAR_FEATURED_CATEGORY, ...NYC_BASE.categories],
-  locations: [...NYC_BASE.locations, ...POLAR_LOCATIONS],
-};
-
-export const TACTICAL_MAPS: TacticalMapDef[] = [
-  {
-    id: 'interactive-nyc',
-    title: 'Manhattan (NYC) + Polar Light Event',
-    shortLabel: 'Manhattan (NYC)',
-    badge: 'OFFLINE MAP',
-    imageSrc: '/maps/nyc-base-map.jpg',
-    imageAlt: 'Manhattan New York City Tactical Map',
-    storageKey: 'lootwatch_map_collected_nyc',
-    defaultBounds: {
-      minLng: -74.03093,
-      maxLng: -73.96943,
-      minLat: 40.69188,
-      maxLat: 40.72296,
-    },
-    referenceAspectRatio: 1592 / 1091,
-    defaultCategories: [292, 296, 308, 331],
-    dataset: MERGED_NYC_DATASET,
-    hasPolarizers: true,
-  },
-  {
-    id: 'interactive-dc',
-    title: 'Washington D.C. Interactive Map',
-    shortLabel: 'Washington D.C.',
-    badge: 'OFFLINE MAP',
-    imageSrc: '/maps/dc-base-map.jpg',
-    imageAlt: 'Washington D.C. Tactical Map',
-    storageKey: 'lootwatch_map_collected_dc',
-    defaultBounds: {
-      minLng: -77.07598,
-      maxLng: -76.99448,
-      minLat: 38.87654,
-      maxLat: 38.90865,
-    },
-    referenceAspectRatio: 2614 / 1261,
-    defaultCategories: [292, 296, 308, 331],
-    dataset: DC_BASE,
-    hasPolarizers: false,
-  },
-];
-
-function mercY(lat: number): number {
-  const clampedLat = Math.max(-85, Math.min(85, lat));
-  return Math.log(Math.tan(Math.PI / 4 + (clampedLat * Math.PI) / 360));
-}
-
-/**
- * Automatic mathematical Web Mercator projection mapped cleanly onto the loaded
- * base image's exact native aspect ratio (naturalWidth / naturalHeight).
- */
-function projectAutoPercent(
-  lat: number,
-  lng: number,
-  bounds: GeoBounds,
-  referenceAspect: number,
-  naturalSize: { w: number; h: number } | null
-): { x: number; y: number } {
-  const rawX = ((lng - bounds.minLng) / (bounds.maxLng - bounds.minLng)) * 100;
-  const yMin = mercY(bounds.minLat);
-  const yMax = mercY(bounds.maxLat);
-  const rawY = ((yMax - mercY(lat)) / (yMax - yMin)) * 100;
-
-  if (!naturalSize || naturalSize.w <= 0 || naturalSize.h <= 0) {
-    return { x: rawX, y: rawY };
-  }
-
-  // Compensate automatically if image aspect ratio ever differs from reference bounds
-  const actualAspect = naturalSize.w / naturalSize.h;
-  const aspectDelta = actualAspect / referenceAspect;
-  if (Math.abs(aspectDelta - 1) < 0.002) {
-    return { x: rawX, y: rawY };
-  }
-  if (aspectDelta > 1) {
-    // Wider image than reference: center horizontally
-    const scale = 1 / aspectDelta;
-    return { x: 50 + (rawX - 50) * scale, y: rawY };
-  }
-  // Taller image than reference: center vertically
-  return { x: rawX, y: 50 + (rawY - 50) * aspectDelta };
-}
-
-function clampZoom(z: number): number {
-  return Math.round(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z)) * 100) / 100;
-}
-
-function clampPanToBounds(
-  x: number,
-  y: number,
-  zoom: number,
-  viewportW: number,
-  viewportH: number
-): { x: number; y: number } {
-  if (zoom <= 1 || viewportW <= 0 || viewportH <= 0) {
-    return { x: 0, y: 0 };
-  }
-  const minX = viewportW - viewportW * zoom;
-  const minY = viewportH - viewportH * zoom;
-  return {
-    x: Math.min(0, Math.max(minX, x)),
-    y: Math.min(0, Math.max(minY, y)),
-  };
-}
-
-function loadCheckedIds(storageKey: string): number[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = window.localStorage.getItem(storageKey);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.map((n) => Number(n)).filter((n) => Number.isFinite(n) && n > 0);
-  } catch {
-    return [];
-  }
-}
-
-function saveCheckedIds(storageKey: string, ids: number[]): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(storageKey, JSON.stringify(ids));
-  } catch {
-    // Ignore storage quota or private browsing errors
-  }
-}
-
-/** Draw a razor-sharp 6-point snowflake vector glyph directly onto the canvas. */
-function drawSnowflakeGlyph(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  radius: number,
-  color: string
-) {
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(1.25, radius * 0.24);
-  ctx.lineCap = 'round';
-  for (let i = 0; i < 6; i++) {
-    const angle = (i * Math.PI) / 3 - Math.PI / 2;
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(cx + cos * radius, cy + sin * radius);
-    const bx = cx + cos * (radius * 0.62);
-    const by = cy + sin * (radius * 0.62);
-    const branchLen = radius * 0.34;
-    ctx.moveTo(bx, by);
-    ctx.lineTo(
-      bx + Math.cos(angle + Math.PI / 3) * branchLen,
-      by + Math.sin(angle + Math.PI / 3) * branchLen
-    );
-    ctx.moveTo(bx, by);
-    ctx.lineTo(
-      bx + Math.cos(angle - Math.PI / 3) * branchLen,
-      by + Math.sin(angle - Math.PI / 3) * branchLen
-    );
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-/** Draw a crisp vector checkmark centered at (cx, cy). */
-function drawCheckmark(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  size: number,
-  color: string,
-  lineWidth: number
-) {
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = lineWidth;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(cx - size * 0.48, cy + size * 0.04);
-  ctx.lineTo(cx - size * 0.12, cy + size * 0.4);
-  ctx.lineTo(cx + size * 0.52, cy - size * 0.36);
-  ctx.stroke();
-  ctx.restore();
-}
-
-/**
- * Safely render basic markdown (**bold**, *italic*, _italic_) inside description text
- * as React nodes with zero raw HTML injection and zero external URLs.
- */
-function renderSafeDescription(text: string): React.ReactNode {
-  const lines = text.split('\n');
-  return lines.map((line, lineIdx) => {
-    const trimmed = line.trim();
-    if (!trimmed) return <div key={`sp-${lineIdx}`} className="h-1.5" />;
-
-    const parts: React.ReactNode[] = [];
-    const regex = /(\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_)/g;
-    let lastIndex = 0;
-    let match: RegExpExecArray | null;
-    let tokenIdx = 0;
-
-    while ((match = regex.exec(trimmed)) !== null) {
-      if (match.index > lastIndex) {
-        parts.push(trimmed.slice(lastIndex, match.index));
-      }
-      const token = match[0];
-      if (
-        (token.startsWith('**') && token.endsWith('**')) ||
-        (token.startsWith('__') && token.endsWith('__'))
-      ) {
-        parts.push(
-          <strong key={`t-${lineIdx}-${tokenIdx++}`} className="font-semibold text-white">
-            {token.slice(2, -2)}
-          </strong>
-        );
-      } else {
-        parts.push(
-          <em key={`t-${lineIdx}-${tokenIdx++}`} className="italic text-slate-200">
-            {token.slice(1, -1)}
-          </em>
-        );
-      }
-      lastIndex = regex.lastIndex;
-    }
-    if (lastIndex < trimmed.length) {
-      parts.push(trimmed.slice(lastIndex));
-    }
-    return (
-      <p key={`ln-${lineIdx}`} className="leading-relaxed">
-        {parts}
-      </p>
-    );
-  });
+function renderSafeDescription(raw: string): React.ReactNode {
+  const cleaned = raw
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '$1')
+    .replace(/\*\*/g, '')
+    .trim();
+  return cleaned.split(/\n+/).map((line, i) => (
+    <p key={`desc-${i}`} className="leading-snug">
+      {line.trim()}
+    </p>
+  ));
 }
 
 interface MapsTabProps {
   isWide: boolean;
   onToggleWide: () => void;
-  initialMapId?: TacticalMapDef['id'];
+  initialMapId?: TacticalMapId;
   miniMode?: boolean;
-  onPullOutMiniMap?: (mapId: TacticalMapDef['id']) => void;
+  onPullOutMiniMap?: (mapId: TacticalMapId) => void;
+  enablePinDragEditor?: boolean;
 }
 
 export function MapsTab({
@@ -489,68 +625,106 @@ export function MapsTab({
   initialMapId,
   miniMode = false,
   onPullOutMiniMap,
+  enablePinDragEditor = false,
 }: MapsTabProps) {
-  const [activeMapId, setActiveMapId] = useState<TacticalMapDef['id']>(
-    initialMapId ?? 'interactive-nyc'
+  const dragEditorActive = Boolean(enablePinDragEditor) && !miniMode;
+  const [activeMapId, setActiveMapId] = useState<TacticalMapId>(
+    initialMapId === 'interactive-dc' ? 'interactive-dc' : 'interactive-nyc'
   );
   useEffect(() => {
     if (initialMapId) {
-      setActiveMapId(initialMapId);
+      setActiveMapId(initialMapId === 'interactive-dc' ? 'interactive-dc' : 'interactive-nyc');
     }
   }, [initialMapId]);
+
   const activeMap = useMemo(
     () => TACTICAL_MAPS.find((m) => m.id === activeMapId) ?? TACTICAL_MAPS[0],
     [activeMapId]
   );
 
-  // Live 1s UTC clock for Polar Light Event countdown (auto-defaults OFF once event ends)
+  // Signal B: Keep Rust Discord Rich Presence synced whenever a map tab is active/switched
+  const handleSelectMapTab = useCallback((nextId: TacticalMapId) => {
+    setActiveMapId(nextId);
+    const label =
+      nextId === 'interactive-dc' ? 'Washington D.C.' : 'Lower Manhattan (NYC)';
+    void setActiveGameMap(label);
+  }, []);
+
+  // Polar Light Event overlay toggle (defaults ON on New York City map)
+  const [polarLightEnabled, setPolarLightEnabled] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem(POLAR_ENABLED_STORAGE_KEY);
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const [polarChecklistOpen, setPolarChecklistOpen] = useState(false);
+
+  const togglePolarLight = useCallback(() => {
+    setPolarLightEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(POLAR_ENABLED_STORAGE_KEY, String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
+  // Live 1s UTC clock for Polar Light Event countdown + automatic 08:00 UTC daily reset
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const cycleRef = useRef<string>(getCurrentUtc08ResetCycleId(new Date()));
+
+  const [polarizerChecked, setPolarizerChecked] = useState<number[]>(() => {
+    const res = loadPolarizersWithDailyReset(new Date());
+    return res.ids;
+  });
+
+  const [checkedByMap, setCheckedByMap] = useState<Record<string, number[]>>(() => {
+    const init: Record<string, number[]> = {};
+    for (const m of TACTICAL_MAPS) {
+      init[m.id] = loadCheckedIds(m.storageKey);
+    }
+    return init;
+  });
+
+  // Check daily 08:00 UTC rollover on mount AND every 1 second
+  useEffect(() => {
+    const checkReset = () => {
+      const now = new Date();
+      const nextCycle = getCurrentUtc08ResetCycleId(now);
+      if (nextCycle !== cycleRef.current) {
+        cycleRef.current = nextCycle;
+        setPolarizerChecked([]);
+        try {
+          localStorage.setItem(POLAR_STORAGE_KEY, JSON.stringify([]));
+          localStorage.setItem(POLAR_CYCLE_STORAGE_KEY, nextCycle);
+        } catch {
+          // ignore
+        }
+      }
+      if (!miniMode && document.visibilityState === 'visible') {
+        setNowMs(now.getTime());
+      }
+    };
+    checkReset();
+    const id = window.setInterval(checkReset, 1000);
+    return () => window.clearInterval(id);
+  }, [miniMode]);
+
+  const dailyResetInfo = useMemo(() => {
+    const d = getDailyResetCountdown(new Date(nowMs));
+    return `${String(d.hours).padStart(2, '0')}h ${String(d.minutes).padStart(2, '0')}m`;
+  }, [nowMs]);
+
   const polarLightCountdown = useMemo(
     () => getPolarLightEventCountdown(new Date(nowMs)),
     [nowMs]
   );
 
-  // Default ON while event is active; default OFF once 2027-01-07T08:00:00Z passes
-  const [polarLightEnabled, setPolarLightEnabled] = useState<boolean>(() => {
-    const saved = loadPersistedMapFilters();
-    if (typeof saved.polarLightEnabled === 'boolean') return saved.polarLightEnabled;
-    return Date.now() < POLAR_LIGHT_END_UTC_MS;
-  });
-  const autoEndedRef = useRef(Date.now() >= POLAR_LIGHT_END_UTC_MS);
-
-  useEffect(() => {
-    if (miniMode) return;
-    const tick = () => {
-      if (document.visibilityState !== 'visible') return;
-      const t = Date.now();
-      setNowMs(t);
-      if (t >= POLAR_LIGHT_END_UTC_MS && !autoEndedRef.current) {
-        autoEndedRef.current = true;
-        setPolarLightEnabled(false);
-      }
-    };
-    const id = window.setInterval(tick, 1000);
-    return () => window.clearInterval(id);
-  }, [miniMode]);
-
-  // Automatically read base artwork natural dimensions for exact mathematical projection
-  const [naturalSizeByMap, setNaturalSizeByMap] = useState<
-    Record<string, { w: number; h: number }>
-  >({});
-
-  // Collected IDs for D.C. & NYC maps
-  const [checkedByMap, setCheckedByMap] = useState<Record<string, number[]>>(() => {
-    const init: Record<string, number[]> = {};
-    for (const m of TACTICAL_MAPS) init[m.id] = loadCheckedIds(m.storageKey);
-    return init;
-  });
-
-  // Dedicated persistent checklist for the 20 Polar Light Event Polarizers
-  const [polarizerChecked, setPolarizerChecked] = useState<number[]>(() =>
-    loadCheckedIds(POLAR_STORAGE_KEY)
-  );
-
-  // Active regular category filters per map (Control Points, Safe Rooms, SHD Tech, Hunters)
+  // Active category filters per map (persisted so mini-pin-window inherits user filters)
   const [activeCategoriesByMap, setActiveCategoriesByMap] = useState<Record<string, number[]>>(() => {
     const saved = loadPersistedMapFilters().activeCategoriesByMap;
     const init: Record<string, number[]> = {};
@@ -564,35 +738,103 @@ export function MapsTab({
     return init;
   });
 
-  const [zoomUi, setZoomUi] = useState<number>(1);
-  const [isZoomedOrPanned, setIsZoomedOrPanned] = useState<boolean>(false);
-  const [isPanning, setIsPanning] = useState(false);
-
+  const [hideCollected, setHideCollected] = useState<boolean>(() =>
+    Boolean(loadPersistedMapFilters().hideCollected)
+  );
   const [legendOpen, setLegendOpen] = useState(false);
-  const [checklistOpen, setChecklistOpen] = useState(false);
-  const [hideCollected, setHideCollected] = useState<boolean>(() => {
-    const saved = loadPersistedMapFilters();
-    return Boolean(saved.hideCollected);
-  });
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedLocationId, setSelectedLocationId] = useState<number | null>(null);
+  const [selectedPinId, setSelectedPinId] = useState<number | null>(null);
+  const [zoomUi, setZoomUi] = useState(1);
+  const [isPanning, setIsPanning] = useState(false);
+  const [imgLoadedSize, setImgLoadedSize] = useState<{ w: number; h: number } | null>(null);
 
-  // Persist map filter layer so mini-pin-window opens with exact user-selected filters
+  // Live cloud pin overrides synced from Supabase `map_pin_overrides`
+  const [pinOverrides, setPinOverrides] = useState<
+    Record<string, { x: number; y: number }>
+  >(() => {
+    const init: Record<string, { x: number; y: number }> = {};
+    for (const row of loadCachedMapPinOverrides()) {
+      init[`${row.map_id}:${row.pin_id}`] = { x: row.x, y: row.y };
+    }
+    return init;
+  });
+
+  // Unsaved owner drag-editor adjustments (kept separate until "Publish Pin Positions Live")
+  const [draftOverrides, setDraftOverrides] = useState<
+    Record<string, { map_id: string; pin_id: string; x: number; y: number }>
+  >({});
+  const [draggingPinId, setDraggingPinId] = useState<number | null>(null);
+  const [activeDragCoords, setActiveDragCoords] = useState<{
+    pinId: string;
+    title: string;
+    x: number;
+    y: number;
+  } | null>(null);
+  const [isPublishingPins, setIsPublishingPins] = useState(false);
+  const [publishBanner, setPublishBanner] = useState<{
+    kind: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void fetchMapPinOverrides().then((rows) => {
+      if (!active || rows.length === 0) return;
+      const next: Record<string, { x: number; y: number }> = {};
+      for (const row of rows) {
+        next[`${row.map_id}:${row.pin_id}`] = { x: row.x, y: row.y };
+      }
+      setPinOverrides(next);
+    });
+
+    const unsubscribe = subscribeMapPinOverrides((evt) => {
+      if (!active) return;
+      if (evt.type === 'DELETE' && evt.mapId && evt.pinId) {
+        const key = `${evt.mapId}:${evt.pinId}`;
+        setPinOverrides((prev) => {
+          if (!(key in prev)) return prev;
+          const copy = { ...prev };
+          delete copy[key];
+          return copy;
+        });
+        return;
+      }
+      if (evt.row) {
+        const row = evt.row;
+        setPinOverrides((prev) => ({
+          ...prev,
+          [`${row.map_id}:${row.pin_id}`]: { x: row.x, y: row.y },
+        }));
+      }
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!publishBanner || publishBanner.kind !== 'success') return;
+    const t = window.setTimeout(() => setPublishBanner(null), 3600);
+    return () => window.clearTimeout(t);
+  }, [publishBanner]);
+
+  // Save filter state across main overlay & mini-pin-window
   useEffect(() => {
     if (miniMode) return;
     try {
       const state: PersistedMapFilterState = {
         activeCategoriesByMap,
-        polarLightEnabled,
         hideCollected,
       };
       localStorage.setItem(MAP_FILTER_STATE_STORAGE_KEY, JSON.stringify(state));
     } catch {
-      // ignore storage limits
+      // ignore
     }
-  }, [activeCategoriesByMap, hideCollected, miniMode, polarLightEnabled]);
+  }, [activeCategoriesByMap, hideCollected, miniMode]);
 
-  // Sync live filter & checkmark updates across main overlay and mini-pin-window
+  // Live cross-window storage sync
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key === MAP_FILTER_STATE_STORAGE_KEY) {
@@ -603,41 +845,32 @@ export function MapsTab({
             ...saved.activeCategoriesByMap,
           }));
         }
-        if (typeof saved.polarLightEnabled === 'boolean') {
-          setPolarLightEnabled(saved.polarLightEnabled);
-        }
         if (typeof saved.hideCollected === 'boolean') {
           setHideCollected(saved.hideCollected);
         }
-      } else if (e.key === POLAR_STORAGE_KEY) {
-        setPolarizerChecked(loadCheckedIds(POLAR_STORAGE_KEY));
+      } else if (e.key === POLAR_STORAGE_KEY || e.key === POLAR_CYCLE_STORAGE_KEY) {
+        setPolarizerChecked(loadPolarizersWithDailyReset(new Date()).ids);
+      } else if (e.key === POLAR_ENABLED_STORAGE_KEY) {
+        setPolarLightEnabled(e.newValue === null ? true : e.newValue === 'true');
       } else if (e.key && TACTICAL_MAPS.some((m) => m.storageKey === e.key)) {
         const next: Record<string, number[]> = {};
-        for (const m of TACTICAL_MAPS) next[m.id] = loadCheckedIds(m.storageKey);
+        for (const m of TACTICAL_MAPS) {
+          next[m.id] = loadCheckedIds(m.storageKey);
+        }
         setCheckedByMap(next);
       }
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, []);
-  const [hoverInfo, setHoverInfo] = useState<{
-    title: string;
-    catTitle: string;
-    color: string;
-    collected: boolean;
-    x: number;
-    y: number;
-  } | null>(null);
 
-  // High-FPS DOM & mutable transform refs (zero React re-renders during pan/wheel!)
-  const viewportRef = useRef<HTMLDivElement | null>(null);
-  const imageLayerRef = useRef<HTMLDivElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  // Load current map image for locked native-resolution Canvas rendering
   const imgRef = useRef<HTMLImageElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
 
-  const zoomRef = useRef<number>(1);
+  const zoomRef = useRef(1);
   const panRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-  const stageSizeRef = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
   const rafRef = useRef<number | null>(null);
   const panDragRef = useRef<{
     pointerId: number;
@@ -646,24 +879,44 @@ export function MapsTab({
     originX: number;
     originY: number;
     moved: boolean;
-    captured: boolean;
   } | null>(null);
-  const suppressClickRef = useRef(false);
-  const hoveredIdRef = useRef<number | null>(null);
+  const pinDragRef = useRef<{
+    pointerId: number;
+    pinId: number;
+    overridePinId: string;
+    title: string;
+    moved: boolean;
+  } | null>(null);
 
-  const polarizerCheckedSet = useMemo(() => new Set<number>(polarizerChecked), [polarizerChecked]);
-  const mapCheckedSet = useMemo(
-    () => new Set<number>(checkedByMap[activeMap.id] ?? []),
-    [checkedByMap, activeMap.id]
-  );
+  const [hoveredPinId, setHoveredPinId] = useState<number | null>(null);
 
-  const isLocationCollected = useCallback(
-    (loc: OfflineMapLocation): boolean => {
-      if (loc.polarizerId !== undefined) return polarizerCheckedSet.has(loc.polarizerId);
-      return mapCheckedSet.has(loc.id);
-    },
-    [polarizerCheckedSet, mapCheckedSet]
-  );
+  // Reset pan/zoom/selection when switching maps
+  useEffect(() => {
+    zoomRef.current = 1;
+    panRef.current = { x: 0, y: 0 };
+    setZoomUi(1);
+    setSelectedPinId(null);
+    setHoveredPinId(null);
+    setImgLoadedSize(null);
+    setSearchQuery('');
+
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      imgRef.current = img;
+      const canvas = canvasRef.current;
+      if (canvas) {
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+      }
+      setImgLoadedSize({ w: img.naturalWidth, h: img.naturalHeight });
+    };
+    img.src = activeMap.imageSrc;
+
+    return () => {
+      img.onload = null;
+    };
+  }, [activeMap.imageSrc]);
 
   const categoryById = useMemo(() => {
     const map = new Map<number, OfflineMapCategory>();
@@ -671,290 +924,246 @@ export function MapsTab({
     return map;
   }, [activeMap]);
 
-  // Effective active categories include Polar Light Event strictly when polarLightEnabled is ON
   const activeCategorySet = useMemo(() => {
-    const set = new Set<number>(activeCategoriesByMap[activeMap.id] ?? []);
-    if (activeMap.hasPolarizers) {
-      if (polarLightEnabled) set.add(POLAR_CATEGORY_ID);
-      else set.delete(POLAR_CATEGORY_ID);
-    }
-    return set;
-  }, [activeCategoriesByMap, activeMap, polarLightEnabled]);
+    return new Set(activeCategoriesByMap[activeMap.id] ?? activeMap.defaultCategories);
+  }, [activeCategoriesByMap, activeMap]);
 
-  const activeNaturalSize = naturalSizeByMap[activeMap.id] ?? null;
+  const checkedSet = useMemo(() => {
+    return new Set(checkedByMap[activeMap.id] ?? []);
+  }, [activeMap, checkedByMap]);
 
-  // Automatically project all coordinates onto the base artwork's exact native aspect ratio
-  const allProjectedPins = useMemo<ProjectedPin[]>(() => {
-    const out: ProjectedPin[] = [];
+  const polarizerCheckedSet = useMemo(
+    () => new Set(polarizerChecked),
+    [polarizerChecked]
+  );
+
+  // Project every pin directly onto locked native image pixel coordinates (worldX, worldY).
+  // Draft drag edits override live Supabase `map_pin_overrides` (map_id='nyc'|'dc'),
+  // which override default coordinates for BOTH standard pins AND all 20 Polarizers.
+  const allWorldPins = useMemo<WorldPin[]>(() => {
+    if (!imgLoadedSize) return [];
+    const { w, h } = imgLoadedSize;
+    const out: WorldPin[] = [];
+
+    // 1. Standard NYC or D.C. markers
+    const b = activeMap.bounds;
     for (const loc of activeMap.dataset.locations) {
-      const { x, y } = projectAutoPercent(
-        loc.latitude,
-        loc.longitude,
-        activeMap.defaultBounds,
-        activeMap.referenceAspectRatio,
-        activeNaturalSize
-      );
+      const overridePinId = String(loc.id);
+      const overrideKey = `${activeMap.cloudMapId}:${overridePinId}`;
+      const draft = draftOverrides[overrideKey];
+      const cloud = pinOverrides[overrideKey];
+      let worldX = 0;
+      let worldY = 0;
+
+      if (draft) {
+        worldX = (draft.x / 100) * w;
+        worldY = (draft.y / 100) * h;
+      } else if (cloud) {
+        worldX = (cloud.x / 100) * w;
+        worldY = (cloud.y / 100) * h;
+      } else {
+        const normX = (loc.longitude - b.minLng) / (b.maxLng - b.minLng);
+        // Linear affine Y inverted because higher latitude is further north (top)
+        const normY = (b.maxLat - loc.latitude) / (b.maxLat - b.minLat);
+        if (normX < -0.02 || normX > 1.02 || normY < -0.02 || normY > 1.02) continue;
+        worldX = normX * w;
+        worldY = normY * h;
+      }
+
       const cat = categoryById.get(loc.category_id);
+      const { color, glyph } = getCategoryStyle(cat);
       out.push({
         loc,
-        x,
-        y,
-        color: getCategoryColor(cat),
-        catTitle: cat?.title ?? 'Marker',
-        isPolarizer: loc.polarizerId !== undefined,
+        worldX,
+        worldY,
+        color,
+        glyph,
+        catTitle: cat?.title ?? 'Location',
+        isPolarizer: false,
+        overridePinId,
       });
     }
-    return out;
-  }, [activeMap, activeNaturalSize, categoryById]);
 
-  const categoryStats = useMemo(() => {
-    const stats = new Map<number, { total: number; collected: number }>();
-    for (const c of activeMap.dataset.categories) {
-      stats.set(c.id, { total: 0, collected: 0 });
-    }
-    for (const loc of activeMap.dataset.locations) {
-      const entry = stats.get(loc.category_id);
-      if (!entry) continue;
-      entry.total += 1;
-      if (isLocationCollected(loc)) entry.collected += 1;
-    }
-    return stats;
-  }, [activeMap, isLocationCollected]);
+    // 2. All 20 Polar Light Event Polarizers merged directly onto New York City
+    if (activeMap.hasPolarLight && polarLightEnabled) {
+      for (const loc of POLAR_LOCATIONS) {
+        const overridePinId = loc.overridePinId ?? `polarizer-${loc.id}`;
+        const overrideKey = `${activeMap.cloudMapId}:${overridePinId}`;
+        const draft = draftOverrides[overrideKey];
+        const cloud = pinOverrides[overrideKey];
+        const xPct = draft ? draft.x : cloud ? cloud.x : (loc.pctX ?? 50);
+        const yPct = draft ? draft.y : cloud ? cloud.y : (loc.pctY ?? 50);
 
-  const groupedCategories = useMemo(() => {
-    const order: number[] = [];
-    const groups = new Map<number, OfflineMapCategory[]>();
-    for (const cat of activeMap.dataset.categories) {
-      const total = categoryStats.get(cat.id)?.total ?? 0;
-      if (total === 0) continue;
-      if (!groups.has(cat.group_id)) {
-        groups.set(cat.group_id, []);
-        order.push(cat.group_id);
+        out.push({
+          loc,
+          worldX: (xPct / 100) * w,
+          worldY: (yPct / 100) * h,
+          color: '#06B6D4',
+          glyph: 'snowflake',
+          catTitle: 'Polarizer',
+          isPolarizer: true,
+          overridePinId,
+        });
       }
-      groups.get(cat.group_id)!.push(cat);
     }
-    order.sort((a, b) => a - b);
-    return order.map((gid) => ({
-      groupId: gid,
-      label: GROUP_LABELS[gid] ?? 'Other',
-      categories: groups.get(gid)!,
-    }));
-  }, [activeMap, categoryStats]);
+
+    return out;
+  }, [activeMap, categoryById, draftOverrides, imgLoadedSize, pinOverrides, polarLightEnabled]);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
-  // Filter pins to render on canvas (Polarizers strictly hidden when polarLightEnabled is OFF)
-  const { visiblePins, offMapMatchCount, totalMatchingCount } = useMemo(() => {
-    const regular: ProjectedPin[] = [];
-    const polarizers: ProjectedPin[] = [];
-    let offMap = 0;
-    let totalMatching = 0;
-
-    for (const pin of allProjectedPins) {
-      if (pin.isPolarizer && !polarLightEnabled) continue;
-
-      const activeCat = activeCategorySet.has(pin.loc.category_id);
-      if (!normalizedQuery && !activeCat) continue;
-
+  const visiblePins = useMemo(() => {
+    return allWorldPins.filter((pin) => {
+      if (!pin.isPolarizer && !activeCategorySet.has(pin.loc.category_id)) return false;
+      const isDone = pin.isPolarizer
+        ? polarizerCheckedSet.has(pin.loc.id)
+        : checkedSet.has(pin.loc.id);
+      if (hideCollected && isDone) return false;
       if (normalizedQuery) {
-        const titleHit = pin.loc.title.toLowerCase().includes(normalizedQuery);
-        const catHit = pin.catTitle.toLowerCase().includes(normalizedQuery);
-        const descHit = pin.loc.description
-          ? pin.loc.description.toLowerCase().includes(normalizedQuery)
-          : false;
-        const regHit = pin.loc.region ? pin.loc.region.toLowerCase().includes(normalizedQuery) : false;
-        if (!titleHit && !catHit && !descHit && !regHit) continue;
+        const hay = `${pin.loc.title} ${pin.catTitle} ${pin.loc.district ?? ''} ${pin.loc.description ?? ''}`.toLowerCase();
+        if (!hay.includes(normalizedQuery)) return false;
       }
+      return true;
+    });
+  }, [activeCategorySet, allWorldPins, checkedSet, hideCollected, normalizedQuery, polarizerCheckedSet]);
 
-      if (hideCollected && isLocationCollected(pin.loc)) continue;
-
-      totalMatching += 1;
-      if (pin.x < -1 || pin.x > 101 || pin.y < -1 || pin.y > 101) {
-        offMap += 1;
-        continue;
-      }
-      if (pin.isPolarizer) polarizers.push(pin);
-      else regular.push(pin);
-    }
-
-    return {
-      visiblePins: [...regular, ...polarizers],
-      offMapMatchCount: offMap,
-      totalMatchingCount: totalMatching,
-    };
-  }, [
-    allProjectedPins,
-    activeCategorySet,
-    normalizedQuery,
-    hideCollected,
-    isLocationCollected,
-    polarLightEnabled,
-  ]);
-
-  // Clear selected Polarizer card if user toggles Polar Light Event OFF
-  useEffect(() => {
-    if (!polarLightEnabled && selectedLocationId !== null && selectedLocationId > POLAR_LOCATION_ID_OFFSET) {
-      setSelectedLocationId(null);
-    }
-  }, [polarLightEnabled, selectedLocationId]);
-
-  const visiblePinsRef = useRef<ProjectedPin[]>(visiblePins);
-  const selectedIdRef = useRef<number | null>(selectedLocationId);
-  const polarizerCheckedSetRef = useRef<Set<number>>(polarizerCheckedSet);
-  const mapCheckedSetRef = useRef<Set<number>>(mapCheckedSet);
-
+  const visiblePinsRef = useRef(visiblePins);
   visiblePinsRef.current = visiblePins;
-  selectedIdRef.current = selectedLocationId;
+  const checkedSetRef = useRef(checkedSet);
+  checkedSetRef.current = checkedSet;
+  const polarizerCheckedSetRef = useRef(polarizerCheckedSet);
   polarizerCheckedSetRef.current = polarizerCheckedSet;
-  mapCheckedSetRef.current = mapCheckedSet;
+  const selectedPinIdRef = useRef(selectedPinId);
+  selectedPinIdRef.current = selectedPinId;
+  const hoveredPinIdRef = useRef(hoveredPinId);
+  hoveredPinIdRef.current = hoveredPinId;
+  const draftOverridesRef = useRef(draftOverrides);
+  draftOverridesRef.current = draftOverrides;
+  const dragEditorActiveRef = useRef(dragEditorActive);
+  dragEditorActiveRef.current = dragEditorActive;
+  const cloudMapIdRef = useRef(activeMap.cloudMapId);
+  cloudMapIdRef.current = activeMap.cloudMapId;
 
-  /** Core GPU-synced frame draw: updates image transform AND redraws razor-sharp canvas pins. */
-  const drawFrame = useCallback(() => {
-    rafRef.current = null;
-    const zoom = zoomRef.current;
-    const pan = panRef.current;
-    const { w: stageW, h: stageH } = stageSizeRef.current;
-
-    if (imageLayerRef.current) {
-      imageLayerRef.current.style.transform = `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`;
-    }
-
+  const clampPan = useCallback((x: number, y: number, z: number) => {
     const canvas = canvasRef.current;
-    if (!canvas || stageW <= 0 || stageH <= 0) return;
+    if (!canvas || z <= 1.001) return { x: 0, y: 0 };
+    const maxOffsetX = 0;
+    const minOffsetX = canvas.width * (1 - z);
+    const maxOffsetY = 0;
+    const minOffsetY = canvas.height * (1 - z);
+    return {
+      x: Math.min(maxOffsetX, Math.max(minOffsetX, x)),
+      y: Math.min(maxOffsetY, Math.max(minOffsetY, y)),
+    };
+  }, []);
+
+  const drawFrame = useCallback(() => {
+    const canvas = canvasRef.current;
+    const img = imgRef.current;
+    if (!canvas || !img) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const dpr = window.devicePixelRatio || 1;
-    const targetW = Math.round(stageW * dpr);
-    const targetH = Math.round(stageH * dpr);
-    if (canvas.width !== targetW || canvas.height !== targetH) {
-      canvas.width = targetW;
-      canvas.height = targetH;
-    }
+    const z = zoomRef.current;
+    const pan = panRef.current;
+    const rect = canvas.getBoundingClientRect();
+    const displayPerCanvas = rect.width > 0 ? rect.width / canvas.width : 0.3;
 
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, stageW, stageH);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#090B0F';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Apply pan & zoom transform directly in canvas pixel space
+    ctx.setTransform(z, 0, 0, z, pan.x, pan.y);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+    // Keep blip screen radius visually constant across all image sizes and zoom levels (1x–4x)
+    const baseScreenRadius = miniMode ? 11.5 : 12;
+    const r = Math.max(2, baseScreenRadius / Math.max(0.05, displayPerCanvas * z));
+    const outlineW = Math.max(0.8, 1.8 / Math.max(0.05, displayPerCanvas * z));
 
     const pins = visiblePinsRef.current;
-    const selectedId = selectedIdRef.current;
-    const hoveredId = hoveredIdRef.current;
-    const pSet = polarizerCheckedSetRef.current;
-    const mSet = mapCheckedSetRef.current;
-    const denseMode = pins.length > 450;
+    const done = checkedSetRef.current;
+    const polarDone = polarizerCheckedSetRef.current;
+    const selId = selectedPinIdRef.current;
+    const hovId = hoveredPinIdRef.current;
 
-    const pad = 18;
-    const mapScaleX = (stageW * zoom) / 100;
-    const mapScaleY = (stageH * zoom) / 100;
+    const drafts = draftOverridesRef.current;
+    const editorOn = dragEditorActiveRef.current;
+    const curCloudMapId = cloudMapIdRef.current;
 
-    for (let i = 0; i < pins.length; i++) {
-      const p = pins[i];
-      const sx = pan.x + p.x * mapScaleX;
-      const sy = pan.y + p.y * mapScaleY;
+    for (const pin of pins) {
+      const isDone = pin.isPolarizer ? polarDone.has(pin.loc.id) : done.has(pin.loc.id);
+      const isSel = pin.loc.id === selId;
+      const isHov = pin.loc.id === hovId;
+      const isEdited = editorOn && `${curCloudMapId}:${pin.overridePinId}` in drafts;
+      const radius = isSel ? r * 1.24 : isHov ? r * 1.12 : r;
 
-      if (sx < -pad || sx > stageW + pad || sy < -pad || sy > stageH + pad) continue;
-
-      const collected =
-        p.loc.polarizerId !== undefined ? pSet.has(p.loc.polarizerId) : mSet.has(p.loc.id);
-      const isSelected = selectedId === p.loc.id;
-      const isHovered = hoveredId === p.loc.id;
-
-      if (p.isPolarizer) {
-        const r = isSelected ? 11 : isHovered ? 10 : 8.5;
-
-        if (isSelected || isHovered) {
-          ctx.beginPath();
-          ctx.arc(sx, sy, r + 3.5, 0, Math.PI * 2);
-          ctx.fillStyle = isSelected
-            ? 'rgba(34, 211, 238, 0.35)'
-            : 'rgba(255, 255, 255, 0.25)';
-          ctx.fill();
-        }
-
+      // Subtle amber dashed ring highlights pins repositioned in the owner Drag-Editor
+      if (isEdited) {
+        ctx.save();
         ctx.beginPath();
-        ctx.arc(sx, sy, r, 0, Math.PI * 2);
-        ctx.fillStyle = collected ? 'rgba(16, 185, 129, 0.92)' : 'rgba(8, 22, 34, 0.92)';
-        ctx.fill();
-        ctx.lineWidth = isSelected ? 2 : 1.5;
-        ctx.strokeStyle = isSelected ? '#ffffff' : collected ? '#d1fae5' : '#22d3ee';
+        ctx.setLineDash([outlineW * 2, outlineW * 1.4]);
+        ctx.arc(pin.worldX, pin.worldY, radius + outlineW * 2.2, 0, Math.PI * 2);
+        ctx.lineWidth = outlineW * 1.1;
+        ctx.strokeStyle = '#FBBF24';
         ctx.stroke();
+        ctx.restore();
+      }
 
-        if (collected) {
-          drawCheckmark(ctx, sx, sy, r * 1.15, '#ffffff', 1.9);
-        } else {
-          drawSnowflakeGlyph(ctx, sx, sy, r * 0.62, '#67e8f9');
-        }
+      // Subtle dark halo for instant contrast on light & dark map tiles
+      ctx.beginPath();
+      ctx.arc(pin.worldX, pin.worldY, radius + outlineW * 0.75, 0, Math.PI * 2);
+      ctx.fillStyle = isSel ? 'rgba(255,255,255,0.92)' : 'rgba(9,11,15,0.72)';
+      ctx.fill();
 
-        if (zoom >= 1.55 || isHovered || isSelected) {
-          const lbl = `${p.loc.polarizerId}`;
-          ctx.font = 'bold 8.5px ui-monospace, SFMono-Regular, monospace';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          const ly = sy - r - 6;
-          ctx.fillStyle = 'rgba(9, 11, 15, 0.88)';
-          const tw = ctx.measureText(lbl).width + 5;
-          ctx.fillRect(sx - tw / 2, ly - 5, tw, 10);
-          ctx.fillStyle = collected ? '#6ee7b7' : '#a5f3fc';
-          ctx.fillText(lbl, sx, ly + 0.5);
-        }
-      } else {
-        const baseR = denseMode ? 3.8 : 5.4;
-        const r = isSelected ? baseR + 2.8 : isHovered ? baseR + 1.6 : baseR;
+      // Main colored blip disc
+      ctx.beginPath();
+      ctx.arc(pin.worldX, pin.worldY, radius, 0, Math.PI * 2);
+      ctx.fillStyle = isDone ? '#10B981' : pin.color;
+      ctx.fill();
 
-        if (isSelected || isHovered) {
-          ctx.beginPath();
-          ctx.arc(sx, sy, r + 3.2, 0, Math.PI * 2);
-          ctx.fillStyle = isSelected
-            ? 'rgba(34, 211, 238, 0.32)'
-            : 'rgba(255, 255, 255, 0.22)';
-          ctx.fill();
-        }
+      ctx.lineWidth = isSel ? outlineW * 1.35 : outlineW * 0.8;
+      ctx.strokeStyle = isSel ? '#FFFFFF' : 'rgba(255,255,255,0.8)';
+      ctx.stroke();
 
-        ctx.beginPath();
-        ctx.arc(sx, sy, r, 0, Math.PI * 2);
-        ctx.globalAlpha = collected && !isSelected && !isHovered ? 0.58 : 1;
-        ctx.fillStyle = collected ? '#10b981' : p.color;
-        ctx.fill();
-        ctx.lineWidth = isSelected ? 2 : denseMode ? 0.9 : 1.3;
-        ctx.strokeStyle = isSelected
-          ? '#ffffff'
-          : isHovered
-            ? '#f8fafc'
-            : 'rgba(9, 11, 15, 0.92)';
-        ctx.stroke();
+      // Distinct custom vector glyph inside every single blip
+      drawCanvasGlyph(
+        ctx,
+        isDone && pin.isPolarizer ? 'check' : isDone ? 'check' : pin.glyph,
+        pin.worldX,
+        pin.worldY,
+        radius
+      );
 
-        if (collected && !denseMode) {
-          drawCheckmark(ctx, sx, sy, r * 1.15, '#090b0f', 1.6);
-        }
-        ctx.globalAlpha = 1;
+      // Tiny crisp number label underneath Polarizers for fast route scanning
+      if (pin.isPolarizer && pin.loc.polarizerId) {
+        const fontSize = Math.max(8, 9.5 / Math.max(0.05, displayPerCanvas * z));
+        ctx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        const label = `#${pin.loc.polarizerId}`;
+        const ly = pin.worldY + radius + outlineW * 0.9;
+        ctx.fillStyle = 'rgba(9,11,15,0.86)';
+        const tw = ctx.measureText(label).width;
+        ctx.fillRect(pin.worldX - tw / 2 - 2 / displayPerCanvas / z, ly, tw + 4 / displayPerCanvas / z, fontSize * 1.15);
+        ctx.fillStyle = isDone ? '#6EE7B7' : '#67E8F9';
+        ctx.fillText(label, pin.worldX, ly + fontSize * 0.08);
       }
     }
-  }, []);
+  }, [miniMode]);
 
   const scheduleDraw = useCallback(() => {
     if (rafRef.current !== null) return;
-    rafRef.current = window.requestAnimationFrame(drawFrame);
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = null;
+      drawFrame();
+    });
   }, [drawFrame]);
 
   useEffect(() => {
     scheduleDraw();
-  }, [visiblePins, selectedLocationId, polarizerChecked, checkedByMap, scheduleDraw]);
-
-  useEffect(() => {
-    const vp = viewportRef.current;
-    if (!vp) return;
-    const syncSize = () => {
-      const w = vp.clientWidth;
-      const h = vp.clientHeight;
-      stageSizeRef.current = { w, h };
-      panRef.current = clampPanToBounds(panRef.current.x, panRef.current.y, zoomRef.current, w, h);
-      scheduleDraw();
-    };
-    syncSize();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(syncSize);
-    observer.observe(vp);
-    return () => observer.disconnect();
-  }, [activeMap.id, isWide, scheduleDraw]);
+  }, [visiblePins, checkedSet, selectedPinId, hoveredPinId, imgLoadedSize, scheduleDraw]);
 
   useEffect(() => {
     return () => {
@@ -962,132 +1171,138 @@ export function MapsTab({
     };
   }, []);
 
+  // Re-draw crisply when viewport resizes (e.g., Wider View or resizing mini-pin-window)
   useEffect(() => {
-    zoomRef.current = 1;
-    panRef.current = { x: 0, y: 0 };
-    hoveredIdRef.current = null;
-    setZoomUi(1);
-    setIsZoomedOrPanned(false);
-    setSelectedLocationId(null);
-    setHoverInfo(null);
-    setSearchQuery('');
-    scheduleDraw();
-  }, [activeMap.id, scheduleDraw]);
+    const vp = viewportRef.current;
+    if (!vp || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => scheduleDraw());
+    ro.observe(vp);
+    return () => ro.disconnect();
+  }, [scheduleDraw]);
 
-  const applyZoomAtPoint = useCallback(
-    (nextZoomRaw: number, focalX?: number, focalY?: number) => {
-      const { w, h } = stageSizeRef.current;
-      const currentZoom = zoomRef.current;
-      const currentPan = panRef.current;
-      const nextZoom = clampZoom(nextZoomRaw);
-
-      if (nextZoom <= 1 || w <= 0 || h <= 0) {
-        zoomRef.current = 1;
-        panRef.current = { x: 0, y: 0 };
-        setZoomUi(1);
-        setIsZoomedOrPanned(false);
-        scheduleDraw();
-        return;
-      }
-
-      const cx = focalX ?? w / 2;
-      const cy = focalY ?? h / 2;
-      const mapX = (cx - currentPan.x) / currentZoom;
-      const mapY = (cy - currentPan.y) / currentZoom;
-      const targetPan = clampPanToBounds(
-        cx - mapX * nextZoom,
-        cy - mapY * nextZoom,
-        nextZoom,
-        w,
-        h
-      );
-
-      zoomRef.current = nextZoom;
-      panRef.current = targetPan;
-      setZoomUi(nextZoom);
-      setIsZoomedOrPanned(true);
+  const applyZoomAtCanvasPoint = useCallback(
+    (nextZoomRaw: number, focusCanvasX?: number, focusCanvasY?: number) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const oldZoom = zoomRef.current;
+      const newZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number(nextZoomRaw.toFixed(2))));
+      const cx = focusCanvasX ?? canvas.width / 2;
+      const cy = focusCanvasY ?? canvas.height / 2;
+      const worldX = (cx - panRef.current.x) / oldZoom;
+      const worldY = (cy - panRef.current.y) / oldZoom;
+      const nextPan = clampPan(cx - worldX * newZoom, cy - worldY * newZoom, newZoom);
+      zoomRef.current = newZoom;
+      panRef.current = nextPan;
+      setZoomUi(newZoom);
       scheduleDraw();
     },
-    [scheduleDraw]
+    [clampPan, scheduleDraw]
   );
 
+  // Wheel zoom (non-passive so scrolling zooms cleanly without scrolling the outer panel)
   useEffect(() => {
     const vp = viewportRef.current;
     if (!vp) return;
-    const handleWheel = (e: WheelEvent) => {
+    const onWheel = (e: WheelEvent) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
       e.preventDefault();
       e.stopPropagation();
-      const rect = vp.getBoundingClientRect();
-      const cursorX = e.clientX - rect.left;
-      const cursorY = e.clientY - rect.top;
-      const direction = e.deltaY < 0 ? 1 : -1;
-      const step = Math.abs(e.deltaY) < 40 ? ZOOM_STEP * 0.65 : ZOOM_STEP;
-      applyZoomAtPoint(zoomRef.current + direction * step, cursorX, cursorY);
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / Math.max(1, rect.width);
+      const scaleY = canvas.height / Math.max(1, rect.height);
+      const canvasX = (e.clientX - rect.left) * scaleX;
+      const canvasY = (e.clientY - rect.top) * scaleY;
+      const delta = e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP;
+      applyZoomAtCanvasPoint(zoomRef.current + delta, canvasX, canvasY);
     };
-    vp.addEventListener('wheel', handleWheel, { passive: false });
-    return () => vp.removeEventListener('wheel', handleWheel);
-  }, [activeMap.id, applyZoomAtPoint]);
+    vp.addEventListener('wheel', onWheel, { passive: false });
+    return () => vp.removeEventListener('wheel', onWheel);
+  }, [applyZoomAtCanvasPoint]);
 
-  const findHitPin = useCallback(
-    (localX: number, localY: number): { pin: ProjectedPin; sx: number; sy: number } | null => {
-      const { w: stageW, h: stageH } = stageSizeRef.current;
-      if (stageW <= 0 || stageH <= 0) return null;
-      const zoom = zoomRef.current;
-      const pan = panRef.current;
-      const mapScaleX = (stageW * zoom) / 100;
-      const mapScaleY = (stageH * zoom) / 100;
-      const pins = visiblePinsRef.current;
+  // Exact inverse pan/zoom hit-testing against pin (worldX, worldY)
+  const hitTestPin = useCallback((clientX: number, clientY: number): WorldPin | null => {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const canvasX = (clientX - rect.left) * scaleX;
+    const canvasY = (clientY - rect.top) * scaleY;
+    const z = zoomRef.current;
+    const pan = panRef.current;
+    const worldX = (canvasX - pan.x) / z;
+    const worldY = (canvasY - pan.y) / z;
 
-      let best: { pin: ProjectedPin; sx: number; sy: number; dist: number } | null = null;
-      for (let i = pins.length - 1; i >= 0; i--) {
-        const p = pins[i];
-        const sx = pan.x + p.x * mapScaleX;
-        const sy = pan.y + p.y * mapScaleY;
-        const hitRadius = p.isPolarizer ? 12 : 9;
-        const dist = Math.hypot(localX - sx, localY - sy);
-        if (dist <= hitRadius) {
-          if (!best || (p.isPolarizer && !best.pin.isPolarizer) || dist < best.dist) {
-            best = { pin: p, sx, sy, dist };
-            if (p.isPolarizer && dist <= 7) break;
-          }
-        }
+    const displayPerCanvas = rect.width / canvas.width;
+    const hitRadius = 15 / Math.max(0.05, displayPerCanvas * z);
+    const hitSq = hitRadius * hitRadius;
+
+    let best: WorldPin | null = null;
+    let bestDistSq = hitSq;
+    const pins = visiblePinsRef.current;
+    for (let i = pins.length - 1; i >= 0; i--) {
+      const p = pins[i];
+      const dx = p.worldX - worldX;
+      const dy = p.worldY - worldY;
+      const d2 = dx * dx + dy * dy;
+      if (d2 <= bestDistSq) {
+        bestDistSq = d2;
+        best = p;
       }
-      return best ? { pin: best.pin, sx: best.sx, sy: best.sy } : null;
-    },
-    []
-  );
-
-  const togglePolarizerId = useCallback((polarizerId: number) => {
-    setPolarizerChecked((prev) => {
-      const next = new Set(prev);
-      if (next.has(polarizerId)) next.delete(polarizerId);
-      else next.add(polarizerId);
-      const arr = Array.from(next).sort((a, b) => a - b);
-      saveCheckedIds(POLAR_STORAGE_KEY, arr);
-      return arr;
-    });
+    }
+    return best;
   }, []);
 
-  const toggleLocationCollected = useCallback(
-    (loc: OfflineMapLocation) => {
-      if (loc.polarizerId !== undefined) {
-        togglePolarizerId(loc.polarizerId);
+  // Convert pointer screen coords to exact (0–100%) relative to locked img.naturalWidth x img.naturalHeight
+  const clientToMapPct = useCallback((clientX: number, clientY: number): { x: number; y: number } | null => {
+    const canvas = canvasRef.current;
+    if (!canvas || canvas.width <= 0 || canvas.height <= 0) return null;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const canvasX = (clientX - rect.left) * scaleX;
+    const canvasY = (clientY - rect.top) * scaleY;
+    const worldX = (canvasX - panRef.current.x) / zoomRef.current;
+    const worldY = (canvasY - panRef.current.y) / zoomRef.current;
+    const xPct = Math.round(Math.min(100, Math.max(0, (worldX / canvas.width) * 100)) * 100) / 100;
+    const yPct = Math.round(Math.min(100, Math.max(0, (worldY / canvas.height) * 100)) * 100) / 100;
+    return { x: xPct, y: yPct };
+  }, []);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.button !== 0) return;
+
+    // Owner-only Drag-Editor: grabbing any pin moves it smoothly in exact (x%, y%) space
+    if (dragEditorActive) {
+      const hit = hitTestPin(e.clientX, e.clientY);
+      if (hit) {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        pinDragRef.current = {
+          pointerId: e.pointerId,
+          pinId: hit.loc.id,
+          overridePinId: hit.overridePinId,
+          title: hit.loc.title,
+          moved: false,
+        };
+        setDraggingPinId(hit.loc.id);
+        setSelectedPinId(null);
+        const pct = clientToMapPct(e.clientX, e.clientY);
+        if (pct) {
+          setActiveDragCoords({
+            pinId: hit.overridePinId,
+            title: hit.loc.title,
+            x: pct.x,
+            y: pct.y,
+          });
+        }
         return;
       }
-      setCheckedByMap((prev) => {
-        const next = new Set(prev[activeMap.id] ?? []);
-        if (next.has(loc.id)) next.delete(loc.id);
-        else next.add(loc.id);
-        const arr = Array.from(next).sort((a, b) => a - b);
-        saveCheckedIds(activeMap.storageKey, arr);
-        return { ...prev, [activeMap.id]: arr };
-      });
-    },
-    [activeMap.id, activeMap.storageKey, togglePolarizerId]
-  );
+    }
 
-  const handleViewportPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || zoomRef.current <= 1) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
     panDragRef.current = {
       pointerId: e.pointerId,
       startX: e.clientX,
@@ -1095,316 +1310,506 @@ export function MapsTab({
       originX: panRef.current.x,
       originY: panRef.current.y,
       moved: false,
-      captured: false,
     };
-    suppressClickRef.current = false;
   };
 
-  const handleViewportPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const vp = viewportRef.current;
-    if (!vp) return;
-
-    const drag = panDragRef.current;
-    if (drag && drag.pointerId === e.pointerId) {
-      const dx = e.clientX - drag.startX;
-      const dy = e.clientY - drag.startY;
-      if (!drag.moved && Math.hypot(dx, dy) > 5) {
-        drag.moved = true;
-        suppressClickRef.current = true;
-        setIsPanning(true);
-        setHoverInfo(null);
-        hoveredIdRef.current = null;
-        if (!drag.captured) {
-          try {
-            vp.setPointerCapture(e.pointerId);
-            drag.captured = true;
-          } catch {
-            // ignore
-          }
-        }
-      }
-      if (drag.moved) {
-        const { w, h } = stageSizeRef.current;
-        panRef.current = clampPanToBounds(
-          drag.originX + dx,
-          drag.originY + dy,
-          zoomRef.current,
-          w,
-          h
-        );
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const pDrag = pinDragRef.current;
+    if (pDrag && pDrag.pointerId === e.pointerId) {
+      const pct = clientToMapPct(e.clientX, e.clientY);
+      if (pct) {
+        pDrag.moved = true;
+        const key = `${activeMap.cloudMapId}:${pDrag.overridePinId}`;
+        setDraftOverrides((prev) => ({
+          ...prev,
+          [key]: {
+            map_id: activeMap.cloudMapId,
+            pin_id: pDrag.overridePinId,
+            x: pct.x,
+            y: pct.y,
+          },
+        }));
+        setActiveDragCoords({
+          pinId: pDrag.overridePinId,
+          title: pDrag.title,
+          x: pct.x,
+          y: pct.y,
+        });
         scheduleDraw();
       }
       return;
     }
 
-    const rect = vp.getBoundingClientRect();
-    const lx = e.clientX - rect.left;
-    const ly = e.clientY - rect.top;
-    const hit = findHitPin(lx, ly);
-    const nextHoverId = hit ? hit.pin.loc.id : null;
+    const drag = panDragRef.current;
+    const canvas = canvasRef.current;
+    if (drag && drag.pointerId === e.pointerId && canvas) {
+      const dx = e.clientX - drag.startX;
+      const dy = e.clientY - drag.startY;
+      if (Math.hypot(dx, dy) > 4) {
+        drag.moved = true;
+        setIsPanning(true);
+      }
+      if (drag.moved && zoomRef.current > 1.001) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / Math.max(1, rect.width);
+        const scaleY = canvas.height / Math.max(1, rect.height);
+        panRef.current = clampPan(
+          drag.originX + dx * scaleX,
+          drag.originY + dy * scaleY,
+          zoomRef.current
+        );
+        scheduleDraw();
+      }
+      return;
+    }
+    const hit = hitTestPin(e.clientX, e.clientY);
+    setHoveredPinId(hit?.loc.id ?? null);
+  };
 
-    if (nextHoverId !== hoveredIdRef.current) {
-      hoveredIdRef.current = nextHoverId;
-      scheduleDraw();
-      if (hit) {
-        setHoverInfo({
-          title: hit.pin.loc.title,
-          catTitle: hit.pin.catTitle,
-          color: hit.pin.color,
-          collected: isLocationCollected(hit.pin.loc),
-          x: hit.sx,
-          y: hit.sy,
-        });
-      } else {
-        setHoverInfo(null);
+  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const pDrag = pinDragRef.current;
+    if (pDrag && pDrag.pointerId === e.pointerId) {
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {
+        // ignore
+      }
+      const wasClick = !pDrag.moved;
+      const pinId = pDrag.pinId;
+      pinDragRef.current = null;
+      setDraggingPinId(null);
+      if (wasClick) {
+        setSelectedPinId(pinId);
+      }
+      return;
+    }
+
+    const drag = panDragRef.current;
+    if (drag && drag.pointerId === e.pointerId) {
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {
+        // ignore
+      }
+      const wasClick = !drag.moved;
+      panDragRef.current = null;
+      setIsPanning(false);
+      if (wasClick) {
+        const hit = hitTestPin(e.clientX, e.clientY);
+        setSelectedPinId(hit ? hit.loc.id : null);
       }
     }
   };
 
-  const handleViewportPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    const drag = panDragRef.current;
-    if (!drag || drag.pointerId !== e.pointerId) return;
-    const vp = viewportRef.current;
-    if (vp && drag.captured && vp.hasPointerCapture(e.pointerId)) {
-      vp.releasePointerCapture(e.pointerId);
-    }
-    const hadMoved = drag.moved;
-    panDragRef.current = null;
-    setIsPanning(false);
-    if (hadMoved) {
-      setIsZoomedOrPanned(zoomRef.current > 1 || panRef.current.x !== 0 || panRef.current.y !== 0);
-      window.setTimeout(() => {
-        suppressClickRef.current = false;
-      }, 0);
-    }
-  };
+  const draftList = useMemo<MapPinOverrideRow[]>(
+    () => Object.values(draftOverrides),
+    [draftOverrides]
+  );
 
-  const handleViewportPointerLeave = () => {
-    if (hoveredIdRef.current !== null) {
-      hoveredIdRef.current = null;
-      setHoverInfo(null);
-      scheduleDraw();
+  const handlePublishPinOverrides = useCallback(async () => {
+    if (draftList.length === 0 || isPublishingPins) return;
+    setIsPublishingPins(true);
+    setPublishBanner(null);
+    const result = await upsertMapPinOverrides(draftList);
+    setIsPublishingPins(false);
+    if (result.ok) {
+      setPinOverrides((prev) => {
+        const next = { ...prev };
+        for (const row of draftList) {
+          next[`${row.map_id}:${row.pin_id}`] = { x: row.x, y: row.y };
+        }
+        return next;
+      });
+      setDraftOverrides({});
+      setActiveDragCoords(null);
+      setPublishBanner({
+        kind: 'success',
+        text: 'Published Live to All Users!',
+      });
+    } else {
+      setPublishBanner({
+        kind: 'error',
+        text: result.error || 'Could not publish pin positions to Supabase.',
+      });
     }
-  };
+  }, [draftList, isPublishingPins]);
 
-  const handleViewportClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (suppressClickRef.current) return;
-    const vp = viewportRef.current;
-    if (!vp) return;
-    const rect = vp.getBoundingClientRect();
-    const hit = findHitPin(e.clientX - rect.left, e.clientY - rect.top);
-    if (hit) {
-      setSelectedLocationId(hit.pin.loc.id);
-    }
+  const toggleCollected = useCallback(
+    (locId: number, isPolarizerPin = false) => {
+      if (isPolarizerPin) {
+        setPolarizerChecked((prev) => {
+          const next = prev.includes(locId)
+            ? prev.filter((id) => id !== locId)
+            : [...prev, locId].sort((a, b) => a - b);
+          saveCheckedIds(POLAR_STORAGE_KEY, next);
+          try {
+            localStorage.setItem(
+              POLAR_CYCLE_STORAGE_KEY,
+              getCurrentUtc08ResetCycleId(new Date())
+            );
+          } catch {
+            // ignore
+          }
+          return next;
+        });
+      } else {
+        setCheckedByMap((prev) => {
+          const current = prev[activeMap.id] ?? [];
+          const next = current.includes(locId)
+            ? current.filter((id) => id !== locId)
+            : [...current, locId];
+          saveCheckedIds(activeMap.storageKey, next);
+          return { ...prev, [activeMap.id]: next };
+        });
+      }
+    },
+    [activeMap]
+  );
+
+  const toggleCategory = (catId: number) => {
+    setActiveCategoriesByMap((prev) => {
+      const current = new Set(prev[activeMap.id] ?? activeMap.defaultCategories);
+      if (current.has(catId)) current.delete(catId);
+      else current.add(catId);
+      return { ...prev, [activeMap.id]: Array.from(current) };
+    });
   };
 
   const handleResetView = () => {
     zoomRef.current = 1;
     panRef.current = { x: 0, y: 0 };
     setZoomUi(1);
-    setIsZoomedOrPanned(false);
     scheduleDraw();
   };
 
+  const handleResetPolarizers = useCallback(() => {
+    setPolarizerChecked([]);
+    saveCheckedIds(POLAR_STORAGE_KEY, []);
+    try {
+      localStorage.setItem(
+        POLAR_CYCLE_STORAGE_KEY,
+        getCurrentUtc08ResetCycleId(new Date())
+      );
+    } catch {
+      // ignore
+    }
+  }, []);
+
   const handleResetProgress = () => {
-    saveCheckedIds(activeMap.storageKey, []);
     setCheckedByMap((prev) => ({ ...prev, [activeMap.id]: [] }));
-    if (activeMap.hasPolarizers && polarLightEnabled) {
-      saveCheckedIds(POLAR_STORAGE_KEY, []);
-      setPolarizerChecked([]);
-    }
-  };
-
-  const toggleCategory = (catId: number) => {
-    if (catId === POLAR_CATEGORY_ID) {
-      setPolarLightEnabled((v) => !v);
-      return;
-    }
-    setActiveCategoriesByMap((prev) => {
-      const next = new Set(prev[activeMap.id] ?? []);
-      if (next.has(catId)) next.delete(catId);
-      else next.add(catId);
-      return { ...prev, [activeMap.id]: Array.from(next) };
-    });
-  };
-
-  const handleDefaultCategories = () => {
-    const available = new Set(activeMap.dataset.categories.map((c) => c.id));
-    setActiveCategoriesByMap((prev) => ({
-      ...prev,
-      [activeMap.id]: activeMap.defaultCategories.filter((id) => available.has(id)),
-    }));
-    if (activeMap.hasPolarizers && !polarLightCountdown.ended) {
-      setPolarLightEnabled(true);
-    }
-  };
-
-  const handleShowAllCategories = () => {
-    setActiveCategoriesByMap((prev) => ({
-      ...prev,
-      [activeMap.id]: activeMap.dataset.categories
-        .filter((c) => c.id !== POLAR_CATEGORY_ID)
-        .map((c) => c.id),
-    }));
-    if (activeMap.hasPolarizers) {
-      setPolarLightEnabled(true);
-    }
-  };
-
-  const handleHideAllCategories = () => {
-    setActiveCategoriesByMap((prev) => ({
-      ...prev,
-      [activeMap.id]: [],
-    }));
-    if (activeMap.hasPolarizers) {
-      setPolarLightEnabled(false);
-    }
+    saveCheckedIds(activeMap.storageKey, []);
   };
 
   const selectedPin = useMemo(
     () =>
-      selectedLocationId !== null
-        ? allProjectedPins.find((p) => p.loc.id === selectedLocationId) ?? null
+      selectedPinId !== null
+        ? visiblePins.find((p) => p.loc.id === selectedPinId) ??
+          allWorldPins.find((p) => p.loc.id === selectedPinId) ??
+          null
         : null,
-    [allProjectedPins, selectedLocationId]
+    [allWorldPins, selectedPinId, visiblePins]
   );
 
-  const polarizerRegionGroups = useMemo(() => {
-    const order: string[] = [];
-    const grouped = new Map<string, typeof POLAR_LIGHT_PINS>();
-    const sorted = [...POLAR_LIGHT_PINS].sort((a, b) => a.id - b.id);
-    for (const p of sorted) {
-      if (!grouped.has(p.region)) {
-        grouped.set(p.region, []);
-        order.push(p.region);
-      }
-      grouped.get(p.region)!.push(p);
-    }
-    return order.map((region) => ({ region, pins: grouped.get(region)! }));
-  }, []);
+  // Floating detail card anchored directly to the RIGHT of the clicked blip (auto-flips left near right edge)
+  const detailCardStyle = useMemo<React.CSSProperties | null>(() => {
+    if (!selectedPin) return null;
+    const canvas = canvasRef.current;
+    const vp = viewportRef.current;
+    if (!canvas || !vp || canvas.width <= 0 || canvas.height <= 0) return null;
+    const rect = canvas.getBoundingClientRect();
+    const vpRect = vp.getBoundingClientRect();
+    const scaleX = rect.width / canvas.width;
+    const scaleY = rect.height / canvas.height;
+    const offsetX = rect.left - vpRect.left;
+    const offsetY = rect.top - vpRect.top;
 
-  const totalCollected =
-    (checkedByMap[activeMap.id]?.length ?? 0) +
-    (activeMap.hasPolarizers ? polarizerChecked.length : 0);
+    const sx = offsetX + (selectedPin.worldX * zoomRef.current + panRef.current.x) * scaleX;
+    const sy = offsetY + (selectedPin.worldY * zoomRef.current + panRef.current.y) * scaleY;
+    const cardW = 224;
+    const cardH = 148;
+    const flipLeft = sx > vpRect.width - 240;
+    const left = flipLeft
+      ? Math.max(8, sx - cardW - 18)
+      : Math.min(Math.max(8, vpRect.width - cardW - 8), sx + 18);
+    const top = Math.min(Math.max(8, sy - 12), Math.max(8, vpRect.height - cardH - 8));
+    return { left, top, width: cardW };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedPin, zoomUi, isPanning, imgLoadedSize]);
+
+  // Group categories for legend
+  const groupedCategories = useMemo(() => {
+    const groups = new Map<number, OfflineMapCategory[]>();
+    for (const cat of activeMap.dataset.categories) {
+      const list = groups.get(cat.group_id) ?? [];
+      list.push(cat);
+      groups.set(cat.group_id, list);
+    }
+    return Array.from(groups.entries()).map(([groupId, cats]) => ({
+      groupId,
+      title: GROUP_LABELS[groupId] ?? 'Other',
+      cats,
+    }));
+  }, [activeMap]);
+
   const totalCount = activeMap.dataset.locations.length;
-  const progressPct = totalCount > 0 ? Math.round((totalCollected / totalCount) * 100) : 0;
-  const polarizerProgressPct = Math.round((polarizerChecked.length / POLAR_LIGHT_PINS.length) * 100);
+  const totalCollected = checkedByMap[activeMap.id]?.length ?? 0;
 
   return (
-    <div className={miniMode ? 'relative w-full h-full flex flex-col bg-[#090B0F] overflow-hidden' : 'space-y-2.5'}>
-      {/* Top 2-Map Switcher & Toolbar (Hidden in miniMode for 100% pure map canvas) */}
+    <div
+      className={
+        miniMode
+          ? 'relative w-full h-full flex flex-col bg-[#090B0F] overflow-hidden'
+          : 'space-y-2'
+      }
+    >
+      {/* Top 2-Map Switcher (New York City + Washington D.C.) & Compact Controls */}
       {!miniMode && (
-      <section className="rounded-md border border-white/10 bg-[#12151E] p-2 space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 min-w-0 flex-1">
-            <MapPin className="w-3.5 h-3.5 text-cyan-400 shrink-0" aria-hidden="true" />
-            <span className="text-xs font-semibold text-white truncate">Tactical Maps</span>
-          </div>
-
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-400/30 text-[9.5px] font-mono font-semibold text-cyan-200 whitespace-nowrap">
-            <span>{activeMap.badge}</span>
-          </span>
-        </div>
-
-        {/* 2 Unified Offline Maps Switcher */}
-        <div className="grid grid-cols-2 gap-1" role="tablist" aria-label="Select tactical map">
-          {TACTICAL_MAPS.map((mapDef) => {
-            const selected = mapDef.id === activeMap.id;
-            return (
-              <button
-                key={mapDef.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => setActiveMapId(mapDef.id)}
-                title={mapDef.title}
-                className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded border text-[10.5px] font-semibold truncate transition-colors ${
-                  selected
-                    ? 'bg-cyan-500/20 border-cyan-400/55 text-cyan-100'
-                    : 'bg-[#0D0F14] border-white/10 text-slate-400 hover:text-white hover:border-white/25'
-                }`}
-              >
-                {mapDef.hasPolarizers && (
-                  <Snowflake className="w-3 h-3 text-cyan-300 shrink-0" aria-hidden="true" />
-                )}
-                <span className="truncate">{mapDef.shortLabel}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Polar Light Event Toggle + Live UTC Countdown (Manhattan NYC Map) */}
-        {activeMap.hasPolarizers && (
-          <div
-            className={`flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-md border transition-colors ${
-              polarLightEnabled
-                ? 'bg-cyan-500/12 border-cyan-400/50 shadow-[0_0_12px_rgba(34,211,238,0.16)]'
-                : 'bg-[#0D0F14] border-white/10'
-            }`}
-          >
-            <button
-              type="button"
-              role="switch"
-              aria-checked={polarLightEnabled}
-              onClick={() => setPolarLightEnabled((v) => !v)}
-              className="inline-flex items-center gap-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded"
-            >
-              <span
-                className={`relative inline-flex h-4 w-7 shrink-0 rounded-full border transition-colors ${
-                  polarLightEnabled
-                    ? 'bg-cyan-400/90 border-cyan-200 shadow-[0_0_8px_rgba(34,211,238,0.75)]'
-                    : 'bg-slate-700 border-white/20'
-                }`}
-              >
-                <span
-                  className={`inline-block h-3 w-3 rounded-full bg-[#090B0F] transform transition-transform mt-[1px] ${
-                    polarLightEnabled ? 'translate-x-[13px]' : 'translate-x-[1px]'
+        <section className="rounded-md border border-white/10 bg-[#12151E] p-2 space-y-2">
+          {/* 2 Unified Maps */}
+          <div className="grid grid-cols-2 gap-1.5" role="tablist" aria-label="Select tactical map">
+            {TACTICAL_MAPS.map((mapDef) => {
+              const selected = mapDef.id === activeMap.id;
+              return (
+                <button
+                  key={mapDef.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => handleSelectMapTab(mapDef.id)}
+                  title={mapDef.title}
+                  className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded border text-[10.5px] font-semibold truncate transition-colors ${
+                    selected
+                      ? 'bg-[#FF6B00]/20 border-[#FF6B00]/60 text-white'
+                      : 'bg-[#0D0F14] border-white/10 text-slate-400 hover:text-white hover:border-white/25'
                   }`}
-                />
-              </span>
-              <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-white">
-                <Snowflake
-                  className={`w-3.5 h-3.5 ${polarLightEnabled ? 'text-cyan-300' : 'text-slate-500'}`}
-                  aria-hidden="true"
-                />
-                <span>Polar Light Event</span>
-              </span>
-            </button>
-
-            <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[9.5px] font-mono tabular-nums font-semibold whitespace-nowrap ${
-                polarLightCountdown.ended
-                  ? 'bg-rose-500/15 border-rose-400/40 text-rose-200'
-                  : 'bg-[#090B0F]/90 border-cyan-400/40 text-cyan-200'
-              }`}
-            >
-              <Clock className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
-              <span>
-                {polarLightCountdown.ended
-                  ? 'Event Ended'
-                  : `Ends in ${polarLightCountdown.formatted}`}
-              </span>
-            </span>
+                >
+                  <MapPin className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{mapDef.shortLabel}</span>
+                </button>
+              );
+            })}
           </div>
-        )}
 
-        {/* Action Controls Row (Zero Manual Calibration Buttons) */}
-        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          {/* Dedicated Polar Light Event Toggle + Countdown + Checklist (New York City) */}
+          {activeMap.hasPolarLight && (
+            <div className="rounded border border-cyan-400/35 bg-cyan-950/25 px-2.5 py-2 space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Snowflake className="w-3.5 h-3.5 text-cyan-300 shrink-0" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <div className="text-[10.5px] font-bold text-cyan-100 leading-tight truncate">
+                      Polar Light Event
+                    </div>
+                    <div className="text-[9px] font-mono tabular-nums text-cyan-300/90 leading-tight">
+                      {polarLightCountdown.ended
+                        ? 'Event Ended'
+                        : `Ends in ${polarLightCountdown.formatted}`}
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={polarLightEnabled}
+                  aria-label="Toggle Polar Light Event Polarizer pins"
+                  onClick={togglePolarLight}
+                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
+                    polarLightEnabled
+                      ? 'bg-cyan-500/80 border-cyan-300'
+                      : 'bg-[#0D0F14] border-white/20'
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${
+                      polarLightEnabled ? 'translate-x-4' : 'translate-x-0.5'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-cyan-400/20">
+                <button
+                  type="button"
+                  onClick={() => setPolarChecklistOpen((v) => !v)}
+                  aria-expanded={polarChecklistOpen}
+                  className="inline-flex items-center gap-1 text-[10px] font-semibold text-cyan-100 hover:text-white transition-colors"
+                >
+                  <span className="font-mono tabular-nums">
+                    Polarizers Checklist ({polarizerChecked.length} / 20 Collected)
+                  </span>
+                  <ChevronDown
+                    className={`w-3 h-3 text-cyan-300 transition-transform ${
+                      polarChecklistOpen ? 'rotate-180' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-cyan-500/10 border border-cyan-400/30 text-[8.5px] font-mono tabular-nums text-cyan-200 whitespace-nowrap"
+                    title="All 20 Polarizers auto-reset daily at 08:00 UTC (12:00 AM PST / 3:00 AM EST)"
+                  >
+                    <Clock className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                    <span>Resets in {dailyResetInfo} (08:00 UTC)</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleResetPolarizers}
+                    disabled={polarizerChecked.length === 0}
+                    title="Reset all 20 Polarizer checkmarks"
+                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-[8.5px] font-semibold text-slate-300 hover:text-white hover:border-cyan-400/45 disabled:opacity-35 transition-colors"
+                  >
+                    <RotateCcw className="w-2.5 h-2.5" aria-hidden="true" />
+                    <span>Reset</span>
+                  </button>
+                </div>
+              </div>
+
+              {polarChecklistOpen && (
+                <div className="pt-1.5 border-t border-cyan-400/20 max-h-48 overflow-y-auto space-y-2">
+                  {(['Civic Center', 'Two Bridges', 'Financial District', 'Battery Park'] as const).map(
+                    (district) => {
+                      const items = POLAR_LIGHT_PINS.filter((p) => p.district === district);
+                      return (
+                        <div key={district} className="space-y-1">
+                          <div className="text-[8.5px] font-bold uppercase tracking-wider text-cyan-300/80">
+                            {district} ({items.filter((p) => polarizerCheckedSet.has(p.id)).length}/{items.length})
+                          </div>
+                          <div className="grid grid-cols-1 gap-1">
+                            {items.map((p) => {
+                              const done = polarizerCheckedSet.has(p.id);
+                              return (
+                                <button
+                                  key={p.id}
+                                  type="button"
+                                  onClick={() => toggleCollected(p.id, true)}
+                                  className={`w-full flex items-center gap-2 px-2 py-1 rounded border text-left text-[9.5px] transition-colors ${
+                                    done
+                                      ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200 line-through'
+                                      : 'bg-[#0D0F14]/90 border-white/10 text-slate-200 hover:border-cyan-400/50'
+                                  }`}
+                                >
+                                  <span
+                                    className={`w-3.5 h-3.5 rounded flex items-center justify-center shrink-0 border ${
+                                      done
+                                        ? 'bg-emerald-500 border-emerald-300 text-white'
+                                        : 'bg-cyan-500/15 border-cyan-400/40 text-cyan-300'
+                                    }`}
+                                  >
+                                    {done ? (
+                                      <Check className="w-2.5 h-2.5" aria-hidden="true" />
+                                    ) : (
+                                      <Snowflake className="w-2 h-2" aria-hidden="true" />
+                                    )}
+                                  </span>
+                                  <span className="font-mono font-bold text-cyan-300 shrink-0">
+                                    #{p.id}
+                                  </span>
+                                  <span className="truncate">{p.landmark}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    }
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Collected Count + Action Buttons */}
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <span className="text-[10.5px] font-semibold font-mono tabular-nums text-white whitespace-nowrap">
+              {totalCollected} / {totalCount} Collected
+            </span>
+
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handleResetProgress}
+                disabled={totalCollected === 0}
+                title="Reset checkmarks for this map"
+                className="inline-flex items-center gap-1 px-1.5 py-1 rounded bg-white/5 border border-white/10 text-[9.5px] font-semibold text-slate-300 hover:text-white hover:border-rose-400/45 disabled:opacity-35 transition-colors"
+              >
+                <RotateCcw className="w-2.5 h-2.5" aria-hidden="true" />
+                <span>Reset</span>
+              </button>
+              {onPullOutMiniMap && (
+                <button
+                  type="button"
+                  onClick={() => onPullOutMiniMap(activeMap.id)}
+                  title="Pull Out Mini Pinnable Map Window"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded text-[9.5px] font-semibold border whitespace-nowrap transition-colors bg-[#FF6B00]/15 border-[#FF6B00]/45 text-[#FF8C3A] hover:bg-[#FF6B00]/25 hover:text-white"
+                >
+                  <ExternalLink className="w-2.5 h-2.5" aria-hidden="true" />
+                  <span>Pull Out Mini Window</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onToggleWide}
+                aria-pressed={isWide}
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[9.5px] font-semibold border whitespace-nowrap transition-colors ${
+                  isWide
+                    ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-100'
+                    : 'bg-white/5 border-white/15 text-slate-200 hover:text-white'
+                }`}
+              >
+                {isWide ? (
+                  <Minimize2 className="w-2.5 h-2.5" aria-hidden="true" />
+                ) : (
+                  <Maximize2 className="w-2.5 h-2.5" aria-hidden="true" />
+                )}
+                <span>{isWide ? 'Standard' : 'Wider'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Search + Legend Toggle + Hide Collected */}
           <div className="flex flex-wrap items-center gap-1.5">
+            <div className="relative flex-1 min-w-[140px]">
+              <Search
+                className="w-3 h-3 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search Polarizer, Hunter, SHD Tech, Control Point..."
+                aria-label="Search map markers"
+                className="w-full pl-6 pr-6 py-1 rounded bg-[#0D0F14] border border-white/15 text-[10px] text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/60"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+
             <button
               type="button"
               onClick={() => setLegendOpen((v) => !v)}
               aria-expanded={legendOpen}
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold border whitespace-nowrap transition-colors ${
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[9.5px] font-semibold transition-colors ${
                 legendOpen
                   ? 'bg-cyan-500/20 border-cyan-400/55 text-cyan-100'
-                  : 'bg-white/5 border-white/15 text-slate-200 hover:text-white hover:border-cyan-400/45'
+                  : 'bg-white/5 border-white/15 text-slate-200 hover:text-white'
               }`}
             >
-              <Filter className="w-3 h-3" aria-hidden="true" />
-              <span>Legend &amp; Filters ({activeCategorySet.size})</span>
+              <Filter className="w-2.5 h-2.5" aria-hidden="true" />
+              <span>Filters ({activeCategorySet.size})</span>
               <ChevronDown
-                className={`w-3 h-3 transition-transform duration-150 ${legendOpen ? 'rotate-180' : ''}`}
+                className={`w-2.5 h-2.5 transition-transform ${legendOpen ? 'rotate-180' : ''}`}
                 aria-hidden="true"
               />
             </button>
@@ -1413,533 +1818,322 @@ export function MapsTab({
               type="button"
               onClick={() => setHideCollected((v) => !v)}
               aria-pressed={hideCollected}
-              title="Hide markers already marked collected"
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold border whitespace-nowrap transition-colors ${
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[9.5px] font-semibold transition-colors ${
                 hideCollected
                   ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
-                  : 'bg-white/5 border-white/15 text-slate-200 hover:text-white hover:border-white/30'
+                  : 'bg-white/5 border-white/15 text-slate-300 hover:text-white'
               }`}
             >
               {hideCollected ? (
-                <EyeOff className="w-3 h-3" aria-hidden="true" />
+                <EyeOff className="w-2.5 h-2.5" aria-hidden="true" />
               ) : (
-                <Eye className="w-3 h-3" aria-hidden="true" />
+                <Eye className="w-2.5 h-2.5" aria-hidden="true" />
               )}
-              <span>{hideCollected ? 'Hiding Collected' : 'Hide Collected'}</span>
+              <span>{hideCollected ? 'Hiding Done' : 'Hide Done'}</span>
             </button>
           </div>
-
-          {!miniMode && onPullOutMiniMap && (
-            <button
-              type="button"
-              onClick={() => onPullOutMiniMap(activeMap.id)}
-              title="Pull Out Mini Pinnable Map Window"
-              className="inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold border whitespace-nowrap transition-colors bg-[#FF6B00]/15 border-[#FF6B00]/45 text-[#FF8C3A] hover:bg-[#FF6B00]/25 hover:text-white"
-            >
-              <ExternalLink className="w-3 h-3" aria-hidden="true" />
-              <span>Pull Out Mini Window</span>
-            </button>
-          )}
-          {!miniMode && (
-            <button
-              type="button"
-              onClick={onToggleWide}
-              aria-pressed={isWide}
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold border whitespace-nowrap transition-colors ${
-                isWide
-                  ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-100 hover:bg-cyan-500/30'
-                  : 'bg-white/5 border-white/15 text-slate-200 hover:text-white hover:border-cyan-400/45'
-              }`}
-            >
-              {isWide ? (
-                <>
-                  <Minimize2 className="w-3 h-3" aria-hidden="true" />
-                  <span>Standard Width</span>
-                </>
-              ) : (
-                <>
-                  <Maximize2 className="w-3 h-3" aria-hidden="true" />
-                  <span>Wider View</span>
-                </>
-              )}
-            </button>
-          )}
-        </div>
-
-        {/* Instant Keyword Search Bar */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-          <div className="relative flex-1 min-w-[160px]">
-            <Search
-              className="w-3 h-3 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none"
-              aria-hidden="true"
-            />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={
-                activeMap.hasPolarizers && polarLightEnabled
-                  ? 'Search Polarizer, Hunter, SHD Tech, Control Point...'
-                  : 'Search Hunter, SHD Tech, Control Point...'
-              }
-              aria-label="Search map markers"
-              className="w-full pl-7 pr-7 py-1 rounded bg-[#0D0F14] border border-white/15 text-[10.5px] text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/60"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Clear search"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
-              >
-                <X className="w-3 h-3" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-          <span className="text-[10px] font-mono tabular-nums text-slate-400 whitespace-nowrap">
-            {visiblePins.length} shown
-            {offMapMatchCount > 0 ? ` · ${offMapMatchCount} off-map` : ''}
-          </span>
-        </div>
-      </section>
+        </section>
       )}
 
-      {/* Collapsible Map Legend & Category Filters Drawer */}
-      {!miniMode && legendOpen && (
+      {/* Owner-Only Developer Drag-Editor Bar (Hidden from Regular Users) */}
+      {dragEditorActive && (
         <section
-          aria-label="Map legend and category filters"
-          className="rounded-md border border-white/10 bg-[#12151E] p-2.5 space-y-2.5"
+          aria-label="Map pin drag editor controls"
+          className="rounded-md border border-amber-400/50 bg-[#1B170D] px-2.5 py-2 flex flex-wrap items-center justify-between gap-2"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-[11px] font-semibold text-white">
-              Categories ({activeCategorySet.size} / {activeMap.dataset.categories.length} active)
+          <div className="flex items-center gap-2 min-w-0">
+            <Move className="w-3.5 h-3.5 text-amber-300 shrink-0" aria-hidden="true" />
+            <div className="min-w-0">
+              <div className="text-[10px] font-semibold text-amber-100 leading-tight truncate">
+                Pin Drag-Editor Active · {draftList.length} edited
+              </div>
+              <div className="text-[9px] font-mono text-amber-300/85 truncate">
+                {activeDragCoords
+                  ? `${activeDragCoords.title} → (${activeDragCoords.x.toFixed(2)}%, ${activeDragCoords.y.toFixed(2)}%)`
+                  : 'Drag any pin to align directly on the native map image'}
+              </div>
             </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {draftList.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftOverrides({});
+                  setActiveDragCoords(null);
+                  setPublishBanner(null);
+                }}
+                disabled={isPublishingPins}
+                className="px-2 py-1 rounded text-[9.5px] font-semibold border border-white/15 bg-white/5 text-slate-300 hover:text-white disabled:opacity-40 transition-colors"
+              >
+                Discard
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void handlePublishPinOverrides()}
+              disabled={draftList.length === 0 || isPublishingPins}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-semibold border border-amber-400/70 bg-amber-500/25 text-amber-100 hover:bg-amber-500/35 disabled:opacity-40 transition-colors whitespace-nowrap"
+            >
+              <CloudUpload className="w-3 h-3" aria-hidden="true" />
+              <span>
+                {isPublishingPins ? 'Publishing...' : 'Publish Pin Positions Live'}
+              </span>
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Confirmation / Error Toast After Publishing Live Pin Overrides */}
+      {publishBanner && (
+        <div
+          role="status"
+          className={`rounded-md border px-2.5 py-1.5 flex items-center justify-between gap-2 text-[10px] font-semibold ${
+            publishBanner.kind === 'success'
+              ? 'bg-emerald-500/15 border-emerald-400/55 text-emerald-200'
+              : 'bg-rose-500/15 border-rose-400/55 text-rose-200'
+          }`}
+        >
+          <span>{publishBanner.text}</span>
+          <button
+            type="button"
+            onClick={() => setPublishBanner(null)}
+            aria-label="Dismiss publish notice"
+            className="text-current opacity-75 hover:opacity-100"
+          >
+            <X className="w-3 h-3" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {/* Collapsible Vector Icon Legend & Category Filters (hidden in miniMode) */}
+      {!miniMode && legendOpen && (
+        <section className="rounded-md border border-white/10 bg-[#12151E] p-2.5 space-y-2 max-h-56 overflow-y-auto">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10.5px] font-semibold text-white">
+              Map Legend &amp; Category Filters
+            </span>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={handleDefaultCategories}
-                className="px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/40 text-[9.5px] font-semibold text-cyan-200 hover:bg-cyan-500/25 transition-colors"
-              >
-                Essentials
-              </button>
-              <button
-                type="button"
-                onClick={handleShowAllCategories}
-                className="px-2 py-0.5 rounded bg-white/5 border border-white/15 text-[9.5px] font-semibold text-slate-200 hover:text-white hover:border-cyan-400/45 transition-colors"
+                onClick={() =>
+                  setActiveCategoriesByMap((prev) => ({
+                    ...prev,
+                    [activeMap.id]: activeMap.dataset.categories.map((c) => c.id),
+                  }))
+                }
+                className="text-[9.5px] font-semibold text-cyan-300 hover:underline"
               >
                 Show All
               </button>
+              <span className="text-slate-600">·</span>
               <button
                 type="button"
-                onClick={handleHideAllCategories}
-                className="px-2 py-0.5 rounded bg-white/5 border border-white/15 text-[9.5px] font-semibold text-slate-200 hover:text-white hover:border-rose-400/45 transition-colors"
+                onClick={() =>
+                  setActiveCategoriesByMap((prev) => ({
+                    ...prev,
+                    [activeMap.id]: [],
+                  }))
+                }
+                className="text-[9.5px] font-semibold text-slate-400 hover:text-white hover:underline"
               >
                 Hide All
               </button>
             </div>
           </div>
 
-          <div className="max-h-56 overflow-y-auto pr-1 space-y-2">
-            {groupedCategories.map((group) => (
-              <div key={group.groupId} className="space-y-1">
-                <div className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-400">
-                  {group.label}
-                </div>
-                <div className="flex flex-wrap gap-1">
-                  {group.categories.map((cat) => {
-                    const active = activeCategorySet.has(cat.id);
-                    const isPolar = cat.id === POLAR_CATEGORY_ID;
-                    const color = getCategoryColor(cat);
-                    const stat = categoryStats.get(cat.id) ?? { total: 0, collected: 0 };
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => toggleCategory(cat.id)}
-                        aria-pressed={active}
-                        className={`inline-flex items-center gap-1.5 px-2 py-1 rounded border text-[10px] transition-colors ${
-                          active
-                            ? isPolar
-                              ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-100'
-                              : 'bg-white/10 border-white/30 text-white'
-                            : 'bg-[#0D0F14] border-white/[0.08] text-slate-400 hover:text-slate-200 hover:border-white/20'
-                        }`}
-                      >
-                        {isPolar ? (
-                          <Snowflake className="w-3 h-3 text-cyan-300 shrink-0" aria-hidden="true" />
-                        ) : (
-                          <span
-                            className="w-2 h-2 rounded-full shrink-0"
-                            style={{ backgroundColor: color, opacity: active ? 1 : 0.45 }}
-                            aria-hidden="true"
-                          />
-                        )}
-                        <span className="font-medium truncate max-w-[175px]">{cat.title}</span>
-                        <span className="text-[9px] font-mono tabular-nums text-slate-400">
-                          {stat.collected}/{stat.total}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+          {groupedCategories.map((group) => (
+            <div key={group.groupId} className="space-y-1">
+              <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">
+                {group.title}
               </div>
-            ))}
-          </div>
-
-          {offMapMatchCount > 0 && (
-            <div className="text-[9.5px] text-slate-400 border-t border-white/10 pt-1.5">
-              {offMapMatchCount} matching marker{offMapMatchCount === 1 ? '' : 's'} sit outside the current map image boundary (e.g., Coney Island or Liberty Island on NYC).
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* High-FPS Map Viewport: GPU-Transformed Base Image + Razor-Sharp HTML5 <canvas> Pin Layer */}
-      <section className={miniMode ? 'relative w-full h-full flex-1 bg-[#090B0F] overflow-hidden' : 'relative rounded-md border border-white/15 bg-[#090B0F] overflow-hidden'}>
-        <div
-          ref={viewportRef}
-          onPointerDown={handleViewportPointerDown}
-          onPointerMove={handleViewportPointerMove}
-          onPointerUp={handleViewportPointerUp}
-          onPointerCancel={handleViewportPointerUp}
-          onPointerLeave={handleViewportPointerLeave}
-          onClick={handleViewportClick}
-          className={`relative w-full overflow-hidden touch-none ${
-            hoverInfo
-              ? 'cursor-pointer select-none'
-              : zoomUi > 1
-                ? isPanning
-                  ? 'cursor-grabbing select-none'
-                  : 'cursor-grab select-none'
-                : ''
-          }`}
-        >
-          <div
-            ref={imageLayerRef}
-            className="relative w-full leading-none"
-            style={{
-              transform: 'translate3d(0px, 0px, 0) scale(1)',
-              transformOrigin: '0 0',
-              willChange: 'transform',
-            }}
-          >
-            <img
-              ref={imgRef}
-              src={activeMap.imageSrc}
-              alt={activeMap.imageAlt}
-              loading="eager"
-              decoding="async"
-              draggable={false}
-              onLoad={(e) => {
-                const img = e.currentTarget;
-                if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-                  setNaturalSizeByMap((prev) => {
-                    const existing = prev[activeMap.id];
-                    if (
-                      existing &&
-                      existing.w === img.naturalWidth &&
-                      existing.h === img.naturalHeight
-                    ) {
-                      return prev;
-                    }
-                    return {
-                      ...prev,
-                      [activeMap.id]: { w: img.naturalWidth, h: img.naturalHeight },
-                    };
-                  });
-                }
-                const vp = viewportRef.current;
-                if (vp) {
-                  stageSizeRef.current = { w: vp.clientWidth, h: vp.clientHeight };
-                }
-                scheduleDraw();
-              }}
-              className="block w-full h-auto select-none pointer-events-none"
-            />
-          </div>
-
-          {/* Viewport-Resolution HTML5 <canvas> Pin Layer */}
-          <canvas
-            ref={canvasRef}
-            className="absolute inset-0 w-full h-full pointer-events-none"
-            aria-hidden="true"
-          />
-
-          {/* Floating Hover Tooltip */}
-          {hoverInfo && !isPanning && (
-            <div
-              className="absolute z-30 pointer-events-none px-2 py-1 rounded bg-[#0D0F14]/95 border border-white/20 shadow-lg max-w-[200px]"
-              style={{
-                left: Math.min(
-                  Math.max(8, hoverInfo.x + 12),
-                  Math.max(8, (stageSizeRef.current.w || 300) - 180)
-                ),
-                top: Math.max(8, hoverInfo.y - 34),
-              }}
-            >
-              <div className="flex items-center gap-1.5">
-                <span
-                  className="w-1.5 h-1.5 rounded-full shrink-0"
-                  style={{ backgroundColor: hoverInfo.collected ? '#10b981' : hoverInfo.color }}
-                />
-                <span className="text-[10px] font-semibold text-white truncate">
-                  {hoverInfo.title}
-                </span>
-              </div>
-              <div className="text-[9px] text-slate-400 truncate">
-                {hoverInfo.catTitle}
-                {hoverInfo.collected ? ' · Collected' : ''}
-              </div>
-            </div>
-          )}
-
-          {/* Floating Google Maps-Style + / − Zoom Controls */}
-          <div
-            className="absolute bottom-2.5 right-2.5 z-40 flex flex-col rounded-md overflow-hidden border border-white/20 bg-[#0D0F14]/90 shadow-lg"
-            role="group"
-            aria-label="Map zoom controls"
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => e.stopPropagation()}
-            onWheel={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => applyZoomAtPoint(zoomRef.current + ZOOM_STEP)}
-              disabled={zoomUi >= MAX_ZOOM}
-              aria-label="Zoom in"
-              title="Zoom in (+)"
-              className="w-7 h-7 flex items-center justify-center text-white hover:bg-white/15 disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-            <div className="h-px bg-white/15" />
-            <button
-              type="button"
-              onClick={() => applyZoomAtPoint(zoomRef.current - ZOOM_STEP)}
-              disabled={zoomUi <= MIN_ZOOM}
-              aria-label="Zoom out"
-              title="Zoom out (−)"
-              className="w-7 h-7 flex items-center justify-center text-white hover:bg-white/15 disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
-            >
-              <Minus className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* SHD Pin Detail Card */}
-      {selectedPin && (
-        <section
-          key={selectedPin.loc.id}
-          aria-label="Selected map marker details"
-          className={`animate-pin-card-in p-3 space-y-2 bg-[#12151E]/95 ${
-            miniMode
-              ? 'absolute inset-x-2 bottom-2 z-50 rounded-xl border shadow-2xl max-h-[55%] overflow-y-auto'
-              : 'rounded-md border'
-          } ${selectedPin.isPolarizer ? 'border-cyan-400/55' : 'border-white/20'}`}
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-semibold uppercase tracking-wide text-[#090B0F]"
-                  style={{ backgroundColor: selectedPin.color }}
-                >
-                  {selectedPin.isPolarizer && (
-                    <Snowflake className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
-                  )}
-                  {selectedPin.catTitle}
-                </span>
-                {isLocationCollected(selectedPin.loc) && (
-                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-[9.5px] font-semibold text-emerald-200">
-                    <Check className="w-2.5 h-2.5" aria-hidden="true" />
-                    Collected
-                  </span>
-                )}
-              </div>
-              <h3 className="text-xs font-semibold text-white leading-snug">
-                {selectedPin.loc.title}
-              </h3>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSelectedLocationId(null)}
-              aria-label="Close marker details"
-              className="p-1 rounded text-slate-400 hover:text-white hover:bg-white/10 transition-colors shrink-0"
-            >
-              <X className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          </div>
-
-          {selectedPin.loc.description ? (
-            <div className="text-[11px] text-slate-300 bg-[#0D0F14]/80 border border-white/[0.08] rounded p-2 max-h-44 overflow-y-auto space-y-1">
-              {renderSafeDescription(selectedPin.loc.description)}
-            </div>
-          ) : (
-            <div className="text-[10.5px] text-slate-500 italic">
-              No extra puzzle notes recorded for this location.
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-            <span className="text-[9.5px] font-mono text-slate-500 tabular-nums">
-              {selectedPin.loc.latitude.toFixed(5)}, {selectedPin.loc.longitude.toFixed(5)}
-            </span>
-
-            <button
-              type="button"
-              onClick={() => toggleLocationCollected(selectedPin.loc)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[10.5px] font-semibold border transition-colors ${
-                isLocationCollected(selectedPin.loc)
-                  ? 'bg-white/5 border-white/20 text-slate-200 hover:border-rose-400/50 hover:text-rose-200'
-                  : 'bg-emerald-500/20 border-emerald-400/55 text-emerald-100 hover:bg-emerald-500/30'
-              }`}
-            >
-              <Check className="w-3 h-3" aria-hidden="true" />
-              <span>{isLocationCollected(selectedPin.loc) ? 'Unmark' : 'Mark Collected ✓'}</span>
-            </button>
-          </div>
-        </section>
-      )}
-
-      {/* Collapsible Polarizers Checklist Quick-Drawer (Visible ONLY when Polar Light Event is toggled ON and not in miniMode) */}
-      {!miniMode && activeMap.hasPolarizers && polarLightEnabled && (
-        <section
-          aria-label="Polarizers Checklist"
-          className="rounded-md border border-cyan-400/30 bg-[#12151E] overflow-hidden"
-        >
-          <button
-            type="button"
-            onClick={() => setChecklistOpen((open) => !open)}
-            aria-expanded={checklistOpen}
-            className="w-full px-2.5 py-2 flex items-center justify-between gap-2 text-left hover:bg-white/[0.03] transition-colors"
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <Snowflake className="w-3.5 h-3.5 text-cyan-300 shrink-0" aria-hidden="true" />
-              <span className="text-xs font-semibold text-white truncate">
-                Polarizers Checklist ({polarizerChecked.length} / {POLAR_LIGHT_PINS.length} Collected)
-              </span>
-            </div>
-            <ChevronDown
-              className={`w-4 h-4 text-slate-300 shrink-0 transition-transform duration-200 ${
-                checklistOpen ? 'rotate-180' : 'rotate-0'
-              }`}
-              aria-hidden="true"
-            />
-          </button>
-
-          {checklistOpen && (
-            <div className="px-2.5 pb-2.5 pt-2 border-t border-white/10 space-y-2.5 animate-accordion-in">
-              <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-[width] duration-200"
-                  style={{ width: `${polarizerProgressPct}%` }}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {polarizerRegionGroups.map((group) => {
-                  const doneInRegion = group.pins.filter((p) =>
-                    polarizerCheckedSet.has(p.id)
-                  ).length;
+              <div className="flex flex-wrap gap-1">
+                {group.cats.map((cat) => {
+                  const active = activeCategorySet.has(cat.id);
+                  const { color, glyph } = getCategoryStyle(cat);
                   return (
-                    <div
-                      key={group.region}
-                      className="rounded bg-[#0D0F14]/80 border border-white/[0.08] p-2 space-y-1.5"
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => toggleCategory(cat.id)}
+                      aria-pressed={active}
+                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9.5px] transition-colors ${
+                        active
+                          ? 'bg-white/10 border-white/30 text-white'
+                          : 'bg-[#0D0F14] border-white/[0.08] text-slate-400 hover:text-slate-200'
+                      }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-semibold text-slate-200 truncate">
-                          {group.region}
-                        </span>
-                        <span className="text-[9.5px] font-mono tabular-nums text-slate-400 shrink-0">
-                          {doneInRegion}/{group.pins.length}
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap gap-1">
-                        {group.pins.map((pin) => {
-                          const isChecked = polarizerCheckedSet.has(pin.id);
-                          return (
-                            <button
-                              key={pin.id}
-                              type="button"
-                              onClick={() => togglePolarizerId(pin.id)}
-                              aria-pressed={isChecked}
-                              title={`Polarizer #${pin.id} · ${pin.region}`}
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10.5px] font-mono font-semibold tabular-nums transition-colors ${
-                                isChecked
-                                  ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300/75 line-through opacity-65 hover:opacity-90'
-                                  : 'bg-cyan-500/10 border-cyan-400/30 text-cyan-100 hover:bg-cyan-500/20 hover:border-cyan-300/60'
-                              }`}
-                            >
-                              {isChecked && (
-                                <Check
-                                  className="w-2.5 h-2.5 text-emerald-400 shrink-0"
-                                  aria-hidden="true"
-                                />
-                              )}
-                              <span>#{pin.id}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
+                      <span
+                        className="w-3.5 h-3.5 rounded-full flex items-center justify-center text-white shrink-0"
+                        style={{ backgroundColor: color, opacity: active ? 1 : 0.4 }}
+                      >
+                        <MapGlyphSvg glyph={glyph} className="w-2.5 h-2.5" />
+                      </span>
+                      <span className="truncate max-w-[140px]">{cat.title}</span>
+                    </button>
                   );
                 })}
               </div>
             </div>
-          )}
+          ))}
         </section>
       )}
 
-      {/* Bottom Progress Bar & Reset Controls (Hidden in miniMode) */}
-      {!miniMode && (
-      <section
-        aria-label="Map progress and controls"
-        className="rounded-md border border-white/10 bg-[#12151E] px-2.5 py-2 space-y-2"
+      {/* Pure Locked-Aspect Interactive HTML5 <canvas> Map Viewport (Zero Empty Box!) */}
+      <div
+        ref={viewportRef}
+        className={
+          miniMode
+            ? 'relative w-full h-full flex-1 flex items-center justify-center bg-[#090B0F] overflow-hidden'
+            : 'relative w-full rounded-md border border-white/15 bg-[#090B0F] overflow-hidden'
+        }
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-xs font-semibold text-white">
-            {totalCollected} / {totalCount} Collected
-            {normalizedQuery ? (
-              <span className="ml-1.5 text-[10px] font-normal text-cyan-300">
-                ({totalMatchingCount} match{totalMatchingCount === 1 ? '' : 'es'})
-              </span>
-            ) : null}
-          </div>
+        <canvas
+          ref={canvasRef}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          onPointerLeave={() => {
+            setHoveredPinId(null);
+            panDragRef.current = null;
+            pinDragRef.current = null;
+            setDraggingPinId(null);
+            setIsPanning(false);
+          }}
+          className={`block touch-none ${
+            miniMode ? 'max-w-full max-h-full w-auto h-auto' : 'w-full h-auto'
+          } ${
+            draggingPinId !== null
+              ? 'cursor-grabbing'
+              : hoveredPinId !== null
+                ? dragEditorActive
+                  ? 'cursor-move'
+                  : 'cursor-pointer'
+                : zoomUi > 1
+                  ? isPanning
+                    ? 'cursor-grabbing'
+                    : 'cursor-grab'
+                  : 'cursor-default'
+          }`}
+          style={
+            imgLoadedSize
+              ? { aspectRatio: `${imgLoadedSize.w} / ${imgLoadedSize.h}` }
+              : undefined
+          }
+          aria-label={activeMap.imageAlt}
+        />
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handleResetProgress}
-              disabled={totalCollected === 0}
-              title="Clear collected checkmarks for this map"
-              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white/5 border border-white/15 text-[10px] font-semibold text-slate-200 hover:text-white hover:border-rose-400/50 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap transition-colors"
-            >
-              <RotateCcw className="w-3 h-3" aria-hidden="true" />
-              <span>Reset Progress</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleResetView}
-              disabled={!isZoomedOrPanned && zoomUi === 1}
-              title="Reset map zoom and pan to 1x default view"
-              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white/5 border border-white/15 text-[10px] font-semibold text-slate-200 hover:text-white hover:border-cyan-400/50 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap transition-colors"
-            >
-              <RotateCcw className="w-3 h-3" aria-hidden="true" />
-              <span>Reset Map</span>
-            </button>
-          </div>
+        {/* Floating + / − Zoom & Reset Controls */}
+        <div
+          className="absolute bottom-2.5 right-2.5 z-30 flex flex-col rounded-md overflow-hidden border border-white/20 bg-[#0D0F14]/90 shadow-lg"
+          role="group"
+          aria-label="Map zoom controls"
+        >
+          <button
+            type="button"
+            onClick={() => applyZoomAtCanvasPoint(zoomRef.current + ZOOM_STEP)}
+            disabled={zoomUi >= MAX_ZOOM}
+            aria-label="Zoom in"
+            className="w-7 h-7 flex items-center justify-center text-white hover:bg-white/15 disabled:opacity-35 transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+          <div className="h-px bg-white/15" />
+          <button
+            type="button"
+            onClick={() => applyZoomAtCanvasPoint(zoomRef.current - ZOOM_STEP)}
+            disabled={zoomUi <= MIN_ZOOM}
+            aria-label="Zoom out"
+            className="w-7 h-7 flex items-center justify-center text-white hover:bg-white/15 disabled:opacity-35 transition-colors"
+          >
+            <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+          {zoomUi > 1 && (
+            <>
+              <div className="h-px bg-white/15" />
+              <button
+                type="button"
+                onClick={handleResetView}
+                aria-label="Reset zoom"
+                title="Reset zoom (1×)"
+                className="w-7 h-6 flex items-center justify-center text-[8.5px] font-mono font-bold text-cyan-300 hover:bg-white/15 transition-colors"
+              >
+                1×
+              </button>
+            </>
+          )}
         </div>
 
-        <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-[width] duration-200"
-            style={{ width: `${progressPct}%` }}
-          />
-        </div>
-      </section>
-      )}
+        {/* Floating SHD Detail & Complete Card Anchored Directly to Right (or Left Flip) of Clicked Blip */}
+        {selectedPin && detailCardStyle && (() => {
+          const isSelectedDone = selectedPin.isPolarizer
+            ? polarizerCheckedSet.has(selectedPin.loc.id)
+            : checkedSet.has(selectedPin.loc.id);
+          return (
+            <section
+              key={`${selectedPin.overridePinId}-${selectedPin.loc.id}`}
+              style={detailCardStyle}
+              aria-label="Selected map marker details"
+              className="animate-pin-card-in absolute z-40 rounded-lg border border-cyan-400/55 bg-[#0D0F14]/96 p-2.5 shadow-2xl space-y-2"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2 min-w-0">
+                  <span
+                    className="w-6 h-6 rounded-full flex items-center justify-center text-white shrink-0 border border-white/80"
+                    style={{
+                      backgroundColor: isSelectedDone
+                        ? '#10B981'
+                        : selectedPin.color,
+                    }}
+                  >
+                    <MapGlyphSvg
+                      glyph={isSelectedDone ? 'check' : selectedPin.glyph}
+                      className="w-3.5 h-3.5"
+                    />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="text-[11px] font-bold text-white leading-tight truncate">
+                      {selectedPin.loc.title}
+                    </h3>
+                    <div className="text-[9px] font-mono text-cyan-300 truncate">
+                      {selectedPin.loc.district ?? selectedPin.catTitle}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedPinId(null)}
+                  aria-label="Close marker card"
+                  className="p-0.5 rounded text-slate-400 hover:text-white hover:bg-white/10 shrink-0"
+                >
+                  <X className="w-3 h-3" aria-hidden="true" />
+                </button>
+              </div>
+
+              {selectedPin.loc.description && (
+                <div className="text-[9.5px] text-slate-300 max-h-20 overflow-y-auto space-y-0.5">
+                  {renderSafeDescription(selectedPin.loc.description)}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => toggleCollected(selectedPin.loc.id, selectedPin.isPolarizer)}
+                className={`w-full inline-flex items-center justify-center gap-1 px-2 py-1 rounded text-[10px] font-semibold border transition-colors ${
+                  isSelectedDone
+                    ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-200 hover:bg-emerald-500/30'
+                    : 'bg-cyan-500/15 border-cyan-400/50 text-cyan-100 hover:bg-cyan-500/25'
+                }`}
+              >
+                <Check className="w-3 h-3" aria-hidden="true" />
+                <span>{isSelectedDone ? 'Completed ✓' : 'Mark Complete ✓'}</span>
+              </button>
+            </section>
+          );
+        })()}
+      </div>
     </div>
   );
 }

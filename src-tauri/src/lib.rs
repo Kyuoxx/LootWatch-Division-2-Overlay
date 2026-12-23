@@ -55,16 +55,17 @@ pub struct AutoActivityPayload {
 #[cfg(desktop)]
 const AUTO_PRESENCE_DISCORD_STATE: &str = "Using LootWatch Overlay";
 #[cfg(desktop)]
+const DISCORD_LARGE_IMAGE_KEY: &str = "lootwatch_logo";
+#[cfg(desktop)]
+const DISCORD_LARGE_IMAGE_TEXT: &str = "Tom Clancy's The Division 2 — LootWatch";
+#[cfg(desktop)]
 const AUTO_PRESENCE_SCAN_INTERVAL: Duration = Duration::from_secs(8);
 #[cfg(desktop)]
 const AUTO_PRESENCE_TAIL_BYTES: u64 = 8192;
 #[cfg(desktop)]
 const AUTO_PRESENCE_AFK_SECS: u64 = 180;
 
-const DISCORD_RPC_CLIENT_ID: &str = match option_env!("DISCORD_CLIENT_ID") {
-    Some(id) => id,
-    None => "1579443610179477639",
-};
+const DISCORD_RPC_CLIENT_ID: &str = "1579443610179477639";
 
 #[cfg(desktop)]
 fn current_unix_secs() -> i64 {
@@ -100,6 +101,9 @@ pub struct OverlayState {
     pub discord_client_id: Mutex<String>,
     pub discord_activity_state: Mutex<String>,
     pub discord_activity_detail: Mutex<String>,
+    pub active_game_map_override: Mutex<Option<String>>,
+    pub last_log_detected_map: Mutex<Option<String>>,
+    pub last_presence_emitted_label: Mutex<Option<String>>,
     pub discord_session_start: AtomicI64,
     pub discord_rpc_sync_in_flight: AtomicBool,
     pub discord_rpc_last_attempt: Mutex<Option<Instant>>,
@@ -136,8 +140,11 @@ impl Default for OverlayState {
             focus_blur_generation: AtomicU64::new(0),
             discord_rpc_enabled: AtomicBool::new(true),
             discord_client_id: Mutex::new(DISCORD_RPC_CLIENT_ID.to_string()),
-            discord_activity_state: Mutex::new("In Free Roam".to_string()),
-            discord_activity_detail: Mutex::new(String::new()),
+            discord_activity_state: Mutex::new("In Free Roam — Washington D.C.".to_string()),
+            discord_activity_detail: Mutex::new("Using LootWatch Overlay".to_string()),
+            active_game_map_override: Mutex::new(None),
+            last_log_detected_map: Mutex::new(None),
+            last_presence_emitted_label: Mutex::new(None),
             discord_session_start: AtomicI64::new(0),
             discord_rpc_sync_in_flight: AtomicBool::new(false),
             discord_rpc_last_attempt: Mutex::new(None),
@@ -1767,6 +1774,19 @@ fn division2_user_data_dir() -> Option<PathBuf> {
     }
 }
 
+#[cfg(desktop)]
+fn ubisoft_connect_logs_dir() -> Option<PathBuf> {
+    let local_app_data = std::env::var_os("LOCALAPPDATA")?;
+    let dir = PathBuf::from(local_app_data)
+        .join("Ubisoft Game Launcher")
+        .join("logs");
+    if dir.is_dir() {
+        Some(dir)
+    } else {
+        None
+    }
+}
+
 /// Reads at most the final `max_bytes` (8 KB) of a local session/log file strictly read-only.
 /// Never reads entire large log files into memory and never writes anything to disk.
 #[cfg(desktop)]
@@ -1787,14 +1807,12 @@ fn read_file_tail_lowercased(path: &Path, max_bytes: u64) -> Option<String> {
     Some(String::from_utf8_lossy(&buf).to_lowercase())
 }
 
-/// Returns the single most recently modified `.log` file inside the Division 2 user folder
-/// (and its immediate `logs/` subfolder, if present).
+/// Returns the single most recently modified `.log` file inside the given directories.
 #[cfg(desktop)]
-fn find_latest_division2_log(base_dir: &Path) -> Option<PathBuf> {
+fn find_latest_log_in_dirs(candidate_dirs: &[PathBuf]) -> Option<PathBuf> {
     let mut latest: Option<(SystemTime, PathBuf)> = None;
-    let candidate_dirs = [base_dir.to_path_buf(), base_dir.join("logs")];
     for dir in candidate_dirs {
-        let Ok(entries) = fs::read_dir(&dir) else {
+        let Ok(entries) = fs::read_dir(dir) else {
             continue;
         };
         for entry in entries.flatten() {
@@ -1847,20 +1865,137 @@ fn contains_token_bounded(line: &str, token: &str) -> bool {
 
 #[cfg(desktop)]
 fn detect_map_from_line(line: &str) -> Option<&'static str> {
+    // 1. 8-Player Raids
+    const DARK_HOURS_TOKENS: &[&str] = &[
+        "operation_dark_hours",
+        "dark_hours",
+        "darkhours",
+        "washington_national_airport",
+        "national_airport",
+    ];
+    if DARK_HOURS_TOKENS.iter().any(|t| line.contains(t)) {
+        return Some("Washington National Airport (Dark Hours)");
+    }
+
+    const IRON_HORSE_TOKENS: &[&str] = &[
+        "operation_iron_horse",
+        "iron_horse",
+        "ironhorse",
+        "ironworks_foundry",
+        "ironworks",
+    ];
+    if IRON_HORSE_TOKENS.iter().any(|t| line.contains(t)) {
+        return Some("Ironworks Foundry (Iron Horse)");
+    }
+
+    // 2. Year 5 / Year 6 Endgame & Modes
+    const COUNTDOWN_TOKENS: &[&str] = &["pentco", "fairview", "countdown"];
+    if COUNTDOWN_TOKENS.iter().any(|t| line.contains(t)) {
+        return Some("Pentco Fairview Power Plant (Countdown)");
+    }
+
+    const PARADISE_LOST_TOKENS: &[&str] = &["meret", "paradise_lost", "paradiselost"];
+    if PARADISE_LOST_TOKENS.iter().any(|t| line.contains(t)) {
+        return Some("Meret Estate (Paradise Lost Incursion)");
+    }
+
+    if contains_token_bounded(line, "descent") {
+        return Some("Descent Simulation");
+    }
+
+    // 3. Battle for Brooklyn DLC (checked before generic NYC tokens)
+    const BROOKLYN_TOKENS: &[&str] = &[
+        "battle_for_brooklyn",
+        "brooklyn_heights",
+        "downtown_brooklyn",
+        "brooklyn_bridge",
+        "brooklyn",
+        "dumbo",
+        "red_hook",
+        "redhook",
+    ];
+    if BROOKLYN_TOKENS.iter().any(|t| line.contains(t)) {
+        return Some("Brooklyn");
+    }
+
+    // 4. Year 1 Outskirts Expeditions & Episodes
+    if line.contains("kenly_college") || contains_token_bounded(line, "kenly") {
+        return Some("Kenly College");
+    }
+    if line.contains("camp_white_oak") || line.contains("white_oak") || line.contains("whiteoak") {
+        return Some("Camp White Oak");
+    }
+    if line.contains("manning_zoo")
+        || line.contains("national_zoo")
+        || contains_token_bounded(line, "manning")
+    {
+        return Some("Manning National Zoo");
+    }
+    if contains_token_bounded(line, "pentagon") || contains_token_bounded(line, "darpa") {
+        return Some("The Pentagon & DARPA");
+    }
+    if line.contains("coney_island")
+        || line.contains("coneyisland")
+        || contains_token_bounded(line, "coney")
+    {
+        return Some("Coney Island");
+    }
+
+    // 5. Warlords of New York (WoNY) Expansion
+    if line.contains("the_summit") || contains_token_bounded(line, "summit") {
+        return Some("The Summit");
+    }
+
     const NYC_TOKENS: &[&str] = &[
         "manhattan",
-        "brooklyn",
         "warlords",
         "haven",
         "civic_center",
-        "battery_park",
         "two_bridges",
         "financial_district",
+        "battery_park",
+        "wall_street",
+        "wallstreet",
+        "the_tombs",
+        "pathway_park",
+        "stranded_tanker",
+        "liberty_island",
+        "libertyisland",
     ];
-    if contains_token_bounded(line, "nyc") || NYC_TOKENS.iter().any(|t| line.contains(t)) {
-        return Some("New York City");
+    if contains_token_bounded(line, "nyc")
+        || contains_token_bounded(line, "wony")
+        || contains_token_bounded(line, "tombs")
+        || contains_token_bounded(line, "pathway")
+        || contains_token_bounded(line, "tanker")
+        || NYC_TOKENS.iter().any(|t| line.contains(t))
+    {
+        return Some("Lower Manhattan (NYC)");
     }
 
+    // 6. Base Game Dark Zones
+    if line.contains("dz_east")
+        || line.contains("dzeast")
+        || line.contains("dark_zone_east")
+        || line.contains("darkzone_east")
+    {
+        return Some("Dark Zone East");
+    }
+    if line.contains("dz_south")
+        || line.contains("dzsouth")
+        || line.contains("dark_zone_south")
+        || line.contains("darkzone_south")
+    {
+        return Some("Dark Zone South");
+    }
+    if line.contains("dz_west")
+        || line.contains("dzwest")
+        || line.contains("dark_zone_west")
+        || line.contains("darkzone_west")
+    {
+        return Some("Dark Zone West");
+    }
+
+    // 7. Base Game Washington D.C.
     const DC_TOKENS: &[&str] = &[
         "washington",
         "white_house",
@@ -1869,6 +2004,17 @@ fn detect_map_from_line(line: &str) -> Option<&'static str> {
         "capitol",
         "roosevelt",
         "lincoln",
+        "tidal_basin",
+        "federal_triangle",
+        "east_mall",
+        "west_end",
+        "foggy_bottom",
+        "judiciary_square",
+        "downtown_east",
+        "downtown_west",
+        "american_history",
+        "air_and_space",
+        "jefferson",
     ];
     if contains_token_bounded(line, "dc") || DC_TOKENS.iter().any(|t| line.contains(t)) {
         return Some("Washington D.C.");
@@ -1879,7 +2025,17 @@ fn detect_map_from_line(line: &str) -> Option<&'static str> {
 
 #[cfg(desktop)]
 fn detect_activity_from_line(line: &str) -> Option<&'static str> {
-    const DZ_TOKENS: &[&str] = &["darkzone", "dz_east", "dz_south", "dz_west", "rogue"];
+    const DZ_TOKENS: &[&str] = &[
+        "darkzone",
+        "dark_zone",
+        "dz_east",
+        "dz_south",
+        "dz_west",
+        "dzeast",
+        "dzsouth",
+        "dzwest",
+        "rogue",
+    ];
     if DZ_TOKENS.iter().any(|t| line.contains(t)) {
         return Some("In the Dark Zone");
     }
@@ -1887,10 +2043,17 @@ fn detect_activity_from_line(line: &str) -> Option<&'static str> {
     const MISSION_TOKENS: &[&str] = &[
         "mission",
         "incursion",
+        "paradise_lost",
+        "meret",
         "raid",
+        "dark_hours",
+        "iron_horse",
         "summit",
         "countdown",
+        "pentco",
+        "descent",
         "stronghold",
+        "escalation",
         "bounty_instance",
     ];
     if MISSION_TOKENS.iter().any(|t| line.contains(t)) {
@@ -1969,12 +2132,15 @@ fn get_system_idle_secs() -> u64 {
     0
 }
 
-/// 100% HUD-independent, zero-screenshot, anti-cheat-safe presence detection:
+/// Dual-signal, 100% HUD-independent, zero-screenshot, anti-cheat-safe presence detection:
 /// 1) AFK (3+ minutes without mouse/keyboard input via GetLastInputInfo)
 /// 2) Main Menu / Character Select (from tail of session/log files or initial boot phase)
-/// 3) Active Map (Washington D.C. / New York City) + Activity (Free Roam / Mission / Dark Zone)
+/// 3) Active Map/DLC (Signal A: last 8 KB of newest Division 2 & Ubisoft Connect `.log` files +
+///    `state.cfg`; Signal B: instant LootWatch Map / Walkthrough / Escalation context sync) +
+///    Activity (In Free Roam / In a Mission / In the Dark Zone)
 #[cfg(desktop)]
 fn detect_division2_presence(
+    state: &OverlayState,
     game_started_at: Option<Instant>,
     has_visible_window: bool,
 ) -> (String, String, String) {
@@ -1990,46 +2156,113 @@ fn detect_division2_presence(
     let mut detected_activity: Option<&'static str> = None;
     let mut detected_menu = false;
 
+    let mut candidate_tails: Vec<String> = Vec::with_capacity(3);
+
+    // Signal A1: newest .log inside Documents\My Games\Tom Clancy's The Division 2 (and logs/)
     if let Some(dir) = division2_user_data_dir() {
-        let mut candidate_tails: Vec<String> = Vec::with_capacity(2);
-        if let Some(log_path) = find_latest_division2_log(&dir) {
+        let d2_dirs = [dir.clone(), dir.join("logs")];
+        if let Some(log_path) = find_latest_log_in_dirs(&d2_dirs) {
             if let Some(tail) = read_file_tail_lowercased(&log_path, AUTO_PRESENCE_TAIL_BYTES) {
                 candidate_tails.push(tail);
             }
         }
+        // Signal A2: newest .log inside %LOCALAPPDATA%\Ubisoft Game Launcher\logs
+        if let Some(ubi_logs) = ubisoft_connect_logs_dir() {
+            if let Some(ubi_log_path) = find_latest_log_in_dirs(&[ubi_logs]) {
+                if let Some(tail) =
+                    read_file_tail_lowercased(&ubi_log_path, AUTO_PRESENCE_TAIL_BYTES)
+                {
+                    candidate_tails.push(tail);
+                }
+            }
+        }
+        // Signal A3: state.cfg fallback (last 8 KB only)
         let state_cfg = dir.join("state.cfg");
         if state_cfg.is_file() {
             if let Some(tail) = read_file_tail_lowercased(&state_cfg, AUTO_PRESENCE_TAIL_BYTES) {
                 candidate_tails.push(tail);
             }
         }
-
-        // Scan newest log first, then state.cfg, walking bottom-up so the latest entry wins
-        for tail in &candidate_tails {
-            for line in tail.lines().rev() {
-                if detected_map.is_none() && detected_activity.is_none() && is_main_menu_line(line)
-                {
-                    detected_menu = true;
-                    break;
-                }
-                if detected_map.is_none() {
-                    detected_map = detect_map_from_line(line);
-                }
-                if detected_activity.is_none() {
-                    detected_activity = detect_activity_from_line(line);
-                }
-                if detected_map.is_some() && detected_activity.is_some() {
-                    break;
-                }
-            }
-            if detected_menu || (detected_map.is_some() && detected_activity.is_some()) {
-                break;
+    } else if let Some(ubi_logs) = ubisoft_connect_logs_dir() {
+        if let Some(ubi_log_path) = find_latest_log_in_dirs(&[ubi_logs]) {
+            if let Some(tail) = read_file_tail_lowercased(&ubi_log_path, AUTO_PRESENCE_TAIL_BYTES) {
+                candidate_tails.push(tail);
             }
         }
     }
 
+    // Walk newest entries bottom-up so the most recent zone/activity wins
+    for tail in &candidate_tails {
+        for line in tail.lines().rev() {
+            if detected_map.is_none() && detected_activity.is_none() && is_main_menu_line(line) {
+                detected_menu = true;
+                break;
+            }
+            if detected_map.is_none() {
+                detected_map = detect_map_from_line(line);
+            }
+            if detected_activity.is_none() {
+                detected_activity = detect_activity_from_line(line);
+            }
+            if detected_map.is_some() && detected_activity.is_some() {
+                break;
+            }
+        }
+        if detected_menu || (detected_map.is_some() && detected_activity.is_some()) {
+            break;
+        }
+    }
+
+    // Reconcile Signal A (logs) with Signal B (LootWatch active map/walkthrough context):
+    // If the game logs report a NEW map transition, clear any stale Signal B override.
+    let override_map = state
+        .active_game_map_override
+        .lock()
+        .ok()
+        .and_then(|g| g.clone());
+
+    let resolved_map: String = if let Some(log_map) = detected_map {
+        let log_map_changed = state
+            .last_log_detected_map
+            .lock()
+            .ok()
+            .map(|mut guard| {
+                let changed = guard.as_deref() != Some(log_map);
+                if changed {
+                    *guard = Some(log_map.to_string());
+                }
+                changed
+            })
+            .unwrap_or(false);
+        if log_map_changed {
+            if let Ok(mut ov) = state.active_game_map_override.lock() {
+                *ov = None;
+            }
+            log_map.to_string()
+        } else {
+            override_map.unwrap_or_else(|| log_map.to_string())
+        }
+    } else if let Some(ov) = override_map {
+        ov
+    } else {
+        state
+            .last_log_detected_map
+            .lock()
+            .ok()
+            .and_then(|g| g.clone())
+            .unwrap_or_else(|| "Washington D.C.".to_string())
+    };
+
+    let has_any_map_signal = detected_map.is_some()
+        || state
+            .active_game_map_override
+            .lock()
+            .ok()
+            .map(|g| g.is_some())
+            .unwrap_or(false);
+
     let in_initial_boot = !has_visible_window
-        || (detected_map.is_none()
+        || (!has_any_map_signal
             && detected_activity.is_none()
             && game_started_at
                 .map(|t| t.elapsed() < Duration::from_secs(25))
@@ -2043,26 +2276,49 @@ fn detect_division2_presence(
         );
     }
 
-    let activity = detected_activity.unwrap_or("In Free Roam").to_string();
-    let map = detected_map.unwrap_or("Washington D.C.").to_string();
-    let label = format!("{activity} — {map}");
-    (activity, map, label)
+    let activity = if let Some(act) = detected_activity {
+        act.to_string()
+    } else if resolved_map.starts_with("Dark Zone ") {
+        "In the Dark Zone".to_string()
+    } else if resolved_map.contains("Dark Hours")
+        || resolved_map.contains("Iron Horse")
+        || resolved_map.contains("Paradise Lost")
+        || resolved_map.contains("Countdown")
+        || resolved_map == "The Summit"
+        || resolved_map == "Descent Simulation"
+    {
+        "In a Mission".to_string()
+    } else {
+        "In Free Roam".to_string()
+    };
+
+    let label = format!("{activity} — {resolved_map}");
+    (activity, resolved_map, label)
 }
 
 #[cfg(desktop)]
 fn apply_auto_presence_if_changed(
     app: &tauri::AppHandle,
-    last_emitted: &mut Option<String>,
     game_started_at: Option<Instant>,
     has_visible_window: bool,
 ) {
-    let (activity, map, label) = detect_division2_presence(game_started_at, has_visible_window);
-    if last_emitted.as_deref() == Some(label.as_str()) {
+    let state = app.state::<OverlayState>();
+    let (activity, map, label) =
+        detect_division2_presence(&state, game_started_at, has_visible_window);
+
+    let unchanged = state
+        .last_presence_emitted_label
+        .lock()
+        .ok()
+        .map(|g| g.as_deref() == Some(label.as_str()))
+        .unwrap_or(false);
+    if unchanged {
         return;
     }
 
-    *last_emitted = Some(label.clone());
-    let state = app.state::<OverlayState>();
+    if let Ok(mut guard) = state.last_presence_emitted_label.lock() {
+        *guard = Some(label.clone());
+    }
     if let Ok(mut guard) = state.discord_activity_state.lock() {
         *guard = label.clone();
     }
@@ -2127,21 +2383,13 @@ fn sync_discord_rich_presence(app: &tauri::AppHandle, probe_if_game_stopped: boo
 
             let game_running = state.division2_running.load(Ordering::SeqCst);
             let rpc_enabled = state.discord_rpc_enabled.load(Ordering::SeqCst);
-            let client_id = state
-                .discord_client_id
-                .lock()
-                .map(|g| g.trim().to_string())
-                .unwrap_or_else(|_| DISCORD_RPC_CLIENT_ID.to_string());
+            let client_id = DISCORD_RPC_CLIENT_ID.to_string();
             let activity_state = state
                 .discord_activity_state
                 .lock()
                 .map(|g| g.clone())
-                .unwrap_or_else(|_| "In Free Roam".to_string());
-            let activity_detail = state
-                .discord_activity_detail
-                .lock()
-                .map(|g| g.clone())
-                .unwrap_or_default();
+                .unwrap_or_else(|_| "In Free Roam — Washington D.C.".to_string());
+            let activity_detail = AUTO_PRESENCE_DISCORD_STATE.to_string();
 
             let Ok(mut client_guard) = state.discord_rpc_client.lock() else {
                 return;
@@ -2272,17 +2520,15 @@ fn sync_discord_rich_presence(app: &tauri::AppHandle, probe_if_game_stopped: boo
 
             let ipc_result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 let build_payload = || {
-                    if detail_text.is_empty() {
-                        activity::Activity::new()
-                            .details("Playing The Division 2")
-                            .state(&act_text)
-                            .timestamps(activity::Timestamps::new().start(start_ts))
-                    } else {
-                        activity::Activity::new()
-                            .details(&act_text)
-                            .state(&detail_text)
-                            .timestamps(activity::Timestamps::new().start(start_ts))
-                    }
+                    activity::Activity::new()
+                        .details(&act_text)
+                        .state(&detail_text)
+                        .assets(
+                            activity::Assets::new()
+                                .large_image(DISCORD_LARGE_IMAGE_KEY)
+                                .large_text(DISCORD_LARGE_IMAGE_TEXT),
+                        )
+                        .timestamps(activity::Timestamps::new().start(start_ts))
                 };
 
                 if active_client.is_none() {
@@ -2353,12 +2599,8 @@ fn set_discord_rpc_config(
     activity: String,
     detail: Option<String>,
 ) -> Result<DiscordRpcStatus, String> {
-    let raw_id = client_id.trim();
-    let cleaned_id = if raw_id.is_empty() {
-        DISCORD_RPC_CLIENT_ID.to_string()
-    } else {
-        raw_id.to_string()
-    };
+    let _ = client_id;
+    let cleaned_id = DISCORD_RPC_CLIENT_ID.to_string();
     let trimmed_activity = activity.trim();
     let next_activity = if trimmed_activity.is_empty() {
         "In Free Roam".to_string()
@@ -2469,6 +2711,88 @@ fn set_discord_rpc_activity(
     }
     sync_discord_rich_presence(&app, false);
     Ok(next_status)
+}
+
+/// Signal B: Instant LootWatch Map / Walkthrough / Escalation context sync.
+/// Updates the active map/DLC name immediately so Discord Rich Presence never gets stuck on
+/// Washington D.C. when The Division 2 does not rewrite state.cfg on fast-travel.
+#[tauri::command]
+fn set_active_game_map(
+    app: tauri::AppHandle,
+    state: State<'_, OverlayState>,
+    map_name: String,
+) -> Result<String, String> {
+    let cleaned: String = map_name.trim().chars().take(80).collect();
+    if cleaned.is_empty() {
+        return Err("Map name cannot be empty".to_string());
+    }
+
+    if let Ok(mut guard) = state.active_game_map_override.lock() {
+        *guard = Some(cleaned.clone());
+    }
+
+    #[cfg(desktop)]
+    if state.division2_running.load(Ordering::SeqCst) {
+        let current_label = state
+            .discord_activity_state
+            .lock()
+            .ok()
+            .map(|g| g.clone())
+            .unwrap_or_default();
+        // Do not clobber AFK or Main Menu states while sitting in lobby / idle.
+        if !current_label.starts_with("AFK") && !current_label.starts_with("In Main Menu") {
+            let activity = if let Some((act, _)) = current_label.split_once(" — ") {
+                if cleaned.starts_with("Dark Zone ") {
+                    "In the Dark Zone".to_string()
+                } else if cleaned.contains("Dark Hours")
+                    || cleaned.contains("Iron Horse")
+                    || cleaned.contains("Paradise Lost")
+                    || cleaned.contains("Countdown")
+                    || cleaned == "The Summit"
+                    || cleaned == "Descent Simulation"
+                {
+                    "In a Mission".to_string()
+                } else {
+                    act.trim().to_string()
+                }
+            } else if cleaned.starts_with("Dark Zone ") {
+                "In the Dark Zone".to_string()
+            } else if cleaned.contains("Dark Hours")
+                || cleaned.contains("Iron Horse")
+                || cleaned.contains("Paradise Lost")
+                || cleaned.contains("Countdown")
+                || cleaned == "The Summit"
+                || cleaned == "Descent Simulation"
+            {
+                "In a Mission".to_string()
+            } else {
+                "In Free Roam".to_string()
+            };
+
+            let next_label = format!("{activity} — {cleaned}");
+            if let Ok(mut guard) = state.last_presence_emitted_label.lock() {
+                *guard = Some(next_label.clone());
+            }
+            if let Ok(mut guard) = state.discord_activity_state.lock() {
+                *guard = next_label.clone();
+            }
+            if let Ok(mut detail_guard) = state.discord_activity_detail.lock() {
+                *detail_guard = AUTO_PRESENCE_DISCORD_STATE.to_string();
+            }
+            sync_discord_rich_presence(&app, false);
+            let _ = app.emit(
+                "auto-activity-changed",
+                AutoActivityPayload {
+                    activity,
+                    map: cleaned.clone(),
+                    label: next_label,
+                },
+            );
+        }
+    }
+
+    let _ = &app;
+    Ok(cleaned)
 }
 
 
@@ -2989,7 +3313,7 @@ pub fn run() {
                             // outside LootWatch (not `mini-pin-window` or any owned window) and
                             // hide immediately via `window.hide()`.
                             let app_handle = window.app_handle().clone();
-                            let _ = app_handle.run_on_main_thread(move || {
+                            let _ = app_handle.clone().run_on_main_thread(move || {
                                 let st = app_handle.state::<OverlayState>();
                                 if !st.auto_hide_on_game_focus.load(Ordering::SeqCst)
                                     || st.is_pinned.load(Ordering::SeqCst)
@@ -3138,7 +3462,6 @@ pub fn run() {
                     let mut main_window_first_seen: Option<Instant> = None;
                     let mut reshade_banner_shown_for_session = false;
                     let mut last_presence_scan: Option<Instant> = None;
-                    let mut last_emitted_presence: Option<String> = None;
                     let mut game_started_at: Option<Instant> = None;
 
                     let scan_division2 = |sys_ref: &mut System| -> (bool, bool, Vec<u32>) {
@@ -3191,14 +3514,15 @@ pub fn run() {
                             main_window_first_seen = None;
                             reshade_banner_shown_for_session = false;
                             last_presence_scan = Some(Instant::now());
-                            last_emitted_presence = None;
+                            if let Ok(mut guard) = state.last_presence_emitted_label.lock() {
+                                *guard = None;
+                            }
                             game_started_at = Some(Instant::now());
                             state
                                 .discord_session_start
                                 .store(current_unix_secs(), Ordering::SeqCst);
                             apply_auto_presence_if_changed(
                                 &watcher_handle,
-                                &mut last_emitted_presence,
                                 game_started_at,
                                 has_visible_window,
                             );
@@ -3264,14 +3588,22 @@ pub fn run() {
                             main_window_first_seen = None;
                             reshade_banner_shown_for_session = false;
                             last_presence_scan = None;
-                            last_emitted_presence = None;
                             game_started_at = None;
                             state.discord_session_start.store(0, Ordering::SeqCst);
+                            if let Ok(mut guard) = state.active_game_map_override.lock() {
+                                *guard = None;
+                            }
+                            if let Ok(mut guard) = state.last_log_detected_map.lock() {
+                                *guard = None;
+                            }
+                            if let Ok(mut guard) = state.last_presence_emitted_label.lock() {
+                                *guard = None;
+                            }
                             if let Ok(mut guard) = state.discord_activity_state.lock() {
-                                *guard = "In Free Roam".to_string();
+                                *guard = "In Free Roam — Washington D.C.".to_string();
                             }
                             if let Ok(mut guard) = state.discord_activity_detail.lock() {
-                                guard.clear();
+                                *guard = AUTO_PRESENCE_DISCORD_STATE.to_string();
                             }
                             clear_discord_rich_presence_blocking(&watcher_handle);
                             let _ = watcher_handle.emit("division2-process-status", false);
@@ -3323,7 +3655,6 @@ pub fn run() {
                                 last_presence_scan = Some(Instant::now());
                                 apply_auto_presence_if_changed(
                                     &watcher_handle,
-                                    &mut last_emitted_presence,
                                     game_started_at,
                                     has_visible_window,
                                 );
@@ -3422,6 +3753,7 @@ pub fn run() {
             get_discord_rpc_status,
             set_discord_rpc_enabled,
             set_discord_rpc_activity,
+            set_active_game_map,
             toggle_overlay_visibility,
             minimize_overlay,
             close_overlay,

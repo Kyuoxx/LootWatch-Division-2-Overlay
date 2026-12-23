@@ -1235,6 +1235,7 @@ export function LootWatchHud({
                   isWide={isMapsWide}
                   onToggleWide={() => setMapsWideMode((prev) => !prev)}
                   onPullOutMiniMap={onPullOutMiniMap}
+                  enablePinDragEditor={Boolean(settings.mapPinDragEditorEnabled)}
                 />
               )}
 

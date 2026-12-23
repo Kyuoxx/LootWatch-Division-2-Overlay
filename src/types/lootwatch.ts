@@ -371,6 +371,7 @@ export interface OverlaySettings {
   festiveTheme?: boolean;
   holidayThemeOverride?: 'auto' | 'christmas' | 'new-year' | 'valentines' | 'anniversary' | 'independence' | 'halloween' | 'thanksgiving';
   lastAutoHolidayId?: 'christmas' | 'new-year' | 'valentines' | 'anniversary' | 'independence' | 'halloween' | 'thanksgiving' | null;
+  mapPinDragEditorEnabled?: boolean;
   opacity: number;
   uiScale: number;
   windowPreset: WindowSizePreset;

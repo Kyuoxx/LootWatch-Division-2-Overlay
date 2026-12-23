@@ -618,46 +618,17 @@ export function SettingsTab({
 
             {settings.discordRichPresenceEnabled && (
               <div className="space-y-2 pl-2.5 border-l border-white/10">
-                {/* Configurable Discord Application Client ID */}
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <label
-                      htmlFor="discord-app-id-input"
-                      className="text-[10px] font-medium text-slate-300"
-                    >
-                      Discord Application ID
-                    </label>
-                    {settings.discordClientId.trim() !== DEFAULT_DISCORD_CLIENT_ID && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onUpdateSettings({
-                            discordClientId: DEFAULT_DISCORD_CLIENT_ID,
-                          })
-                        }
-                        className="text-[9.5px] font-mono text-[var(--accent-color)] hover:underline"
-                      >
-                        Reset Default
-                      </button>
-                    )}
-                  </div>
-                  <input
-                    id="discord-app-id-input"
-                    type="text"
-                    inputMode="numeric"
-                    spellCheck={false}
-                    value={settings.discordClientId}
-                    onChange={(e) =>
-                      onUpdateSettings({
-                        discordClientId: e.target.value.replace(/[^\d]/g, ''),
-                      })
-                    }
-                    placeholder={DEFAULT_DISCORD_CLIENT_ID}
-                    className="w-full px-2 py-1.5 rounded bg-[#0C0E14] border border-white/15 font-mono text-[10.5px] text-white placeholder:text-slate-600 focus:outline-none focus:border-[var(--accent-color)]"
-                  />
+                {/* Locked Official Discord Application ID */}
+                <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-[#0C0E14] border border-white/10">
+                  <span className="text-[10px] font-medium text-slate-300">
+                    Discord Application ID
+                  </span>
+                  <span className="font-mono text-[10px] text-slate-200 select-all">
+                    {DEFAULT_DISCORD_CLIENT_ID}
+                  </span>
                 </div>
 
-                {/* Automatic Session/Log Presence Readout (Zero Screenshots, Zero Manual Selection) */}
+                {/* Automatic Dual-Signal Presence Readout (Zero Screenshots, Zero Manual Selection) */}
                 <div className="px-2 py-1.5 rounded bg-black/30 border border-white/10 space-y-0.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-medium text-slate-300">
@@ -671,7 +642,7 @@ export function SettingsTab({
                     </span>
                   </div>
                   <p className="text-[9.5px] text-slate-500 leading-snug">
-                    Reads local <span className="font-mono text-slate-400">state.cfg</span> / latest <span className="font-mono text-slate-400">.log</span> tail every 10s while the game runs. Zero screenshots or GPU impact.
+                    Reads the last 8 KB of Division 2 &amp; Ubisoft Connect logs every 8s plus active LootWatch map/walkthrough context. Zero screenshots or GPU impact.
                   </p>
                 </div>
               </div>
@@ -1153,6 +1124,25 @@ export function SettingsTab({
             </div>
 
             <div className="p-3 rounded bg-[#141720] border border-white/10 space-y-3">
+              {/* Owner-Only Live Map Pin Drag-Editor Toggle */}
+              <div className="flex items-start justify-between gap-2 pb-3 border-b border-white/[0.08]">
+                <div className="space-y-0.5 min-w-0">
+                  <div className="text-[10.5px] font-semibold text-white">
+                    Enable Map Pin Drag-Editor
+                  </div>
+                  <p className="text-[10px] text-slate-400 leading-snug">
+                    Drag any map pin on the Maps tab into exact alignment and click &ldquo;Publish Pin Positions Live&rdquo; to sync every user instantly via Supabase.
+                  </p>
+                </div>
+                <TacticalSwitch
+                  checked={Boolean(settings.mapPinDragEditorEnabled)}
+                  ariaLabel="Enable Map Pin Drag-Editor"
+                  onChange={(next) =>
+                    onUpdateSettings({ mapPinDragEditorEnabled: next })
+                  }
+                />
+              </div>
+
               {/* Seasonal Theme Debugger (Force Preview) */}
               <div className="space-y-2 pb-3 border-b border-white/[0.08]">
                 <div className="flex items-center justify-between gap-2">

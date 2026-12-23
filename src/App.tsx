@@ -32,7 +32,9 @@ import {
   openArcadeInviteToast,
   openMiniPinWindow,
   rebindOverlayHotkey,
+  resolveGameMapFromText,
   saveArcadeMatchPayload,
+  setActiveGameMap,
   saveWalkthroughGuideId,
   setDiscordRpcConfig,
   setGameExitBehavior,
@@ -166,6 +168,7 @@ const DEFAULT_SETTINGS: OverlaySettings = {
   festiveTheme: false,
   holidayThemeOverride: 'auto',
   lastAutoHolidayId: null,
+  mapPinDragEditorEnabled: false,
   opacity: 0.88,
   uiScale: 1,
   windowPreset: 'standard',
@@ -194,7 +197,7 @@ interface ClickPing {
 }
 
 function resolveFallbackDiscordRpcStatus(s: OverlaySettings): DiscordRpcStatus {
-  const clientId = (s.discordClientId ?? '').trim() || DEFAULT_DISCORD_CLIENT_ID;
+  const clientId = DEFAULT_DISCORD_CLIENT_ID;
   if (!s.discordRichPresenceEnabled) {
     return {
       state: 'disabled',
@@ -249,13 +252,7 @@ function readStoredSettings(): OverlaySettings {
       const merged: OverlaySettings = {
         ...DEFAULT_SETTINGS,
         ...parsed,
-        discordClientId:
-          parsed.discordClientId !== undefined &&
-          String(parsed.discordClientId).trim() !== '' &&
-          parsed.discordClientId !== '541358340013195264' &&
-          parsed.discordClientId !== 'PASTE_YOUR_19_DIGIT_APP_ID'
-            ? String(parsed.discordClientId).trim()
-            : DEFAULT_DISCORD_CLIENT_ID,
+        discordClientId: DEFAULT_DISCORD_CLIENT_ID,
         discordActivityStatus: normalizeLegacyDiscordActivity(
           parsed.discordActivityStatus
         ),
@@ -272,11 +269,18 @@ function readStoredSettings(): OverlaySettings {
             : 'auto',
         lastAutoHolidayId: parsed.lastAutoHolidayId ?? null,
       };
-      if (!parsed.settingsVersion || parsed.settingsVersion < SETTINGS_SCHEMA_VERSION) {
-        merged.settingsVersion = SETTINGS_SCHEMA_VERSION;
-        merged.startWithWindows = false;
-        merged.autoLaunchWithGame = parsed.autoLaunchWithGame ?? true;
-        merged.onGameExitAction = 'exit';
+      if (
+        parsed.discordClientId !== DEFAULT_DISCORD_CLIENT_ID ||
+        !parsed.settingsVersion ||
+        parsed.settingsVersion < SETTINGS_SCHEMA_VERSION
+      ) {
+        merged.discordClientId = DEFAULT_DISCORD_CLIENT_ID;
+        if (!parsed.settingsVersion || parsed.settingsVersion < SETTINGS_SCHEMA_VERSION) {
+          merged.settingsVersion = SETTINGS_SCHEMA_VERSION;
+          merged.startWithWindows = false;
+          merged.autoLaunchWithGame = parsed.autoLaunchWithGame ?? true;
+          merged.onGameExitAction = 'exit';
+        }
         try {
           localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(merged));
         } catch {
@@ -1303,8 +1307,17 @@ function MainOverlayApp() {
       }
     });
     const unlistenAutoActivity = subscribeAutoActivityChanged((payload) => {
-      if (active && payload.label.trim()) {
-        setAutoActivityLabel(payload.label.trim());
+      if (!active) return;
+      const act = payload.activity?.trim() ?? '';
+      const map = payload.map?.trim() ?? '';
+      if (act === 'AFK') {
+        setAutoActivityLabel('AFK • Away From Keyboard');
+      } else if (act === 'In Main Menu') {
+        setAutoActivityLabel('In Main Menu');
+      } else if (act && map) {
+        setAutoActivityLabel(`${act} • ${map}`);
+      } else if (payload.label?.trim()) {
+        setAutoActivityLabel(payload.label.replace(/\s*—\s*/, ' • ').trim());
       }
     });
     const unlistenProcess = subscribeDivision2ProcessStatus((running) => {
@@ -1338,7 +1351,7 @@ function MainOverlayApp() {
     } else {
       void setDiscordRpcConfig({
         enabled: settings.discordRichPresenceEnabled,
-        clientId: settings.discordClientId.trim() || DEFAULT_DISCORD_CLIENT_ID,
+        clientId: DEFAULT_DISCORD_CLIENT_ID,
         activity: settings.discordActivityStatus,
         detail: settings.discordActivityDetail ?? '',
       }).then((next) => {
@@ -1624,6 +1637,12 @@ function MainOverlayApp() {
 
   const handleTrackMission = useCallback(
     (mission: ProtoTrackMission) => {
+      const resolvedMap = resolveGameMapFromText(
+        `${mission.missionName} ${mission.faction}`
+      );
+      if (resolvedMap) {
+        void setActiveGameMap(resolvedMap);
+      }
       handleUpdateSettings({
         discordActivityStatus: 'In A Escalation',
         discordActivityDetail: mission.missionName,
@@ -2012,6 +2031,12 @@ function MainOverlayApp() {
 
   const applyWalkthroughActivityStatus = useCallback(
     (guide: WalkthroughGuide) => {
+      const resolvedMap = resolveGameMapFromText(
+        `${guide.id} ${guide.title} ${guide.subtitle ?? ''} ${guide.category}`
+      );
+      if (resolvedMap) {
+        void setActiveGameMap(resolvedMap);
+      }
       if (guide.category === 'incursion') {
         handleUpdateSettings({
           discordActivityStatus: 'In Incursion',
@@ -2151,6 +2176,7 @@ function MainOverlayApp() {
     onCloseExpandedWalkthrough: handleCloseExpandedWalkthrough,
     onOpenWalkthroughPopout: handleOpenWalkthroughPopout,
     onPullOutMiniWalkthrough: (guide: WalkthroughGuide, sectionId?: string) => {
+      applyWalkthroughActivityStatus(guide);
       const payload: MiniWindowPayload = {
         type: 'walkthrough',
         guideId: guide.id,
@@ -2163,6 +2189,9 @@ function MainOverlayApp() {
       }
     },
     onPullOutMiniMap: (mapId: 'interactive-nyc' | 'interactive-dc') => {
+      void setActiveGameMap(
+        mapId === 'interactive-dc' ? 'Washington D.C.' : 'Lower Manhattan (NYC)'
+      );
       const payload: MiniWindowPayload = {
         type: 'map',
         mapId,

@@ -184,11 +184,11 @@ export function MiniPinWindow({
         : activeGuide?.title || 'Encounter Notes'
       : payload.mapId === 'interactive-dc'
         ? 'Washington D.C.'
-        : 'Manhattan (NYC)';
+        : 'New York City';
 
   return (
     <div
-      className="flex flex-col w-full h-screen bg-[#0D0F14] text-slate-100 rounded-2xl border border-cyan-400/50 shadow-2xl overflow-hidden select-none"
+      className="flex flex-col w-full h-screen bg-[#0D0F14] text-slate-100 rounded-2xl border border-cyan-400/55 overflow-hidden select-none"
       style={previewMode ? { opacity } : undefined}
     >
       {/* Compact Draggable Grip Bar & Opacity/Pin Controls — Automatically Hidden While Playing */}
