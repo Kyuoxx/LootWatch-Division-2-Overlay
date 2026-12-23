@@ -2288,3 +2288,18 @@ export function getWalkthroughById(id: string): WalkthroughGuide | undefined {
     return titleSlug === normalizedSlug;
   });
 }
+
+/**
+ * Generates a compact segmented pill label for an encounter/section
+ * (e.g. "Enc 1", "Boss 2", or "Step 1") so switchers stay crisp inside narrow overlays.
+ */
+export function getShortSectionLabel(section: WalkthroughSection, index: number): string {
+  const title = section.title.trim();
+  const bossMatch = title.match(/^Boss\s*(\d+)/i);
+  if (bossMatch) return `Boss ${bossMatch[1]}`;
+  const encMatch = title.match(/^Encounter\s*(\d+)/i);
+  if (encMatch) return `Enc ${encMatch[1]}`;
+  const partMatch = title.match(/^(?:Phase|Stage|Part|Step)\s*(\d+)/i);
+  if (partMatch) return `Pt ${partMatch[1]}`;
+  return `Enc ${index + 1}`;
+}

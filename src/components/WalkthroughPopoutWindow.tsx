@@ -16,6 +16,8 @@ import {
   Compass,
   KeyRound,
   MapPin,
+  ExternalLink,
+  Layers,
 } from 'lucide-react';
 import {
   setCurrentWindowAlwaysOnTop,
@@ -23,7 +25,7 @@ import {
   startWindowDragging,
 } from '../lib/tauriOverlay';
 import { resolveThemeAccent } from '../lib/themeAccents';
-import type { WalkthroughGuide } from '../data/walkthroughs';
+import { getShortSectionLabel, type WalkthroughGuide } from '../data/walkthroughs';
 import type { ThemeAccentId } from '../types/lootwatch';
 
 interface WalkthroughPopoutWindowProps {
@@ -38,6 +40,11 @@ interface WalkthroughPopoutWindowProps {
   isPinnedOverride?: boolean;
   onTogglePinOverride?: () => void;
   onOpacityChange?: (opacity: number) => void;
+  onPullOutMiniWalkthrough?: (
+    guide: WalkthroughGuide,
+    sectionId?: string,
+    stepId?: string
+  ) => void;
   onMinimize?: () => void;
   onClose: () => void;
   onMouseDownDrag?: (e: React.MouseEvent<HTMLElement>) => void;
@@ -56,6 +63,7 @@ export function WalkthroughPopoutWindow({
   isPinnedOverride,
   onTogglePinOverride,
   onOpacityChange,
+  onPullOutMiniWalkthrough,
   onMinimize,
   onClose,
   onMouseDownDrag,
@@ -65,6 +73,13 @@ export function WalkthroughPopoutWindow({
   const [opacity, setOpacity] = useState(() =>
     Math.min(1, Math.max(0.4, initialOpacity))
   );
+  const [focusedSectionId, setFocusedSectionId] = useState<string>('all');
+  const [focusedStepId, setFocusedStepId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setFocusedSectionId('all');
+    setFocusedStepId(null);
+  }, [guide.id]);
 
   const isPinned = isPinnedOverride ?? localPinned;
 
@@ -280,6 +295,124 @@ export function WalkthroughPopoutWindow({
         )}
       </div>
 
+        {/* Sticky Segmented Encounter / Step Bar */}
+        {guide.sections.length > 0 && (
+          <div className="px-3.5 py-1.5 bg-[#0B0E15]/95 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-1 min-w-0">
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-400 mr-1">
+                <Layers className="w-3 h-3 text-cyan-400" aria-hidden="true" />
+                <span>{guide.sections.length > 1 ? 'Encounter:' : 'Step:'}</span>
+              </span>
+
+              {guide.sections.length > 1 ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFocusedSectionId('all');
+                      setFocusedStepId(null);
+                    }}
+                    className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition-colors ${
+                      focusedSectionId === 'all'
+                        ? 'bg-[var(--accent-color)] text-[#0F1117] border-[var(--accent-color)]'
+                        : 'bg-white/[0.04] text-slate-300 border-white/10 hover:text-white'
+                    }`}
+                  >
+                    All ({guide.sections.length})
+                  </button>
+                  {guide.sections.map((sec, idx) => {
+                    const active = focusedSectionId === sec.id;
+                    return (
+                      <button
+                        key={`${sec.id}-tab`}
+                        type="button"
+                        onClick={() => {
+                          setFocusedSectionId(sec.id);
+                          setFocusedStepId(null);
+                        }}
+                        title={sec.title}
+                        className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition-colors ${
+                          active
+                            ? 'bg-cyan-500/25 text-cyan-200 border-cyan-400/65'
+                            : 'bg-white/[0.04] text-slate-300 border-white/10 hover:text-white'
+                        }`}
+                      >
+                        {getShortSectionLabel(sec, idx)}
+                      </button>
+                    );
+                  })}
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setFocusedStepId(null)}
+                    className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition-colors ${
+                      !focusedStepId
+                        ? 'bg-[var(--accent-color)] text-[#0F1117] border-[var(--accent-color)]'
+                        : 'bg-white/[0.04] text-slate-300 border-white/10 hover:text-white'
+                    }`}
+                  >
+                    All ({guide.sections[0].steps.length})
+                  </button>
+                  {guide.sections[0].steps.map((st, sIdx) => {
+                    const active = focusedStepId === st.id;
+                    const done = isHunterGuide && completedIds.has(st.id);
+                    return (
+                      <button
+                        key={`${st.id}-tab`}
+                        type="button"
+                        onClick={() =>
+                          setFocusedStepId((prev) => (prev === st.id ? null : st.id))
+                        }
+                        className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold border transition-colors ${
+                          active
+                            ? 'bg-cyan-500/25 text-cyan-200 border-cyan-400/65'
+                            : done
+                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                              : 'bg-white/[0.04] text-slate-300 border-white/10 hover:text-white'
+                        }`}
+                      >
+                        {sIdx + 1}
+                      </button>
+                    );
+                  })}
+                </>
+              )}
+            </div>
+
+            {onPullOutMiniWalkthrough && (
+              <button
+                type="button"
+                onClick={() => {
+                  const targetSectionId =
+                    focusedSectionId !== 'all'
+                      ? focusedSectionId
+                      : guide.sections.length === 1
+                        ? guide.sections[0].id
+                        : undefined;
+                  onPullOutMiniWalkthrough(
+                    guide,
+                    targetSectionId,
+                    focusedStepId ?? undefined
+                  );
+                }}
+                title="Open focused encounter or step in floating mini overlay"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/50 text-[10px] font-semibold text-cyan-200 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+              >
+                <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span>
+                  {focusedStepId
+                    ? 'Overlay Step'
+                    : focusedSectionId !== 'all'
+                      ? 'Overlay Encounter'
+                      : 'Overlay Guide'}
+                </span>
+              </button>
+            )}
+          </div>
+        )}
+
       {/* Scrollable Guide Body */}
       <div className="flex-1 min-h-0 overflow-y-auto hud-scroll p-3.5 space-y-4 text-xs">
         {/* Briefing Header & Requirements */}
@@ -383,7 +516,11 @@ export function WalkthroughPopoutWindow({
 
         {/* Step-by-Step Encounter / Secret Hunter 5-Field Walkthroughs */}
         <section className="space-y-3">
-          {guide.sections.map((section) => {
+          {guide.sections
+            .filter(
+              (sec) => focusedSectionId === 'all' || focusedSectionId === sec.id
+            )
+            .map((section) => {
             const secDoneCount = isHunterGuide
               ? section.steps.filter((s) => completedIds.has(s.id)).length
               : 0;
@@ -391,6 +528,9 @@ export function WalkthroughPopoutWindow({
               !isHunterGuide &&
               (Boolean(section.recommendedTeamComp) ||
                 Boolean(section.tips && section.tips.length > 0));
+            const hasFocusedStepInSection =
+              Boolean(focusedStepId) &&
+              section.steps.some((st) => st.id === focusedStepId);
 
             return (
               <div
@@ -408,11 +548,32 @@ export function WalkthroughPopoutWindow({
                       </div>
                     )}
                   </div>
-                  {isHunterGuide && (
-                    <span className="font-mono tabular-nums text-[10px] text-slate-400 shrink-0">
-                      {secDoneCount}/{section.steps.length}
-                    </span>
-                  )}
+                  <div className="flex items-center gap-2 shrink-0">
+                    {isHunterGuide && (
+                      <span className="font-mono tabular-nums text-[10px] text-slate-400">
+                        {secDoneCount}/{section.steps.length}
+                      </span>
+                    )}
+                    {onPullOutMiniWalkthrough && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onPullOutMiniWalkthrough(
+                            guide,
+                            section.id,
+                            hasFocusedStepInSection ? focusedStepId ?? undefined : undefined
+                          )
+                        }
+                        title={`Overlay "${section.title}"`}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/45 text-[10px] font-semibold text-cyan-200 whitespace-nowrap transition-colors"
+                      >
+                        <ExternalLink className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                        <span>
+                          {hasFocusedStepInSection ? 'Overlay Step' : 'Overlay'}
+                        </span>
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {/* Structured Hunter Metadata Fields (Mask/Key, Exact Landmark, Time Window) */}
@@ -482,49 +643,126 @@ export function WalkthroughPopoutWindow({
                     <div className="space-y-1.5">
                       {section.steps.map((step, sIdx) => {
                         const checked = completedIds.has(step.id);
+                        const isStepFocused = focusedStepId === step.id;
                         return (
-                          <button
+                          <div
                             key={step.id}
-                            type="button"
-                            onClick={() => onToggleCompleted(step.id)}
-                            className={`w-full text-left flex items-start gap-2 px-2.5 py-1.5 rounded border transition-colors ${
-                              checked
-                                ? 'bg-emerald-500/10 border-emerald-500/30 text-slate-400'
-                                : 'bg-black/25 border-white/[0.06] text-slate-200 hover:border-white/20'
+                            className={`w-full flex items-start gap-2 px-2.5 py-1.5 rounded border transition-colors ${
+                              isStepFocused
+                                ? 'bg-cyan-500/15 border-cyan-400/65 text-white'
+                                : checked
+                                  ? 'bg-emerald-500/10 border-emerald-500/30 text-slate-400'
+                                  : 'bg-black/25 border-white/[0.06] text-slate-200 hover:border-white/20'
                             }`}
                           >
-                            {checked ? (
-                              <CheckSquare className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                            ) : (
-                              <Square className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
-                            )}
-                            <span
-                              className={`text-[11px] leading-snug ${
-                                checked ? 'line-through text-slate-500' : 'text-slate-100'
+                            <button
+                              type="button"
+                              onClick={() => onToggleCompleted(step.id)}
+                              title={checked ? 'Mark step incomplete' : 'Mark step complete'}
+                              className="shrink-0 mt-0.5"
+                            >
+                              {checked ? (
+                                <CheckSquare className="w-3.5 h-3.5 text-emerald-400" />
+                              ) : (
+                                <Square className="w-3.5 h-3.5 text-slate-500 hover:text-slate-300" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setFocusedStepId((prev) =>
+                                  prev === step.id ? null : step.id
+                                )
+                              }
+                              className={`flex-1 min-w-0 text-left text-[11px] leading-snug ${
+                                checked && !isStepFocused
+                                  ? 'line-through text-slate-500'
+                                  : 'text-slate-100'
                               }`}
                             >
-                              <span className="font-mono tabular-nums text-[10px] font-semibold text-[#FF8C3A] mr-1.5">
+                              <span
+                                className={`font-mono tabular-nums text-[10px] font-semibold mr-1.5 ${
+                                  isStepFocused ? 'text-cyan-300' : 'text-[#FF8C3A]'
+                                }`}
+                              >
                                 Step {sIdx + 1}:
                               </span>
                               {step.text}
-                            </span>
-                          </button>
+                            </button>
+                            {onPullOutMiniWalkthrough && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onPullOutMiniWalkthrough(guide, section.id, step.id)
+                                }
+                                title={`Overlay Step ${sIdx + 1}`}
+                                aria-label={`Overlay Step ${sIdx + 1}`}
+                                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-semibold border shrink-0 transition-colors ${
+                                  isStepFocused
+                                    ? 'bg-cyan-500/25 border-cyan-400/70 text-cyan-100'
+                                    : 'bg-white/[0.04] border-white/10 text-slate-400 hover:text-cyan-200 hover:border-cyan-400/45'
+                                }`}
+                              >
+                                <ExternalLink className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                                {isStepFocused && <span>Pin</span>}
+                              </button>
+                            )}
+                          </div>
                         );
                       })}
                     </div>
                   ) : (
                     <ol className="space-y-1.5">
-                      {section.steps.map((step, sIdx) => (
-                        <li
-                          key={step.id}
-                          className="flex items-start gap-2 px-2.5 py-1.5 rounded bg-black/25 border border-white/[0.06] text-[11px] text-slate-100 leading-snug"
-                        >
-                          <span className="font-mono tabular-nums text-[10px] font-semibold text-[#FF8C3A] shrink-0 mt-0.5">
-                            {sIdx + 1}.
-                          </span>
-                          <span>{step.text}</span>
-                        </li>
-                      ))}
+                      {section.steps.map((step, sIdx) => {
+                        const isStepFocused = focusedStepId === step.id;
+                        return (
+                          <li
+                            key={step.id}
+                            className={`flex items-start gap-2 px-2.5 py-1.5 rounded border text-[11px] leading-snug transition-colors ${
+                              isStepFocused
+                                ? 'bg-cyan-500/15 border-cyan-400/65 text-white'
+                                : 'bg-black/25 border-white/[0.06] text-slate-100 hover:border-white/20'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setFocusedStepId((prev) =>
+                                  prev === step.id ? null : step.id
+                                )
+                              }
+                              className="flex items-start gap-2 flex-1 min-w-0 text-left"
+                            >
+                              <span
+                                className={`font-mono tabular-nums text-[10px] font-semibold shrink-0 mt-0.5 ${
+                                  isStepFocused ? 'text-cyan-300' : 'text-[#FF8C3A]'
+                                }`}
+                              >
+                                {sIdx + 1}.
+                              </span>
+                              <span>{step.text}</span>
+                            </button>
+                            {onPullOutMiniWalkthrough && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onPullOutMiniWalkthrough(guide, section.id, step.id)
+                                }
+                                title={`Overlay Step ${sIdx + 1}`}
+                                aria-label={`Overlay Step ${sIdx + 1}`}
+                                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-semibold border shrink-0 transition-colors ${
+                                  isStepFocused
+                                    ? 'bg-cyan-500/25 border-cyan-400/70 text-cyan-100'
+                                    : 'bg-white/[0.04] border-white/10 text-slate-400 hover:text-cyan-200 hover:border-cyan-400/45'
+                                }`}
+                              >
+                                <ExternalLink className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                                {isStepFocused && <span>Pin</span>}
+                              </button>
+                            )}
+                          </li>
+                        );
+                      })}
                     </ol>
                   )}
 

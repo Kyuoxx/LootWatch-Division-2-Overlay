@@ -1249,6 +1249,7 @@ export interface MiniWindowPayload {
   type: 'map' | 'walkthrough';
   guideId?: string;
   sectionId?: string;
+  stepId?: string;
   mapId?: 'interactive-nyc' | 'interactive-dc';
 }
 
@@ -1285,6 +1286,7 @@ export function loadMiniWindowPayload(): MiniWindowPayload | null {
         guideId: typeof parsed.guideId === 'string' ? parsed.guideId : undefined,
         sectionId:
           typeof parsed.sectionId === 'string' ? parsed.sectionId : undefined,
+        stepId: typeof parsed.stepId === 'string' ? parsed.stepId : undefined,
         mapId:
           parsed.mapId === 'interactive-dc'
             ? 'interactive-dc'

@@ -1,6 +1,7 @@
 export {
   HUNTER_REGION_META,
   WALKTHROUGH_GUIDES,
+  getShortSectionLabel,
   getWalkthroughById,
   type HunterRegionId,
   type WalkthroughCategory,

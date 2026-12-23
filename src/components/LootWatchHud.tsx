@@ -191,7 +191,11 @@ interface LootWatchHudProps {
   expandedWalkthrough: WalkthroughGuide | null;
   onCloseExpandedWalkthrough: () => void;
   onOpenWalkthroughPopout: (guide: WalkthroughGuide) => void;
-  onPullOutMiniWalkthrough?: (guide: WalkthroughGuide, sectionId?: string) => void;
+  onPullOutMiniWalkthrough?: (
+    guide: WalkthroughGuide,
+    sectionId?: string,
+    stepId?: string
+  ) => void;
   onPullOutMiniMap?: (mapId: 'interactive-nyc' | 'interactive-dc') => void;
   onPreviewWalkthrough?: (guide: WalkthroughGuide) => void;
   walkthroughCompletedIds: Set<string>;
@@ -916,6 +920,7 @@ export function LootWatchHud({
                 isPinnedOverride={isPinned}
                 onTogglePinOverride={onTogglePin}
                 onOpacityChange={(nextOp) => onUpdateSettings({ opacity: nextOp })}
+                onPullOutMiniWalkthrough={onPullOutMiniWalkthrough}
                 onClose={onCloseExpandedWalkthrough}
                 onMouseDownDrag={onMouseDownDrag}
               />

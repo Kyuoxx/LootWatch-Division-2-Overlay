@@ -2175,12 +2175,17 @@ function MainOverlayApp() {
     expandedWalkthrough,
     onCloseExpandedWalkthrough: handleCloseExpandedWalkthrough,
     onOpenWalkthroughPopout: handleOpenWalkthroughPopout,
-    onPullOutMiniWalkthrough: (guide: WalkthroughGuide, sectionId?: string) => {
+    onPullOutMiniWalkthrough: (
+      guide: WalkthroughGuide,
+      sectionId?: string,
+      stepId?: string
+    ) => {
       applyWalkthroughActivityStatus(guide);
       const payload: MiniWindowPayload = {
         type: 'walkthrough',
         guideId: guide.id,
         sectionId,
+        stepId,
       };
       if (inTauri) {
         void openMiniPinWindow(payload);
