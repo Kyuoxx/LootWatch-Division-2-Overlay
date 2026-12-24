@@ -415,13 +415,43 @@ body,
 /* ===== LIMITED CHRISTMAS THEME EFFECTS (PAUSED WHEN HUD IS HIDDEN) ===== */
 @keyframes festive-snow-fall {
   0% {
-    transform: translate3d(0, -12px, 0);
+    transform: translate3d(0, -16px, 0);
   }
   50% {
-    transform: translate3d(var(--snow-drift, 10px), 380px, 0);
+    transform: translate3d(var(--snow-drift, 18px), 52vh, 0);
   }
   100% {
-    transform: translate3d(calc(var(--snow-drift, 10px) * -0.4), 790px, 0);
+    transform: translate3d(calc(var(--snow-drift, 18px) * -0.45), 106vh, 0);
+  }
+}
+
+@keyframes festive-snowflake-spin {
+  0% {
+    transform: translate3d(0, -24px, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(var(--snow-drift, 22px), 52vh, 0) rotate(160deg);
+  }
+  100% {
+    transform: translate3d(calc(var(--snow-drift, 22px) * -0.45), 108vh, 0) rotate(320deg);
+  }
+}
+
+@keyframes holiday-bat-glide {
+  0% {
+    transform: translate3d(0, -24px, 0) scale(0.95);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate3d(var(--snow-drift, 32px), 48vh, 0) scale(1.08);
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate3d(calc(var(--snow-drift, 32px) * -0.6), 106vh, 0) scale(0.85);
+    opacity: 0;
   }
 }
 
@@ -542,6 +572,18 @@ body,
   animation-iteration-count: infinite;
 }
 
+.festive-snowflake-spin {
+  will-change: transform;
+  animation-name: festive-snowflake-spin;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.holiday-effect-bat {
+  animation-name: holiday-bat-glide;
+  animation-timing-function: ease-in-out;
+}
+
 .holiday-particle {
   will-change: transform, opacity;
   animation-timing-function: linear;
@@ -583,6 +625,7 @@ body,
 }
 
 .hud-suspended .festive-snowflake,
+.hud-suspended .festive-snowflake-spin,
 .hud-suspended .festive-bulb,
 .hud-suspended .holiday-particle,
 .hud-suspended .holiday-glow-bar {
