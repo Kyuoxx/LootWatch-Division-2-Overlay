@@ -10,6 +10,7 @@
      `C:\Users\Faden\AppData\Local\GitHubDesktop\app-3.7.2\resources\app\git\cmd\git.exe`
    - Never commit `.env` files, signing keys (`*.key`, `*.pem`, `*.sig`), build outputs (`dist/`, `src-tauri/target/`), `node_modules/`, or `.aistudio/`.
 3. **Keep cross-device parity in mind.** Supabase records (builds, wishlist, profile, friends, arcade records, map pins) share schemas and JSON codecs with **LootWatch Android** (`CustomBuildModels.kt` / `SupabaseSocialService`). Do not break field names or codec shapes without checking `src/services/supabase.ts`.
+4. **Always start `npm run tauri dev` after making changes.** Close any running `lootwatch-overlay` instance if needed (single-instance lock), then launch `npm run tauri dev` outside the sandbox so changes can be previewed live on screen.
 
 ---
 
