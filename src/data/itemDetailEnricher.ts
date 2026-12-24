@@ -1,5 +1,6 @@
 import { TALENTS_SKILLS_SPECS_CATALOG } from './talentsSkillsSpecs';
 import { findVerifiedWeaponStats } from './verifiedWeaponStats';
+import { findVerifiedGearStats } from './verifiedGearStats';
 import type { DivisionCatalogItem } from '../types/lootwatch';
 
 export type StatBarColor = 'accent' | 'red' | 'blue' | 'yellow' | 'emerald' | 'sky';
@@ -487,6 +488,39 @@ function buildWeaponStatBars(item: DivisionCatalogItem): ItemStatBar[] {
     },
   ];
 
+  if (verified?.accuracy !== undefined) {
+    bars.push({
+      key: 'accuracy',
+      label: 'Accuracy',
+      value: `${Math.round(verified.accuracy)}%`,
+      numericValue: Math.round(verified.accuracy),
+      unit: '%',
+      higherIsBetter: true,
+      percent: clampPct(verified.accuracy),
+      color: 'sky',
+    });
+  }
+  if (verified?.stability !== undefined) {
+    bars.push({
+      key: 'stability',
+      label: 'Stability',
+      value: `${Math.round(verified.stability)}%`,
+      numericValue: Math.round(verified.stability),
+      unit: '%',
+      higherIsBetter: true,
+      percent: clampPct(verified.stability),
+      color: 'sky',
+    });
+  }
+  if (verified?.fireMode) {
+    bars.push({
+      key: 'fire_mode',
+      label: 'Fire Mode',
+      value: verified.fireMode,
+      percent: 100,
+      color: 'sky',
+    });
+  }
   if (verified?.burstDps) {
     bars.push({
       key: 'burst_dps',
@@ -516,6 +550,8 @@ function buildWeaponStatBars(item: DivisionCatalogItem): ItemStatBar[] {
 }
 
 function detectArmorCoreType(item: DivisionCatalogItem): 'red' | 'blue' | 'yellow' | 'tri' {
+  const verified = findVerifiedGearStats(item.name);
+  if (verified?.defaultCore) return verified.defaultCore;
   if (item.coreType === 'Omni') return 'tri';
   if (item.coreType === 'Red') return 'red';
   if (item.coreType === 'Blue') return 'blue';
@@ -572,15 +608,20 @@ function detectArmorCoreType(item: DivisionCatalogItem): 'red' | 'blue' | 'yello
 }
 
 function buildGearStatBars(item: DivisionCatalogItem): ItemStatBar[] {
+  const verified = findVerifiedGearStats(item.name);
   const coreType = detectArmorCoreType(item);
-  const slotLower = `${item.slot ?? ''} ${item.subtype}`.toLowerCase();
-  const hasModSlot =
-    slotLower.includes('mask') ||
-    slotLower.includes('chest') ||
-    slotLower.includes('body') ||
-    slotLower.includes('backpack') ||
-    item.category === 'gear_set' ||
-    item.category === 'brand';
+  const slotLower = `${verified?.slot ?? ''} ${item.slot ?? ''} ${item.subtype}`.toLowerCase();
+  const modSlotCount = verified
+    ? verified.modSlots
+    : slotLower.includes('mask') ||
+        slotLower.includes('chest') ||
+        slotLower.includes('body') ||
+        slotLower.includes('backpack') ||
+        item.category === 'gear_set' ||
+        item.category === 'brand'
+      ? 1
+      : 0;
+  const hasModSlot = modSlotCount > 0;
 
   const coreWd = coreType === 'red' || coreType === 'tri' ? 15 : 0;
   const coreArmor = coreType === 'blue' || coreType === 'tri' ? 170 : 0; // in K
@@ -594,11 +635,15 @@ function buildGearStatBars(item: DivisionCatalogItem): ItemStatBar[] {
   else if (slotLower.includes('kneepad')) baseArmorK = 99;
   else if (slotLower.includes('mask') || slotLower.includes('glove')) baseArmorK = 80;
 
-  const minorCount = item.category === 'gear_set' ? 1 : 2;
-  const hasNativeChc = /crit(?:ical)?\s*hit\s*chance|chc/i.test(`${item.maxLv40Roll ?? ''} ${item.description}`);
-  const hasNativeChd = /crit(?:ical)?\s*hit\s*damage|chd/i.test(`${item.maxLv40Roll ?? ''} ${item.description}`);
+  const minorCount = verified ? verified.minorSlots : item.category === 'gear_set' ? 1 : 2;
+  const hasNativeChc = /crit(?:ical)?\s*hit\s*chance|chc/i.test(
+    `${item.maxLv40Roll ?? ''} ${item.description} ${(verified?.fixedAttributes ?? []).join(' ')}`
+  );
+  const hasNativeChd = /crit(?:ical)?\s*hit\s*damage|chd/i.test(
+    `${item.maxLv40Roll ?? ''} ${item.description} ${(verified?.fixedAttributes ?? []).join(' ')}`
+  );
 
-  return [
+  const bars: ItemStatBar[] = [
     {
       key: 'base_armor',
       label: 'Lv.40 Base Armor',
@@ -646,7 +691,7 @@ function buildGearStatBars(item: DivisionCatalogItem): ItemStatBar[] {
       numericValue: minorCount,
       unit: '',
       higherIsBetter: true,
-      percent: minorCount === 2 ? 100 : 55,
+      percent: minorCount >= 2 ? 100 : 55,
       color: 'accent',
     },
     {
@@ -662,14 +707,31 @@ function buildGearStatBars(item: DivisionCatalogItem): ItemStatBar[] {
     {
       key: 'mod_slots',
       label: 'Gear Mod Slots',
-      value: hasModSlot ? '1× Universal Mod' : 'None (Gloves/Holster/Knees)',
-      numericValue: hasModSlot ? 1 : 0,
+      value: hasModSlot
+        ? `${modSlotCount}× Universal Mod${modSlotCount > 1 ? 's' : ''}`
+        : 'None (Gloves/Holster/Knees)',
+      numericValue: modSlotCount,
       unit: '',
       higherIsBetter: true,
       percent: hasModSlot ? 100 : 15,
       color: hasModSlot ? 'emerald' : 'sky',
     },
   ];
+
+  // Append verified fixed attributes from div2hub/game-data (e.g. Contractor's Gloves, Fox's Prayer)
+  if (verified?.fixedAttributes?.length) {
+    verified.fixedAttributes.forEach((attr, idx) => {
+      bars.push({
+        key: `fixed_attr_${idx}`,
+        label: idx === 0 ? 'Unique Attribute' : `Fixed Attribute ${idx + 1}`,
+        value: attr,
+        percent: 100,
+        color: 'accent',
+      });
+    });
+  }
+
+  return bars;
 }
 
 function buildModStatBars(item: DivisionCatalogItem): ItemStatBar[] {
