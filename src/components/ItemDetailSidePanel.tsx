@@ -15,6 +15,7 @@ import {
   RefreshCw,
   ChevronDown,
   Shield,
+  BatteryCharging,
   Zap,
   Flame,
 } from 'lucide-react';
@@ -890,8 +891,8 @@ export function ItemDetailSidePanel({
               {/* Piece-by-Piece Bonuses (1pc/2pc/3pc or 2pc/3pc/4pc Talent) */}
               <div className="divide-y divide-white/[0.07] rounded border border-white/[0.08] bg-black/25">
                 {setIntel.pieceBonuses.map((bonus) => (
-                  <div key={bonus.label} className="px-2.5 py-1.5 flex items-start gap-2">
-                    <span className="font-mono font-bold text-[9.5px] text-[var(--accent-color)] whitespace-nowrap shrink-0 w-16 pt-0.5">
+                  <div key={bonus.label} className="px-2.5 py-1.5 flex items-start gap-2.5">
+                    <span className="font-mono font-bold text-[9.5px] text-[var(--accent-color)] whitespace-nowrap shrink-0 w-14 pt-0.5">
                       {bonus.label}
                     </span>
                     <span className="text-slate-100 leading-snug flex-1 min-w-0">
@@ -916,18 +917,18 @@ export function ItemDetailSidePanel({
                     Core Fit
                   </div>
                   <div className="flex items-center gap-1.5 text-[10.5px] font-semibold text-white leading-snug mt-0.5">
-                    <span
-                      className={`w-2 h-2 rounded-full shrink-0 ${
-                        setIntel.coreTone === 'red'
-                          ? 'bg-red-500'
-                          : setIntel.coreTone === 'blue'
-                            ? 'bg-blue-500'
-                            : setIntel.coreTone === 'yellow'
-                              ? 'bg-amber-400'
-                              : 'bg-cyan-400'
-                      }`}
-                      aria-hidden="true"
-                    />
+                    {setIntel.coreTone === 'red' && (
+                      <Crosshair className="w-3.5 h-3.5 text-red-500 shrink-0" aria-hidden="true" />
+                    )}
+                    {setIntel.coreTone === 'blue' && (
+                      <Shield className="w-3.5 h-3.5 text-blue-500 shrink-0" aria-hidden="true" />
+                    )}
+                    {setIntel.coreTone === 'yellow' && (
+                      <BatteryCharging className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+                    )}
+                    {setIntel.coreTone === 'omni' && (
+                      <Layers className="w-3.5 h-3.5 text-cyan-400 shrink-0" aria-hidden="true" />
+                    )}
                     <span className="truncate">{setIntel.coreLabel}</span>
                   </div>
                 </div>

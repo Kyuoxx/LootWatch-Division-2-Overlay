@@ -101,19 +101,19 @@ export function getSetBonusIntel(item: DivisionCatalogItem): SetBonusIntel | nul
   const isBrand = item.category === 'brand';
   const verified = findVerifiedGearStats(item.name);
 
-  // Determine Core Type
+  // Determine Core Type (stat name only — no color word or truncation)
   let coreTone: SetBonusIntel['coreTone'] = 'red';
-  let coreLabel = 'Red (Weapon Damage)';
+  let coreLabel = 'Weapon Damage';
   const coreHint = `${verified?.defaultCore ?? ''} ${item.coreType ?? ''}`.toLowerCase();
   if (coreHint.includes('blue') || coreHint.includes('armor')) {
     coreTone = 'blue';
-    coreLabel = 'Blue (Armor)';
+    coreLabel = 'Armor';
   } else if (coreHint.includes('yellow') || coreHint.includes('skill')) {
     coreTone = 'yellow';
-    coreLabel = 'Yellow (Skill Tier)';
+    coreLabel = 'Skill Tier';
   } else if (coreHint.includes('tri') || coreHint.includes('omni')) {
     coreTone = 'omni';
-    coreLabel = 'Mixed / Flexible Core';
+    coreLabel = 'Mixed Core';
   }
 
   // Piece-by-piece bonuses (1pc/2pc/3pc for Brands, 2pc/3pc/4pc for Gear Sets)
@@ -125,18 +125,25 @@ export function getSetBonusIntel(item: DivisionCatalogItem): SetBonusIntel | nul
       pieceBonuses.push({ label: `${i + 1}-Piece`, text: bonusesRaw[i] });
     }
     if (pieceBonuses.length === 0 && item.description) {
-      pieceBonuses.push({ label: 'Set Bonuses', text: item.description });
+      pieceBonuses.push({ label: 'Bonuses', text: item.description });
     }
   } else {
     // Gear sets: bonuses[0] = 2pc, bonuses[1] = 3pc, bonuses[2] = 4pc talent name
     if (bonusesRaw[0]) pieceBonuses.push({ label: '2-Piece', text: bonusesRaw[0] });
     if (bonusesRaw[1]) pieceBonuses.push({ label: '3-Piece', text: bonusesRaw[1] });
-    const fourPcText = bonusesRaw[2]
-      ? item.description
-        ? `${bonusesRaw[2]} — ${item.description}`
-        : bonusesRaw[2]
-      : item.description || 'Unique 4-piece gear set talent.';
-    pieceBonuses.push({ label: '4-Piece Talent', text: fourPcText });
+    const descTrim = (item.description ?? '').trim();
+    const talentName = (bonusesRaw[2] ?? '').trim();
+    const alreadyStartsWithTalent =
+      Boolean(talentName) &&
+      descTrim.toLowerCase().startsWith(talentName.toLowerCase());
+    const fourPcText = talentName
+      ? descTrim
+        ? alreadyStartsWithTalent
+          ? descTrim
+          : `${talentName} — ${descTrim}`
+        : talentName
+      : descTrim || 'Unique 4-piece gear set talent.';
+    pieceBonuses.push({ label: '4-Piece', text: fourPcText });
   }
 
   const combinedText = `${item.name} ${bonusesRaw.join(' ')} ${item.description ?? ''}`;
