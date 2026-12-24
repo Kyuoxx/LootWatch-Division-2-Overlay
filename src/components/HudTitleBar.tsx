@@ -128,40 +128,19 @@ export function HudTitleBar({
         className="flex items-center justify-between gap-2.5 min-w-0"
       >
         {/* Left Brand Block */}
-        <div data-tauri-drag-region className="flex items-center gap-2 shrink-0">
-          <svg
-            width="23"
-            height="23"
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-            className="shrink-0"
+        <div data-tauri-drag-region className="leading-none shrink-0">
+          <div
+            data-tauri-drag-region
+            className="text-[22px] tracking-[0.06em] text-white whitespace-nowrap leading-none"
+            style={{ fontFamily: '"Scenesa", var(--font-display), sans-serif' }}
           >
-            <circle
-              cx="12"
-              cy="12"
-              r="9"
-              stroke="var(--accent-color)"
-              strokeWidth="2.3"
-              strokeDasharray="42 14"
-            />
-            <circle cx="12" cy="12" r="3.2" fill="var(--accent-color)" />
-          </svg>
-
-          <div data-tauri-drag-region className="leading-none">
-            <div
-              data-tauri-drag-region
-              className="text-[19px] font-bold tracking-wider text-white whitespace-nowrap leading-none"
-              style={{ fontFamily: 'var(--font-display)' }}
-            >
-              LOOTWATCH
-            </div>
-            <div
-              data-tauri-drag-region
-              className="text-[10.5px] font-medium text-slate-300 mt-0.5 whitespace-nowrap leading-none"
-            >
-              By Kyuox
-            </div>
+            LOOTWATCH
+          </div>
+          <div
+            data-tauri-drag-region
+            className="text-[8.5px] font-medium tracking-[0.14em] uppercase text-slate-300/90 mt-0.5 whitespace-nowrap leading-none"
+          >
+            By Kyuox
           </div>
         </div>
 
