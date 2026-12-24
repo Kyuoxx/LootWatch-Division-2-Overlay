@@ -202,10 +202,10 @@ export function Division2AutoIcon({
     () =>
       findCustomDiv2Icon(
         name,
-        slot || catalogMatch?.subtype,
+        [slot, catalogMatch?.subtype, catalogMatch?.slot].filter(Boolean).join(' '),
         category ? String(category) : catalogMatch?.category
       ),
-    [name, slot, category, catalogMatch?.subtype, catalogMatch?.category]
+    [name, slot, category, catalogMatch?.subtype, catalogMatch?.slot, catalogMatch?.category]
   );
   const [imgFailed, setImgFailed] = useState(false);
 

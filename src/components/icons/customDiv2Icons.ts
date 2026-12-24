@@ -473,20 +473,60 @@ const PNG_ALLOWED_CATEGORIES = new Set([
   'talent',
 ]);
 
+const CLASS_ICON_CATEGORIES = new Set([
+  'exotic',
+  'named_weapon',
+  'weapon',
+  'named_gear',
+  'gear',
+]);
+
 /**
- * Looks up a crisp custom PNG icon ONLY for verified icon categories:
- * Brand Sets, Gear Sets, Skills, Specializations, and Talents.
- *
- * Weapons, Exotics, Named Gear, Mods, and Caches always return `null` so
- * `Division2AutoIcon` renders their accurate built-in vector silhouettes
- * instead of mismatched buff-counter or crosshair-slash PNGs.
+ * Maps a weapon class or armor slot to its verified official Division 2 flat icon PNG.
+ * Never looks up weapons/armor by item name so buff-counter or talent icons can never leak in.
+ */
+function findVerifiedClassOrSlotIcon(slotText: string, name: string): string | null {
+  const s = `${slotText} ${name}`.toLowerCase();
+
+  // Check armor slots first (for Exotic/Named/High-End gear pieces)
+  if (/\bmask\b/.test(s)) return '/icons/div2/mask.png';
+  if (/\b(chest|vest|body armor|rig|plate carrier)\b/.test(s)) return '/icons/div2/chest_pieces.png';
+  if (/\bholster\b/.test(s)) return '/icons/div2/holster.png';
+  if (/\b(backpack|go-?bag|pack|rucksack)\b/.test(s)) return '/icons/div2/backpack.png';
+  if (/\b(gloves?|datagloves?|knuckles?)\b/.test(s)) return '/icons/div2/gloves.png';
+  if (/\b(kneepads?|kneeguards?|knee pads?)\b/.test(s)) return '/icons/div2/kneepads.png';
+
+  // Weapon classes (order matters: check Assault Rifle & Marksman Rifle before generic Rifle)
+  if (/assault rifle|\bar\b/.test(s)) return '/icons/div2/assaultrifle.png';
+  if (/marksman|\bmmr\b|sniper/.test(s)) return '/icons/div2/marksman_rifle.png';
+  if (/submachine|\bsmg\b/.test(s)) return '/icons/div2/submachine_gun.png';
+  if (/light machine|\blmg\b/.test(s)) return '/icons/div2/light_machine_gun.png';
+  if (/shotgun|pump-action|semi-auto shot/.test(s)) return '/icons/div2/shotgun.png';
+  if (/revolver/.test(s)) return '/icons/div2/sidearm_4.png';
+  if (/sidearm|pistol|d50|handgun/.test(s)) return '/icons/div2/sidearm_3.png';
+  if (/\brifle\b/.test(s)) return '/icons/div2/rifle.png';
+
+  return null;
+}
+
+/**
+ * Looks up a crisp custom PNG icon for verified categories:
+ * - Brand Sets, Gear Sets, Skills, Specializations, and Talents: exact item name lookup.
+ * - Weapons, Exotics, Named Gear, and Armor: verified weapon-class or armor-slot icon only
+ *   (never by item name, so mismatched buff/talent icons never appear).
  */
 export function findCustomDiv2Icon(
   name: string,
-  _slot?: string,
+  slot?: string,
   category?: string
 ): string | null {
-  if (!category || !PNG_ALLOWED_CATEGORIES.has(category)) {
+  if (!category) return null;
+
+  if (CLASS_ICON_CATEGORIES.has(category)) {
+    return findVerifiedClassOrSlotIcon(slot ?? '', name);
+  }
+
+  if (!PNG_ALLOWED_CATEGORIES.has(category)) {
     return null;
   }
   if (category === 'talent') {
