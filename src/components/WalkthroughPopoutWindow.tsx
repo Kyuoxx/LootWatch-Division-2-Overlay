@@ -157,27 +157,33 @@ export function WalkthroughPopoutWindow({
         />
       )}
 
-      {/* Draggable Header with Pin Toggle + Prominent Back & Close Controls */}
+      {/* Header — clean matching bar when embedded; full draggable controls when popped out */}
       <header
-        data-tauri-drag-region
-        onMouseDown={(e) => {
-          const target = e.target as HTMLElement;
-          if (target.closest('button') || target.closest('input')) return;
-          if (onMouseDownDrag) {
-            onMouseDownDrag(e);
-          } else {
-            void startWindowDragging();
-          }
-        }}
-        className="flex items-center justify-between gap-2 px-3.5 py-2 bg-[#0B0D13]/95 border-b border-white/10 select-none cursor-grab active:cursor-grabbing shrink-0"
+        data-tauri-drag-region={!embedded ? '' : undefined}
+        onMouseDown={
+          embedded
+            ? undefined
+            : (e) => {
+                const target = e.target as HTMLElement;
+                if (target.closest('button') || target.closest('input')) return;
+                if (onMouseDownDrag) {
+                  onMouseDownDrag(e);
+                } else {
+                  void startWindowDragging();
+                }
+              }
+        }
+        className={`flex items-center justify-between gap-2 px-3 py-2 bg-[#11141E] border-b border-white/10 select-none shrink-0 ${
+          embedded ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
+        }`}
       >
-        <div className="flex items-center gap-2 min-w-0" data-tauri-drag-region>
+        <div className="flex items-center gap-2 min-w-0">
           <Compass
             className="w-4 h-4 text-[var(--accent-color)] shrink-0"
             aria-hidden="true"
           />
-          <div className="min-w-0 leading-tight" data-tauri-drag-region>
-            <div className="text-[12.5px] font-bold text-white truncate">
+          <div className="min-w-0 leading-tight">
+            <div className="text-[12px] font-bold text-white truncate">
               {guide.title}
             </div>
             <div className="text-[10px] text-slate-400 truncate">
@@ -187,95 +193,109 @@ export function WalkthroughPopoutWindow({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {/* Always-on-Top Pin Toggle */}
-          <button
-            type="button"
-            onClick={() => void handleTogglePin()}
-            title={
-              isPinned
-                ? 'Pinned Always on Top above The Division 2 — click to unpin'
-                : 'Unpinned (Normal Auto-Hide) — click to pin above game'
-            }
-            aria-pressed={isPinned}
-            className={`flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold border whitespace-nowrap transition-colors cursor-pointer ${
-              isPinned
-                ? 'bg-[#FF6B00]/20 text-[#FF8C3A] border-[#FF6B00]/65 hover:bg-[#FF6B00]/30'
-                : 'bg-white/[0.05] text-slate-400 border-white/12 hover:text-white hover:bg-white/10'
-            }`}
-          >
-            {isPinned ? (
-              <>
-                <Pin className="w-3 h-3 text-[#FF6B00] shrink-0" aria-hidden="true" />
-                <span>Pinned</span>
-              </>
-            ) : (
-              <>
-                <PinOff className="w-3 h-3 shrink-0" aria-hidden="true" />
-                <span>Pin</span>
-              </>
-            )}
-          </button>
+          {!embedded && (
+            <>
+              {/* Always-on-Top Pin Toggle */}
+              <button
+                type="button"
+                onClick={() => void handleTogglePin()}
+                title={
+                  isPinned
+                    ? 'Pinned Always on Top above The Division 2 — click to unpin'
+                    : 'Unpinned (Normal Auto-Hide) — click to pin above game'
+                }
+                aria-pressed={isPinned}
+                className={`flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold border whitespace-nowrap transition-colors cursor-pointer ${
+                  isPinned
+                    ? 'bg-[#FF6B00]/20 text-[#FF8C3A] border-[#FF6B00]/65 hover:bg-[#FF6B00]/30'
+                    : 'bg-white/[0.05] text-slate-400 border-white/12 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                {isPinned ? (
+                  <>
+                    <Pin className="w-3 h-3 text-[#FF6B00] shrink-0" aria-hidden="true" />
+                    <span>Pinned</span>
+                  </>
+                ) : (
+                  <>
+                    <PinOff className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>Pin</span>
+                  </>
+                )}
+              </button>
 
-          {onMinimize && (
-            <button
-              type="button"
-              onClick={onMinimize}
-              aria-label="Minimize guide"
-              className="p-1.5 rounded text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-            >
-              <Minus className="w-3.5 h-3.5" />
-            </button>
+              {onMinimize && (
+                <button
+                  type="button"
+                  onClick={onMinimize}
+                  aria-label="Minimize guide"
+                  className="p-1.5 rounded text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                >
+                  <Minus className="w-3.5 h-3.5" />
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={onClose}
+                title="Back to Walkthroughs and restore overlay width"
+                aria-label="Back to Walkthroughs"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-white/25 bg-white/[0.08] hover:bg-white/15 text-[11px] font-semibold text-slate-100 whitespace-nowrap transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Back</span>
+              </button>
+            </>
           )}
 
           <button
             type="button"
             onClick={onClose}
-            title="Back to Walkthroughs and restore overlay width"
-            aria-label="Back to Walkthroughs"
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-white/25 bg-white/[0.08] hover:bg-white/15 text-[11px] font-semibold text-slate-100 whitespace-nowrap transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>Back</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onClose}
-            title="Close Walkthrough Guide and restore overlay width"
+            title="Close Walkthrough Guide"
             aria-label="Close Walkthrough Guide"
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-rose-400/75 bg-rose-500/25 hover:bg-rose-500 text-rose-100 hover:text-white text-[11px] font-bold whitespace-nowrap transition-colors cursor-pointer"
+            className={
+              embedded
+                ? 'p-1 rounded text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer'
+                : 'inline-flex items-center gap-1 px-2.5 py-1 rounded border border-rose-400/75 bg-rose-500/25 hover:bg-rose-500 text-rose-100 hover:text-white text-[11px] font-bold whitespace-nowrap transition-colors cursor-pointer'
+            }
           >
             <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>Close</span>
+            {!embedded && <span>Close</span>}
           </button>
         </div>
       </header>
 
-      {/* Compact Opacity Control & Live Progress Strip */}
-      <div className="px-3.5 py-1.5 bg-[#0E1118]/90 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <Eye className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
-          <label htmlFor="walkthrough-opacity-slider" className="text-[10px] text-slate-400 shrink-0">
-            Opacity
-          </label>
-          <input
-            id="walkthrough-opacity-slider"
-            type="range"
-            min={40}
-            max={100}
-            step={2}
-            value={Math.round(opacity * 100)}
-            onChange={(e) => {
-              const nextOp = Number(e.target.value) / 100;
-              setOpacity(nextOp);
-              onOpacityChange?.(nextOp);
-            }}
-            className="w-24 accent-[#FF6B00] cursor-pointer"
-          />
-          <span className="font-mono tabular-nums text-[10px] text-slate-200 w-8">
-            {Math.round(opacity * 100)}%
+      {/* Compact Opacity Control (standalone only) & Live Progress Strip */}
+      <div className="px-3 py-1.5 bg-[#0E1118]/90 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
+        {!embedded ? (
+          <div className="flex items-center gap-2 min-w-0">
+            <Eye className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+            <label htmlFor="walkthrough-opacity-slider" className="text-[10px] text-slate-400 shrink-0">
+              Opacity
+            </label>
+            <input
+              id="walkthrough-opacity-slider"
+              type="range"
+              min={40}
+              max={100}
+              step={2}
+              value={Math.round(opacity * 100)}
+              onChange={(e) => {
+                const nextOp = Number(e.target.value) / 100;
+                setOpacity(nextOp);
+                onOpacityChange?.(nextOp);
+              }}
+              className="w-24 accent-[#FF6B00] cursor-pointer"
+            />
+            <span className="font-mono tabular-nums text-[10px] text-slate-200 w-8">
+              {Math.round(opacity * 100)}%
+            </span>
+          </div>
+        ) : (
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 truncate">
+            {categoryLabel}
           </span>
-        </div>
+        )}
 
         {isHunterGuide ? (
           <div className="flex items-center gap-2 text-[10px] font-mono tabular-nums text-slate-300 shrink-0">

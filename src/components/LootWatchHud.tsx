@@ -442,7 +442,7 @@ export function LootWatchHud({
     !isExpandedPanelView && activeTab === 'maps' && mapsWideMode;
 
   const sidePanelExtensionWidth =
-    (isWalkthroughExpanded ? 440 : 0) +
+    (isWalkthroughExpanded ? 380 : 0) +
     (isBuildBreakdownOpen ? BUILD_BREAKDOWN_PANEL_WIDTH : 0) +
     (isDetailOpen ? DETAIL_PANEL_WIDTH : 0) +
     (isCompareInlineOpen ? COMPARE_PANEL_WIDTH : 0);
@@ -1364,11 +1364,11 @@ export function LootWatchHud({
           )}
         </div>
 
-        {/* Attached Side-by-Side Walkthrough Guide Extension (+440px right, fills remaining space cleanly) */}
+        {/* Attached Side-by-Side Walkthrough Guide Extension (fixed non-resizable 380px column) */}
         {isWalkthroughExpanded && expandedWalkthrough && (
           <div
-            className="relative h-full flex-1 min-w-[380px] max-w-[520px] border-l border-white/12 overflow-hidden flex flex-col"
-            style={{ width: `${Math.round(440 / uiScale)}px` }}
+            className="relative h-full shrink-0 border-l border-white/12 overflow-hidden flex flex-col"
+            style={{ width: `${Math.round(380 / uiScale)}px` }}
           >
             <WalkthroughPopoutWindow
               embedded
