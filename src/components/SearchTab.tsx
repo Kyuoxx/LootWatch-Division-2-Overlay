@@ -198,6 +198,15 @@ export function SearchTab({
   const [expandedInlineId, setExpandedInlineId] = useState<string | null>(null);
   const [expandedSkillId, setExpandedSkillId] = useState<string | null>(null);
   const [expandedVariationId, setExpandedVariationId] = useState<string | null>(null);
+  const [allSort, setAllSort] = useState<'rarity' | 'name'>('rarity');
+  const [collapsedAllGroups, setCollapsedAllGroups] = useState<Record<string, boolean>>({});
+
+  const toggleAllGroup = (groupId: string) => {
+    setCollapsedAllGroups((prev) => ({
+      ...prev,
+      [groupId]: !prev[groupId],
+    }));
+  };
 
   const results = useMemo(() => {
     const qRaw = query.trim().toLowerCase();
@@ -311,6 +320,61 @@ export function SearchTab({
     if (primaryTab !== 'mods_talents') return null;
     return groupModsBySlotAndType(results, modsSub);
   }, [primaryTab, results, modsSub]);
+
+  // Collapsible category sections for the All tab
+  const allCategoryGroups = useMemo(() => {
+    if (primaryTab !== 'all') return null;
+
+    const defs: Array<{
+      id: string;
+      title: string;
+      accent: 'orange' | 'red' | 'blue' | 'yellow' | 'teal' | 'sky';
+      items: DivisionCatalogItem[];
+    }> = [
+      { id: 'exotics', title: 'Exotics', accent: 'orange', items: [] },
+      { id: 'named_weapons', title: 'Named Weapons', accent: 'yellow', items: [] },
+      { id: 'high_end_weapons', title: 'High-End Weapons', accent: 'sky', items: [] },
+      { id: 'named_gear', title: 'Named Gear', accent: 'yellow', items: [] },
+      { id: 'gear_sets', title: 'Gear Sets', accent: 'teal', items: [] },
+      { id: 'brands', title: 'Brand Sets', accent: 'sky', items: [] },
+      { id: 'mods', title: 'Mods', accent: 'blue', items: [] },
+      { id: 'talents', title: 'Talents', accent: 'sky', items: [] },
+      { id: 'skills', title: 'Skills', accent: 'yellow', items: [] },
+    ];
+    const byId = new Map(defs.map((d) => [d.id, d]));
+
+    for (const item of results) {
+      if (item.category === 'exotic' || item.rarity === 'Exotic') {
+        byId.get('exotics')?.items.push(item);
+      } else if (isWeaponItem(item) && item.rarity === 'Named') {
+        byId.get('named_weapons')?.items.push(item);
+      } else if (isWeaponItem(item)) {
+        byId.get('high_end_weapons')?.items.push(item);
+      } else if (item.category === 'named_gear') {
+        byId.get('named_gear')?.items.push(item);
+      } else if (item.category === 'gear_set' || item.rarity === 'Gear Set') {
+        byId.get('gear_sets')?.items.push(item);
+      } else if (item.category === 'brand') {
+        byId.get('brands')?.items.push(item);
+      } else if (isModCategory(item.category)) {
+        byId.get('mods')?.items.push(item);
+      } else if (item.category === 'talent') {
+        byId.get('talents')?.items.push(item);
+      } else if (item.category === 'skill') {
+        byId.get('skills')?.items.push(item);
+      } else {
+        byId.get('high_end_weapons')?.items.push(item);
+      }
+    }
+
+    const active = defs.filter((g) => g.items.length > 0);
+    if (allSort === 'name') {
+      for (const g of active) {
+        g.items.sort((a, b) => a.name.localeCompare(b.name));
+      }
+    }
+    return active;
+  }, [primaryTab, results, allSort]);
 
   const handleToggleSkill = (skill: DivisionCatalogItem) => {
     setExpandedSkillId((prev) => {
@@ -1006,7 +1070,35 @@ export function SearchTab({
         <span className="font-mono tabular-nums shrink-0">
           {results.length} {primaryTab === 'skills' ? 'base skills' : 'items'}
         </span>
-        <span className="truncate">{helperHint}</span>
+        {primaryTab === 'all' ? (
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="text-[9.5px] uppercase tracking-wider text-slate-500">Sort</span>
+            <button
+              type="button"
+              onClick={() => setAllSort('rarity')}
+              className={`px-1.5 py-0.5 rounded text-[9.5px] font-semibold border transition-colors ${
+                allSort === 'rarity'
+                  ? 'bg-white/15 text-white border-white/25'
+                  : 'bg-transparent text-slate-400 border-white/10 hover:text-white'
+              }`}
+            >
+              Default
+            </button>
+            <button
+              type="button"
+              onClick={() => setAllSort('name')}
+              className={`px-1.5 py-0.5 rounded text-[9.5px] font-semibold border transition-colors ${
+                allSort === 'name'
+                  ? 'bg-white/15 text-white border-white/25'
+                  : 'bg-transparent text-slate-400 border-white/10 hover:text-white'
+              }`}
+            >
+              A–Z
+            </button>
+          </div>
+        ) : (
+          <span className="truncate">{helperHint}</span>
+        )}
       </div>
 
       {/* Results List */}
@@ -1042,6 +1134,46 @@ export function SearchTab({
               </div>
             </section>
           ))}
+        </div>
+      ) : allCategoryGroups ? (
+        /* Collapsible Category Sections for All Tab */
+        <div className="space-y-2.5">
+          {allCategoryGroups.map((group) => {
+            const isSearching = query.trim().length > 0;
+            const isCollapsed = !isSearching && Boolean(collapsedAllGroups[group.id]);
+            return (
+              <section
+                key={group.id}
+                className="rounded-md border border-white/[0.08] bg-white/[0.015] overflow-hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleAllGroup(group.id)}
+                  className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 bg-white/[0.03] hover:bg-white/[0.06] transition-colors text-left"
+                  aria-expanded={!isCollapsed}
+                >
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    {isCollapsed ? (
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                    )}
+                    <h3 className={`text-[11.5px] font-bold tracking-tight truncate ${getGroupHeadingTone(group.accent)}`}>
+                      {group.title}
+                    </h3>
+                  </div>
+                  <span className="font-mono tabular-nums text-[10px] px-1.5 py-0.5 rounded bg-black/35 text-slate-300 border border-white/[0.08] shrink-0">
+                    {group.items.length}
+                  </span>
+                </button>
+                {!isCollapsed && (
+                  <div className="p-1.5 space-y-1">
+                    {group.items.map((item) => renderItemRow(item))}
+                  </div>
+                )}
+              </section>
+            );
+          })}
         </div>
       ) : (
         <div className="space-y-1">
