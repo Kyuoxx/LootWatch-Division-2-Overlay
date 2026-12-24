@@ -8,12 +8,14 @@ import {
 import { ArcadeInviteToastWindow } from './components/ArcadeInviteToastWindow';
 import { BootStatusToastWindow } from './components/BootStatusToastWindow';
 import { MiniPinWindow } from './components/MiniPinWindow';
+import { ArcadeGamePopoutWindow } from './components/ArcadeGamePopoutWindow';
 import { PixelGamepadIcon } from './components/ArcadePixelSprites';
 import type { ActiveArcadeMatchConfig } from './components/QueueArcadeModal';
 import { WindowsSetupModal } from './components/WindowsSetupModal';
 import type { WalkthroughGuide } from './data/walkthroughsCatalog';
 import {
   acceptArcadeInviteFromToast,
+  closeArcadeGameWindow,
   closeOverlayWindow,
   DEFAULT_DISCORD_CLIENT_ID,
   DEFAULT_OVERLAY_TOGGLE_HOTKEY,
@@ -26,9 +28,11 @@ import {
   getStartWithWindowsEnabled,
   isMiniPinWindowRuntime,
   isTauriRuntime,
+  loadArcadeMatchPayload,
   loadPendingArcadeInvite,
   matchesShortcutEvent,
   minimizeOverlayWindow,
+  openArcadeGameWindow,
   openArcadeInviteToast,
   openMiniPinWindow,
   rebindOverlayHotkey,
@@ -44,6 +48,7 @@ import {
   setStartWithWindows,
   setWindowOpacity,
   subscribeArcadeInviteDecisions,
+  subscribeArcadeMatchLoad,
   subscribeArcadeRecordsSync,
   subscribeArcadeToastPayload,
   subscribeAutoActivityChanged,
@@ -406,6 +411,65 @@ function formatArcadeGameLabel(gameType: ArcadeGameType): string {
   }
 }
 
+function ArcadeGamePopoutApp() {
+  const stored = useMemo(() => readStoredSettings(), []);
+  const [session, setSession] = useState(() => loadArcadeMatchPayload());
+
+  useEffect(() => {
+    return subscribeArcadeMatchLoad((next) => {
+      setSession(next);
+    });
+  }, []);
+
+  if (!session?.match) {
+    return (
+      <div className="w-screen h-screen bg-[#0D0F14] text-slate-300 flex items-center justify-center p-6 text-sm rounded-[8px] border border-white/15">
+        No active Arcade match loaded. Launch a game from LootWatch.
+      </div>
+    );
+  }
+
+  return (
+    <ArcadeGamePopoutWindow
+      fullViewport
+      match={session.match}
+      profile={session.profile}
+      friends={session.friends}
+      arcadeRecords={session.arcadeRecords}
+      isLoggedIn={session.isLoggedIn}
+      initialOpacity={Math.max(0.85, stored.opacity)}
+      themeAccent={stored.themeAccent}
+      customThemeColor={stored.customThemeColor}
+      onMatchComplete={async ({ friendId, gameType, didWin, updateBothViaRpc }) => {
+        const activeUserId = session.profile.id || 'local-agent';
+        const res = await recordArcadeMatchResult({
+          userId: activeUserId,
+          friendId,
+          gameType,
+          didWin,
+          updateBothViaRpc,
+        });
+        setSession((prev) => {
+          if (!prev) return prev;
+          const exists = prev.arcadeRecords.some(
+            (r) => r.user_id === res.data.user_id && r.friend_id === res.data.friend_id
+          );
+          const nextRecords = exists
+            ? prev.arcadeRecords.map((r) =>
+                r.user_id === res.data.user_id && r.friend_id === res.data.friend_id
+                  ? res.data
+                  : r
+              )
+            : [res.data, ...prev.arcadeRecords];
+          return { ...prev, arcadeRecords: nextRecords };
+        });
+      }}
+      onClose={() => void closeArcadeGameWindow()}
+      onBack={() => void closeArcadeGameWindow()}
+    />
+  );
+}
+
 export default function App() {
   const popoutRoute = useMemo(() => {
     if (typeof window === 'undefined') return null;
@@ -415,6 +479,9 @@ export default function App() {
 
   if (isMiniPin || popoutRoute === 'mini-pin-window') {
     return <MiniPinWindow />;
+  }
+  if (popoutRoute === 'arcade-game') {
+    return <ArcadeGamePopoutApp />;
   }
   if (popoutRoute === 'arcade-invite-toast') {
     return <ArcadeInviteToastPopoutApp />;
@@ -939,13 +1006,14 @@ function MainOverlayApp() {
 
   const handleLaunchArcadeGamePopout = useCallback(
     async (matchConfig: ActiveArcadeMatchConfig): Promise<boolean> => {
-      saveArcadeMatchPayload({
+      const payload = {
         match: matchConfig,
         profile,
         isLoggedIn,
         arcadeRecords,
         friends,
-      });
+      };
+      saveArcadeMatchPayload(payload);
       const currentStatus = settingsRef.current.discordActivityStatus;
       if (!currentStatus.startsWith('Matchmaking Queue — Playing ')) {
         preArcadeStatusRef.current = {
@@ -959,13 +1027,22 @@ function MainOverlayApp() {
         )}`,
         discordActivityDetail: '',
       });
+      if (inTauri) {
+        const opened = await openArcadeGameWindow(payload);
+        if (opened) {
+          // Keep the main HUD completely undisturbed so the user can browse while playing!
+          setArcadeOpen(false);
+          setActiveArcadeMatch(null);
+          return true;
+        }
+      }
       setExpandedWalkthrough(null);
       setIsOverlayVisible(true);
       setActiveArcadeMatch(matchConfig);
       setArcadeOpen(true);
       return true;
     },
-    [arcadeRecords, friends, handleUpdateSettings, isLoggedIn, profile]
+    [arcadeRecords, friends, handleUpdateSettings, inTauri, isLoggedIn, profile]
   );
 
   const openAcceptedChallengeMatch = useCallback(

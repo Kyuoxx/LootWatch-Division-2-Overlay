@@ -13,6 +13,7 @@ interface HudTitleBarProps {
   isPinned?: boolean;
   festiveTheme?: boolean;
   holidayTheme?: HolidayThemeDefinition | null;
+  disableDrag?: boolean;
   onTogglePin?: () => void;
   onMouseDownDrag?: (e: React.MouseEvent<HTMLElement>) => void;
 }
@@ -74,6 +75,7 @@ export function HudTitleBar({
   isPinned = false,
   festiveTheme = false,
   holidayTheme = null,
+  disableDrag = false,
   onTogglePin,
   onMouseDownDrag,
 }: HudTitleBarProps) {
@@ -103,6 +105,7 @@ export function HudTitleBar({
   }, [isOverlayVisible, recipientName, festiveTheme, holidayTheme?.id]);
 
   const handlePointerDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (disableDrag) return;
     const target = e.target as HTMLElement;
     if (target.closest('button') || target.closest('input')) {
       return;
@@ -113,9 +116,11 @@ export function HudTitleBar({
 
   return (
     <header
-      data-tauri-drag-region
+      data-tauri-drag-region={!disableDrag ? '' : undefined}
       onMouseDown={handlePointerDown}
-      className="px-3 py-2 border-b border-white/10 select-none cursor-grab active:cursor-grabbing shrink-0"
+      className={`px-3 py-2 border-b border-white/10 select-none shrink-0 ${
+        disableDrag ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
+      }`}
     >
       {/* Single Tactical Row: LOOTWATCH + By Kyuox on Left, Time-of-Day Greeting + Pin Toggle on Right */}
       <div

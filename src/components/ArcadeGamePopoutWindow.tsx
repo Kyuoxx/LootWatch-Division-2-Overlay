@@ -179,7 +179,7 @@ export function ArcadeGamePopoutWindow({
         embedded
           ? 'w-full h-full'
           : fullViewport
-            ? 'w-screen h-screen rounded-md border-2'
+            ? 'w-screen h-screen rounded-[8px] border box-border'
             : 'w-[760px] max-w-[calc(100vw-24px)] h-[620px] max-h-[calc(100vh-24px)] rounded-md border-2'
       }`}
       style={

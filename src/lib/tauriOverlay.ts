@@ -1211,6 +1211,60 @@ export function loadArcadeMatchPayload(): ArcadePopoutSessionPayload | null {
   }
 }
 
+export const ARCADE_MATCH_LOAD_EVENT = 'arcade-match-load';
+
+export async function openArcadeGameWindow(
+  payload: ArcadePopoutSessionPayload
+): Promise<boolean> {
+  saveArcadeMatchPayload(payload);
+  if (!isTauriRuntime()) return false;
+  try {
+    await emit(ARCADE_MATCH_LOAD_EVENT, payload);
+  } catch {
+    // ignore if window is not yet created
+  }
+  try {
+    await invoke('open_arcade_game_window', { width: 760, height: 620 });
+    window.setTimeout(() => {
+      void emit(ARCADE_MATCH_LOAD_EVENT, payload).catch(() => {});
+    }, 80);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function closeArcadeGameWindow(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await invoke('close_arcade_game_window');
+  } catch {
+    // ignore if already hidden
+  }
+}
+
+export function subscribeArcadeMatchLoad(
+  onLoad: (payload: ArcadePopoutSessionPayload) => void
+): () => void {
+  if (!isTauriRuntime()) return () => {};
+  let unlisten: UnlistenFn | undefined;
+  let disposed = false;
+  void listen<ArcadePopoutSessionPayload>(ARCADE_MATCH_LOAD_EVENT, (event) => {
+    const p = event.payload;
+    if (p && p.match) {
+      saveArcadeMatchPayload(p);
+      onLoad(p);
+    }
+  }).then((fn) => {
+    if (disposed) fn();
+    else unlisten = fn;
+  });
+  return () => {
+    disposed = true;
+    unlisten?.();
+  };
+}
+
 export async function emitArcadeRecordsSync(record: ArcadeRecord): Promise<void> {
   if (!isTauriRuntime()) return;
   try {

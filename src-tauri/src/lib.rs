@@ -98,6 +98,7 @@ pub struct OverlayState {
     pub reshade_banner_generation: AtomicU64,
     pub focus_blur_generation: AtomicU64,
     pub visibility_anim_gen: AtomicU64,
+    pub is_animating_visibility: AtomicBool,
     pub target_opacity: Mutex<f64>,
     pub discord_rpc_enabled: AtomicBool,
     pub discord_client_id: Mutex<String>,
@@ -141,6 +142,7 @@ impl Default for OverlayState {
             reshade_banner_generation: AtomicU64::new(0),
             focus_blur_generation: AtomicU64::new(0),
             visibility_anim_gen: AtomicU64::new(0),
+            is_animating_visibility: AtomicBool::new(false),
             target_opacity: Mutex::new(0.88),
             discord_rpc_enabled: AtomicBool::new(true),
             discord_client_id: Mutex::new(DISCORD_RPC_CLIENT_ID.to_string()),
@@ -314,7 +316,9 @@ fn validate_bounds_on_monitors(
 
 fn capture_and_save_main_bounds(app: &tauri::AppHandle, window: &WebviewWindow) {
     let state = app.state::<OverlayState>();
-    if state.restoring_bounds.load(Ordering::SeqCst) {
+    if state.restoring_bounds.load(Ordering::SeqCst)
+        || state.is_animating_visibility.load(Ordering::SeqCst)
+    {
         return;
     }
     if window.is_minimized().unwrap_or(false) || !window.is_visible().unwrap_or(true) {
@@ -355,8 +359,9 @@ fn capture_and_save_main_bounds(app: &tauri::AppHandle, window: &WebviewWindow) 
     let logical_w = raw_logical_w.clamp(360.0, MAX_BASE_WIDTH);
     let logical_h = raw_logical_h.clamp(560.0, MAX_WINDOW_HEIGHT);
 
+    let (wx, _wy, _ww, _wh) = primary_work_area_logical(app);
     let next_bounds = SavedWindowBounds {
-        x: logical_x.round(),
+        x: wx.round(),
         y: logical_y.round(),
         width: logical_w.round(),
         height: logical_h.round(),
@@ -435,6 +440,8 @@ fn apply_saved_bounds_to_main(app: &tauri::AppHandle, window: &WebviewWindow) {
     };
 
     let bounds = validate_bounds_on_monitors(app, raw_bounds);
+    let (wx, _wy, _ww, _wh) = primary_work_area_logical(app);
+    let locked_x = wx.round();
     let active_ext = state
         .active_extension_width
         .lock()
@@ -444,7 +451,8 @@ fn apply_saved_bounds_to_main(app: &tauri::AppHandle, window: &WebviewWindow) {
 
     state.restoring_bounds.store(true, Ordering::SeqCst);
     let _ = window.set_size(Size::Logical(LogicalSize::new(target_w, bounds.height)));
-    let _ = window.set_position(Position::Logical(LogicalPosition::new(bounds.x, bounds.y)));
+    let _ = window.set_position(Position::Logical(LogicalPosition::new(locked_x, bounds.y)));
+    apply_right_curved_region(window, 16);
     state.restoring_bounds.store(false, Ordering::SeqCst);
 }
 
@@ -874,25 +882,32 @@ fn hide_main_window_on_focus_loss(app: &tauri::AppHandle, window: &WebviewWindow
     let _ = app.emit("overlay-visibility-changed", false);
 }
 
-/// Hides the main overlay cleanly to the Windows System Tray with a smooth native OS HWND
-/// opacity fade (target -> 0 over ~96ms) instead of sliding HTML across a dark opaque box.
+/// Slides the main overlay smoothly off the LEFT edge of the screen (`target_x -> target_x - width`)
+/// using pure Win32 `SetWindowPos` (zero Chromium repaints, zero black screen flash), then hides it.
 fn hide_main_window_with_fade(app: &tauri::AppHandle, window: &WebviewWindow) {
     capture_and_save_main_bounds(app, window);
     let state = app.state::<OverlayState>();
     state.focus_blur_generation.fetch_add(1, Ordering::SeqCst);
     let gen = state.visibility_anim_gen.fetch_add(1, Ordering::SeqCst) + 1;
-    let start_opacity = state
-        .target_opacity
-        .lock()
-        .map(|g| *g)
-        .unwrap_or(0.88)
-        .clamp(0.4, 1.0);
     state.overlay_visible.store(false, Ordering::SeqCst);
+    state.is_animating_visibility.store(true, Ordering::SeqCst);
     let _ = app.emit("overlay-visibility-changed", false);
+
+    let scale = window.scale_factor().unwrap_or(1.0).max(0.5);
+    let (wx, _wy, _ww, _wh) = primary_work_area_logical(app);
+    let target_x_px = (wx * scale).round() as i32;
+    let width_px = window.outer_size().map(|s| s.width as i32).unwrap_or(540);
+    let cur_pos = window
+        .outer_position()
+        .map(|p| (p.x, p.y))
+        .unwrap_or((target_x_px, 0));
+    let start_x_px = cur_pos.0;
+    let end_x_px = target_x_px - width_px;
+    let fixed_y_px = cur_pos.1;
 
     let app_handle = app.clone();
     tauri::async_runtime::spawn(async move {
-        const STEPS: u32 = 6;
+        const STEPS: u32 = 16;
         for step in 1..=STEPS {
             let cur_gen = app_handle
                 .state::<OverlayState>()
@@ -901,15 +916,17 @@ fn hide_main_window_with_fade(app: &tauri::AppHandle, window: &WebviewWindow) {
             if cur_gen != gen {
                 return;
             }
-            let t = 1.0 - (step as f64 / STEPS as f64);
-            let alpha_u8 = (start_opacity * t * 255.0).round().clamp(0.0, 255.0) as u8;
+            let p = step as f64 / STEPS as f64;
+            // Smooth cubic ease-in retraction back into the left edge
+            let eased = p * p * p;
+            let nx = start_x_px + ((end_x_px - start_x_px) as f64 * eased).round() as i32;
             let h = app_handle.clone();
             let _ = app_handle.run_on_main_thread(move || {
                 if let Some(main_win) = h.get_webview_window("main") {
-                    let _ = set_window_alpha_raw(&main_win, alpha_u8);
+                    move_window_pos_physical(&main_win, nx, fixed_y_px);
                 }
             });
-            tokio::time::sleep(Duration::from_millis(16)).await;
+            tokio::time::sleep(Duration::from_millis(11)).await;
         }
         let cur_gen = app_handle
             .state::<OverlayState>()
@@ -920,20 +937,26 @@ fn hide_main_window_with_fade(app: &tauri::AppHandle, window: &WebviewWindow) {
             let _ = app_handle.run_on_main_thread(move || {
                 if let Some(main_win) = hide_handle.get_webview_window("main") {
                     let _ = main_win.hide();
-                    let _ = apply_native_window_opacity(&main_win, start_opacity);
+                    move_window_pos_physical(&main_win, target_x_px, fixed_y_px);
                 }
+                hide_handle
+                    .state::<OverlayState>()
+                    .is_animating_visibility
+                    .store(false, Ordering::SeqCst);
                 refocus_division2_window(&hide_handle);
             });
         }
     });
 }
 
-/// Shows and focuses the native Tauri window at alpha=0 BEFORE calling `show()` so Windows
-/// never flashes an opaque black rectangle, then smoothly fades alpha up to `target_opacity`.
+/// Smoothly pulls the main overlay out from off-screen LEFT (`target_x - width -> target_x`)
+/// using pure Win32 `SetWindowPos` + cubic ease-out. Zero black flash, silky 60fps glide.
 fn show_main_window_with_focus(app: &tauri::AppHandle, window: &WebviewWindow) {
     let state = app.state::<OverlayState>();
     state.focus_blur_generation.fetch_add(1, Ordering::SeqCst);
     let gen = state.visibility_anim_gen.fetch_add(1, Ordering::SeqCst) + 1;
+    let was_visible = window.is_visible().unwrap_or(false)
+        && state.is_animating_visibility.load(Ordering::SeqCst);
     let target_opacity = state
         .target_opacity
         .lock()
@@ -941,8 +964,30 @@ fn show_main_window_with_focus(app: &tauri::AppHandle, window: &WebviewWindow) {
         .unwrap_or(0.88)
         .clamp(0.4, 1.0);
     state.overlay_visible.store(true, Ordering::SeqCst);
-    apply_saved_bounds_to_main(app, window);
-    let _ = set_window_alpha_raw(window, 0);
+    state.is_animating_visibility.store(true, Ordering::SeqCst);
+
+    if !was_visible {
+        apply_saved_bounds_to_main(app, window);
+    }
+
+    let scale = window.scale_factor().unwrap_or(1.0).max(0.5);
+    let (wx, _wy, _ww, _wh) = primary_work_area_logical(app);
+    let target_x_px = (wx * scale).round() as i32;
+    let width_px = window.outer_size().map(|s| s.width as i32).unwrap_or(540);
+    let cur_pos = window
+        .outer_position()
+        .map(|p| (p.x, p.y))
+        .unwrap_or((target_x_px, 0));
+    let fixed_y_px = cur_pos.1;
+    let start_x_px = if was_visible {
+        cur_pos.0
+    } else {
+        target_x_px - width_px
+    };
+
+    let _ = apply_native_window_opacity(window, target_opacity);
+    apply_right_curved_region(window, 16);
+    move_window_pos_physical(window, start_x_px, fixed_y_px);
     let _ = window.unminimize();
     let _ = window.show();
     let _ = window.set_always_on_top(true);
@@ -953,9 +998,7 @@ fn show_main_window_with_focus(app: &tauri::AppHandle, window: &WebviewWindow) {
 
     let app_handle = app.clone();
     tauri::async_runtime::spawn(async move {
-        // Let WebView2 finish painting the visible frame while window is still invisible.
-        tokio::time::sleep(Duration::from_millis(16)).await;
-        const STEPS: u32 = 6;
+        const STEPS: u32 = 18;
         for step in 1..=STEPS {
             let cur_gen = app_handle
                 .state::<OverlayState>()
@@ -964,18 +1007,35 @@ fn show_main_window_with_focus(app: &tauri::AppHandle, window: &WebviewWindow) {
             if cur_gen != gen {
                 return;
             }
-            let progress = step as f64 / STEPS as f64;
-            let eased = 1.0 - (1.0 - progress).powi(2);
-            let alpha_u8 = (target_opacity * eased * 255.0).round().clamp(0.0, 255.0) as u8;
+            let p = step as f64 / STEPS as f64;
+            // Smooth cubic ease-out pull-out from the left edge
+            let eased = 1.0 - (1.0 - p).powi(3);
+            let nx = start_x_px + ((target_x_px - start_x_px) as f64 * eased).round() as i32;
             let h = app_handle.clone();
             let _ = app_handle.run_on_main_thread(move || {
                 if let Some(main_win) = h.get_webview_window("main") {
-                    let _ = set_window_alpha_raw(&main_win, alpha_u8);
+                    move_window_pos_physical(&main_win, nx, fixed_y_px);
                 }
             });
             if step < STEPS {
-                tokio::time::sleep(Duration::from_millis(16)).await;
+                tokio::time::sleep(Duration::from_millis(12)).await;
             }
+        }
+        let cur_gen = app_handle
+            .state::<OverlayState>()
+            .visibility_anim_gen
+            .load(Ordering::SeqCst);
+        if cur_gen == gen {
+            let end_handle = app_handle.clone();
+            let _ = app_handle.run_on_main_thread(move || {
+                if let Some(main_win) = end_handle.get_webview_window("main") {
+                    move_window_pos_physical(&main_win, target_x_px, fixed_y_px);
+                }
+                end_handle
+                    .state::<OverlayState>()
+                    .is_animating_visibility
+                    .store(false, Ordering::SeqCst);
+            });
         }
     });
 }
@@ -2905,6 +2965,77 @@ fn minimize_overlay(
         .map_err(|e| format!("Failed to minimize window: {e}"))
 }
 
+/// Moves an HWND instantaneously without resizing, changing z-order, or activating focus.
+fn move_window_pos_physical(window: &WebviewWindow, x: i32, y: i32) {
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            SetWindowPos, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER,
+        };
+        let Ok(raw_hwnd) = window.hwnd() else {
+            return;
+        };
+        let hwnd = HWND(raw_hwnd.0 as *mut core::ffi::c_void);
+        unsafe {
+            let _ = SetWindowPos(
+                hwnd,
+                HWND(std::ptr::null_mut()),
+                x,
+                y,
+                0,
+                0,
+                SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+            );
+        }
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (window, x, y);
+    }
+}
+
+/// Clips the main left-docked window so ONLY the RIGHT side (top-right & bottom-right corners)
+/// is smoothly curved while the LEFT edge stays completely flat against `x = 0`.
+fn apply_right_curved_region(window: &WebviewWindow, radius_logical: i32) {
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, SetWindowRgn};
+
+        let Ok(raw_hwnd) = window.hwnd() else {
+            return;
+        };
+        let Ok(size) = window.outer_size() else {
+            return;
+        };
+        let scale = window.scale_factor().unwrap_or(1.0).max(0.5);
+        let r = ((radius_logical as f64) * scale).round() as i32;
+        if r <= 0 || size.width == 0 || size.height == 0 {
+            return;
+        }
+        let hwnd = HWND(raw_hwnd.0 as *mut core::ffi::c_void);
+        unsafe {
+            // Shifting left bound to -r keeps the left edge strictly flat while curving top-right & bottom-right.
+            let rgn = CreateRoundRectRgn(
+                -r,
+                0,
+                size.width as i32 + 1,
+                size.height as i32 + 1,
+                r * 2,
+                r * 2,
+            );
+            let _ = SetWindowRgn(hwnd, rgn, true);
+        }
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (window, radius_logical);
+    }
+}
+
 /// Sets raw Win32 layered window alpha (`0..=255`) for smooth zero-flash show/hide fades.
 fn set_window_alpha_raw(window: &WebviewWindow, alpha_u8: u8) -> Result<(), String> {
     #[cfg(target_os = "windows")]
@@ -3173,6 +3304,79 @@ fn close_mini_pin_window(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Opens (or reveals & focuses) the standalone always-on-top `arcade-game` pull-out window
+/// positioned cleanly to the right of the left-docked main HUD so browsing continues undisturbed.
+#[tauri::command]
+fn open_arcade_game_window(
+    app: tauri::AppHandle,
+    width: Option<f64>,
+    height: Option<f64>,
+) -> Result<(), String> {
+    let target_w = width.unwrap_or(760.0).clamp(420.0, 1280.0);
+    let target_h = height.unwrap_or(620.0).clamp(380.0, 960.0);
+    let (win_x, win_y) = app
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .map(|monitor| {
+            let scale = monitor.scale_factor().max(1.0);
+            let screen_w = (monitor.size().width as f64) / scale;
+            let screen_h = (monitor.size().height as f64) / scale;
+            let x = (screen_w - target_w - 32.0).max(40.0);
+            let y = ((screen_h - target_h) / 2.0).max(24.0);
+            (x, y)
+        })
+        .unwrap_or((580.0, 48.0));
+
+    if let Some(win) = app.get_webview_window("arcade-game") {
+        let _ = win.set_size(tauri::LogicalSize::new(target_w, target_h));
+        let _ = win.unminimize();
+        apply_native_rounded_corners(&win, true);
+        let _ = apply_native_window_opacity(&win, 0.96);
+        win.show()
+            .map_err(|e| format!("Failed to show arcade game window: {e}"))?;
+        let _ = win.set_always_on_top(true);
+        let _ = win.set_focus();
+        return Ok(());
+    }
+
+    let win = WebviewWindowBuilder::new(
+        &app,
+        "arcade-game",
+        WebviewUrl::App("index.html?window=arcade-game".into()),
+    )
+    .title("LootWatch — Queue Arcade")
+    .inner_size(target_w, target_h)
+    .min_inner_size(420.0, 380.0)
+    .position(win_x, win_y)
+    .resizable(true)
+    .transparent(false)
+    .background_color(Color(13, 15, 20, 255))
+    .decorations(false)
+    .always_on_top(true)
+    .skip_taskbar(false)
+    .shadow(false)
+    .focused(true)
+    .build()
+    .map_err(|e| format!("Failed to create arcade game window: {e}"))?;
+
+    apply_native_rounded_corners(&win, true);
+    let _ = apply_native_window_opacity(&win, 0.96);
+    let _ = win.show();
+    let _ = win.set_always_on_top(true);
+    let _ = win.set_focus();
+    Ok(())
+}
+
+/// Closes/hides the standalone `arcade-game` pull-out window cleanly.
+#[tauri::command]
+fn close_arcade_game_window(app: tauri::AppHandle) -> Result<(), String> {
+    if let Some(win) = app.get_webview_window("arcade-game") {
+        let _ = win.hide();
+    }
+    Ok(())
+}
+
 /// Spawns a sleek 340x64 borderless, always-on-top, click-through ReShade-style top-left
 /// notification banner (`label: "reshade-banner"`) at primary monitor (x: 16, y: 16) once
 /// The Division 2's main game window reaches the interactive menu phase.
@@ -3403,11 +3607,31 @@ pub fn run() {
                         let lw = (new_size.width as f64) / scale;
                         let lh = (new_size.height as f64) / scale;
                         if lw >= MIN_PERSIST_WIDTH && lh >= MIN_PERSIST_HEIGHT {
+                            if let Some(main_win) = window.app_handle().get_webview_window("main") {
+                                apply_right_curved_region(&main_win, 16);
+                            }
                             schedule_debounced_save_main_bounds(window.app_handle());
                         }
                     }
-                    WindowEvent::Moved(_) => {
-                        schedule_debounced_save_main_bounds(window.app_handle());
+                    WindowEvent::Moved(pos) => {
+                        let state = window.state::<OverlayState>();
+                        if !state.is_animating_visibility.load(Ordering::SeqCst)
+                            && !state.restoring_bounds.load(Ordering::SeqCst)
+                            && state.overlay_visible.load(Ordering::SeqCst)
+                        {
+                            let scale = window.scale_factor().unwrap_or(1.0).max(0.5);
+                            let (wx, _wy, _ww, _wh) = primary_work_area_logical(window.app_handle());
+                            let locked_x_px = (wx * scale).round() as i32;
+                            if (pos.x - locked_x_px).abs() > 2 {
+                                if let Some(main_win) =
+                                    window.app_handle().get_webview_window("main")
+                                {
+                                    move_window_pos_physical(&main_win, locked_x_px, pos.y);
+                                }
+                            } else {
+                                schedule_debounced_save_main_bounds(window.app_handle());
+                            }
+                        }
                     }
                     WindowEvent::CloseRequested { api, .. } => {
                         if let Some(main_win) = window.app_handle().get_webview_window("main") {
@@ -3474,6 +3698,7 @@ pub fn run() {
                 }
             } else if window.label() == "arcade-invite-toast"
                 || window.label() == "mini-pin-window"
+                || window.label() == "arcade-game"
             {
                 if let WindowEvent::CloseRequested { api, .. } = event {
                     api.prevent_close();
@@ -3844,6 +4069,7 @@ pub fn run() {
             if let Some(window) = app.get_webview_window("main") {
                 apply_saved_bounds_to_main(app.handle(), &window);
                 apply_native_rounded_corners(&window, false);
+                apply_right_curved_region(&window, 16);
                 let _ = window.set_always_on_top(true);
                 let _ = apply_native_window_opacity(&window, 0.88);
                 let in_wait_mode = app
@@ -3896,7 +4122,9 @@ pub fn run() {
             accept_arcade_invite_and_show_main,
             show_reshade_banner,
             open_mini_pin_window,
-            close_mini_pin_window
+            close_mini_pin_window,
+            open_arcade_game_window,
+            close_arcade_game_window
         ])
         .run(tauri::generate_context!())
         .expect("Error while running LootWatch Tauri overlay");

@@ -841,7 +841,7 @@ export function LootWatchHud({
     <div
       className={`relative overflow-hidden border box-border shadow-2xl ${
         fullViewport
-          ? `w-screen h-screen rounded-none ${
+          ? `w-screen h-screen rounded-r-2xl rounded-l-none border-l-0 ${
               !drawerSlideOpen ? 'pointer-events-none' : ''
             }`
           : `rounded-md transition-[opacity,transform,border-color,box-shadow] duration-[200ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
@@ -953,6 +953,7 @@ export function LootWatchHud({
             isPinned={isPinned}
             festiveTheme={isFestive}
             holidayTheme={resolvedHolidayTheme}
+            disableDrag={fullViewport}
             onTogglePin={onTogglePin}
             onMouseDownDrag={onMouseDownDrag}
           />
