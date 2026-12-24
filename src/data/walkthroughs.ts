@@ -4,6 +4,12 @@ export type HunterRegionId = 'dc' | 'nyc' | 'brooklyn' | 'central_park';
 export interface WalkthroughStep {
   id: string;
   text: string;
+  /** Optional expanded guidance shown beneath the step headline. */
+  detail?: string;
+  /** Optional lazy-loaded screenshot or reference image URL for this step. */
+  imageUrl?: string;
+  /** Optional short caption shown beneath `imageUrl`. */
+  imageCaption?: string;
 }
 
 export interface WalkthroughSection {
@@ -11,6 +17,8 @@ export interface WalkthroughSection {
   title: string;
   subtitle?: string;
   summary: string;
+  /** Optional lazy-loaded hero image URL (e.g., Hunter mask or Boss render). */
+  heroImageUrl?: string;
   /** Structured 5-Field Secret Hunter Metadata (Secret Hunters ONLY) */
   maskReward?: string;
   districtLandmark?: string;

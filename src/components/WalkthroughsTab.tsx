@@ -549,6 +549,31 @@ export function WalkthroughsTab({
                                     Step {sIdx + 1}:
                                   </span>
                                   {step.text}
+                                  {step.detail && (
+                                    <span className="block text-[9.5px] text-slate-400 font-normal leading-snug mt-0.5">
+                                      {step.detail}
+                                    </span>
+                                  )}
+                                  {step.imageUrl && (
+                                    <span className="block mt-1.5 rounded border border-white/10 bg-black/40 overflow-hidden">
+                                      <img
+                                        src={step.imageUrl}
+                                        alt={step.imageCaption || step.text}
+                                        loading="lazy"
+                                        decoding="async"
+                                        referrerPolicy="no-referrer"
+                                        onError={(e) => {
+                                          e.currentTarget.style.display = 'none';
+                                        }}
+                                        className="w-full max-h-36 object-cover"
+                                      />
+                                      {step.imageCaption && (
+                                        <span className="block px-1.5 py-0.5 text-[9px] text-slate-400 bg-black/50">
+                                          {step.imageCaption}
+                                        </span>
+                                      )}
+                                    </span>
+                                  )}
                                 </button>
                                 {onPullOutMiniWalkthrough && (
                                   <button

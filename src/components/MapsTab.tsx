@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import dcRawData from '../data/dc-map-data.json';
 import nycRawData from '../data/nyc-map-data.json';
+import { findMapPinImage } from '../data/mapPinImages';
 import {
   getCurrentUtc08ResetCycleId,
   getDailyResetCountdown,
@@ -744,6 +745,8 @@ export function MapsTab({
   const [legendOpen, setLegendOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPinId, setSelectedPinId] = useState<number | null>(null);
+  const [zoomedPinImage, setZoomedPinImage] = useState<{ url: string; title: string } | null>(null);
+  const [failedPinImageUrl, setFailedPinImageUrl] = useState<string | null>(null);
   const [zoomUi, setZoomUi] = useState(1);
   const [isPanning, setIsPanning] = useState(false);
   const [imgLoadedSize, setImgLoadedSize] = useState<{ w: number; h: number } | null>(null);
@@ -2155,6 +2158,8 @@ export function MapsTab({
           const isSelectedDone = selectedPin.isPolarizer
             ? polarizerCheckedSet.has(selectedPin.loc.id)
             : checkedSet.has(selectedPin.loc.id);
+          const pinImageUrl = findMapPinImage(selectedPin.loc.title, selectedPin.loc.id);
+          const showPinImage = Boolean(pinImageUrl && failedPinImageUrl !== pinImageUrl);
           return (
             <section
               key={`${selectedPin.overridePinId}-${selectedPin.loc.id}`}
@@ -2196,6 +2201,27 @@ export function MapsTab({
                 </button>
               </div>
 
+              {showPinImage && pinImageUrl && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setZoomedPinImage({ url: pinImageUrl, title: selectedPin.loc.title })
+                  }
+                  title="Click to zoom image"
+                  className="w-full rounded border border-white/12 bg-black/50 overflow-hidden block hover:border-cyan-400/50 transition-colors cursor-zoom-in"
+                >
+                  <img
+                    src={pinImageUrl}
+                    alt={selectedPin.loc.title}
+                    loading="lazy"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    onError={() => setFailedPinImageUrl(pinImageUrl)}
+                    className="w-full max-h-24 object-cover"
+                  />
+                </button>
+              )}
+
               {selectedPin.loc.description && (
                 <div className="text-[9.5px] text-slate-300 max-h-20 overflow-y-auto space-y-0.5">
                   {renderSafeDescription(selectedPin.loc.description)}
@@ -2217,6 +2243,38 @@ export function MapsTab({
             </section>
           );
         })()}
+
+        {/* Click-to-zoom lightbox for map pin thumbnail */}
+        {zoomedPinImage && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={zoomedPinImage.title}
+            onClick={() => setZoomedPinImage(null)}
+            className="absolute inset-0 z-50 bg-black/85 flex flex-col items-center justify-center p-4 gap-2 cursor-zoom-out"
+          >
+            <div className="flex items-center justify-between gap-2 w-full max-w-md">
+              <span className="text-xs font-semibold text-white truncate">
+                {zoomedPinImage.title}
+              </span>
+              <button
+                type="button"
+                onClick={() => setZoomedPinImage(null)}
+                aria-label="Close zoomed image"
+                className="p-1 rounded bg-white/10 hover:bg-white/20 text-white shrink-0"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+            <img
+              src={zoomedPinImage.url}
+              alt={zoomedPinImage.title}
+              referrerPolicy="no-referrer"
+              onClick={(e) => e.stopPropagation()}
+              className="max-h-[75%] max-w-full object-contain rounded-md border border-white/20 bg-black/50 cursor-default"
+            />
+          </div>
+        )}
       </div>
     </div>
   );

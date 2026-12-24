@@ -638,6 +638,22 @@ export function WalkthroughPopoutWindow({
                     {section.summary}
                   </p>
 
+                  {section.heroImageUrl && (
+                    <div className="rounded border border-white/12 bg-black/45 overflow-hidden">
+                      <img
+                        src={section.heroImageUrl}
+                        alt={section.title}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                        className="w-full max-h-40 object-contain"
+                      />
+                    </div>
+                  )}
+
                   {/* Checkable Steps for Secret Hunters ONLY; Clean Numbered Steps (NO Checkboxes) for Incursions & Raids */}
                   {isHunterGuide ? (
                     <div className="space-y-1.5">
@@ -688,6 +704,31 @@ export function WalkthroughPopoutWindow({
                                 Step {sIdx + 1}:
                               </span>
                               {step.text}
+                              {step.detail && (
+                                <span className="block text-[10px] text-slate-400 font-normal leading-snug mt-0.5">
+                                  {step.detail}
+                                </span>
+                              )}
+                              {step.imageUrl && (
+                                <span className="block mt-1.5 rounded border border-white/10 bg-black/40 overflow-hidden">
+                                  <img
+                                    src={step.imageUrl}
+                                    alt={step.imageCaption || step.text}
+                                    loading="lazy"
+                                    decoding="async"
+                                    referrerPolicy="no-referrer"
+                                    onError={(e) => {
+                                      e.currentTarget.style.display = 'none';
+                                    }}
+                                    className="w-full max-h-44 object-cover"
+                                  />
+                                  {step.imageCaption && (
+                                    <span className="block px-2 py-0.5 text-[9.5px] text-slate-400 bg-black/50">
+                                      {step.imageCaption}
+                                    </span>
+                                  )}
+                                </span>
+                              )}
                             </button>
                             {onPullOutMiniWalkthrough && (
                               <button
@@ -740,7 +781,34 @@ export function WalkthroughPopoutWindow({
                               >
                                 {sIdx + 1}.
                               </span>
-                              <span>{step.text}</span>
+                              <span>
+                                {step.text}
+                                {step.detail && (
+                                  <span className="block text-[10px] text-slate-400 font-normal leading-snug mt-0.5">
+                                    {step.detail}
+                                  </span>
+                                )}
+                                {step.imageUrl && (
+                                  <span className="block mt-1.5 rounded border border-white/10 bg-black/40 overflow-hidden">
+                                    <img
+                                      src={step.imageUrl}
+                                      alt={step.imageCaption || step.text}
+                                      loading="lazy"
+                                      decoding="async"
+                                      referrerPolicy="no-referrer"
+                                      onError={(e) => {
+                                        e.currentTarget.style.display = 'none';
+                                      }}
+                                      className="w-full max-h-44 object-cover"
+                                    />
+                                    {step.imageCaption && (
+                                      <span className="block px-2 py-0.5 text-[9.5px] text-slate-400 bg-black/50">
+                                        {step.imageCaption}
+                                      </span>
+                                    )}
+                                  </span>
+                                )}
+                              </span>
                             </button>
                             {onPullOutMiniWalkthrough && (
                               <button

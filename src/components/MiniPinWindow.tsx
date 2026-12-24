@@ -519,16 +519,43 @@ export function MiniPinWindow({
                         )}
                       </button>
                     )}
-                    <p
-                      className={`text-[13px] font-medium leading-relaxed break-words ${
-                        activeGuide.category === 'hunter' &&
-                        completedIds.has(focusedStep.id)
-                          ? 'text-slate-400 line-through'
-                          : 'text-white'
-                      }`}
-                    >
-                      {focusedStep.text}
-                    </p>
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <p
+                        className={`text-[13px] font-medium leading-relaxed break-words ${
+                          activeGuide.category === 'hunter' &&
+                          completedIds.has(focusedStep.id)
+                            ? 'text-slate-400 line-through'
+                            : 'text-white'
+                        }`}
+                      >
+                        {focusedStep.text}
+                      </p>
+                      {focusedStep.detail && (
+                        <p className="text-[11px] text-slate-300/90 leading-snug">
+                          {focusedStep.detail}
+                        </p>
+                      )}
+                      {focusedStep.imageUrl && (
+                        <div className="rounded-md border border-white/12 bg-black/45 overflow-hidden">
+                          <img
+                            src={focusedStep.imageUrl}
+                            alt={focusedStep.imageCaption || focusedStep.text}
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                            className="w-full max-h-36 object-cover"
+                          />
+                          {focusedStep.imageCaption && (
+                            <div className="px-2 py-0.5 text-[9.5px] text-slate-400 bg-black/60">
+                              {focusedStep.imageCaption}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   {/* Quick Step Dots */}
