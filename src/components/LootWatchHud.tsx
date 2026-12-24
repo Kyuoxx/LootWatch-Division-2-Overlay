@@ -432,7 +432,11 @@ export function LootWatchHud({
     }
     return presetSpec.height;
   });
-  const lockedBaseWidth = baseOverlayWidth;
+  const maxBaseAllowedWidth =
+    typeof window !== 'undefined' && window.screen?.availWidth
+      ? Math.max(440, Math.round(window.screen.availWidth * 0.30))
+      : 540;
+  const lockedBaseWidth = Math.min(baseOverlayWidth, maxBaseAllowedWidth);
 
   const isMapsWide =
     !isExpandedPanelView && activeTab === 'maps' && mapsWideMode;
@@ -1360,10 +1364,10 @@ export function LootWatchHud({
           )}
         </div>
 
-        {/* Attached Side-by-Side Walkthrough Guide Extension (+440px right) */}
+        {/* Attached Side-by-Side Walkthrough Guide Extension (+440px right, fills remaining space cleanly) */}
         {isWalkthroughExpanded && expandedWalkthrough && (
           <div
-            className="relative h-full shrink-0 border-l border-white/12 overflow-hidden flex flex-col"
+            className="relative h-full flex-1 min-w-[380px] max-w-[520px] border-l border-white/12 overflow-hidden flex flex-col"
             style={{ width: `${Math.round(440 / uiScale)}px` }}
           >
             <WalkthroughPopoutWindow

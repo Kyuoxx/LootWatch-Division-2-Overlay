@@ -3735,7 +3735,10 @@ pub fn run() {
                             }
                             if lw >= MIN_PERSIST_WIDTH && lh >= MIN_PERSIST_HEIGHT {
                                 apply_right_curved_region(&main_win, 16);
-                                schedule_debounced_save_main_bounds(window.app_handle());
+                                // NEVER overwrite saved base width while side panels are extended!
+                                if ext <= 0.0 {
+                                    schedule_debounced_save_main_bounds(window.app_handle());
+                                }
                             }
                         }
                     }
