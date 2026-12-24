@@ -974,7 +974,7 @@ export function ItemDetailSidePanel({
               const dmg = findStat((l) => l.includes('base damage') || l === 'damage');
               const hsd = findStat((l) => l.includes('headshot') || l.includes('(hsd)'));
               const rpm = findStat((l) => l.includes('rate of fire') || l.includes('rpm'));
-              const mag = findStat((l) => l.includes('magazine') || l.includes('mag'));
+              const mag = findStat((l) => l.includes('magazine') || /\bmag\b/.test(l));
               const acc = findStat((l) => l.includes('accuracy'));
               const stab = findStat((l) => l.includes('stability'));
               const rng = findStat((l) => l.includes('range'));

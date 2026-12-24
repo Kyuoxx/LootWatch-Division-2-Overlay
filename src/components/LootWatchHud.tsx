@@ -1435,10 +1435,14 @@ export function LootWatchHud({
             onToggleCompare={() => {
               if (!canCompareSelected || !selectedDetailItem) return;
               if (fullViewport) {
+                const safeCompare =
+                  compareItem && compareItem.id !== selectedDetailItem.id
+                    ? compareItem
+                    : null;
                 void openCompareWindow({
                   baseItem: selectedDetailItem,
-                  compareItem: compareItem ?? null,
-                  overlapStats,
+                  compareItem: safeCompare,
+                  overlapStats: Boolean(safeCompare && overlapStats),
                 });
                 return;
               }

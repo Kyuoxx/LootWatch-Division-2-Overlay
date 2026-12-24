@@ -55,29 +55,49 @@ body,
 
 /* Override dark Tailwind backgrounds to crisp light surfaces while keeping faction accents TRUE */
 .hud-light :is(
-  [class*="bg-[#090B"],
-  [class*="bg-[#0B0"],
-  [class*="bg-[#0D0"],
-  [class*="bg-[#0D1"],
-  [class*="bg-[#0E1"],
-  [class*="bg-[#0F1"],
-  [class*="bg-[#101"],
-  [class*="bg-[#111"],
-  [class*="bg-[#121"],
-  [class*="bg-[#131"],
-  [class*="bg-[#141"],
-  [class*="bg-[#161"]
+  [class*="bg-[#0"],
+  [class*="bg-[#1"],
+  [class*="bg-[#2"],
+  [class*="bg-slate-9"],
+  [class*="bg-zinc-9"],
+  [class*="bg-neutral-9"],
+  [class*="bg-gray-9"]
 ) {
-  background-color: rgba(255, 255, 255, 0.90) !important;
+  background-color: rgba(255, 255, 255, 0.92) !important;
+}
+
+.hud-light :is(
+  [class*="bg-amber-950"],
+  [class*="bg-orange-950"]
+) {
+  background-color: rgba(255, 247, 237, 0.95) !important;
+}
+
+.hud-light [class*="bg-red-950"] {
+  background-color: rgba(254, 242, 242, 0.95) !important;
+}
+
+.hud-light [class*="bg-emerald-950"] {
+  background-color: rgba(236, 253, 245, 0.95) !important;
+}
+
+.hud-light :is([class*="bg-cyan-950"], [class*="bg-sky-950"], [class*="bg-blue-950"]) {
+  background-color: rgba(240, 249, 255, 0.95) !important;
+}
+
+.hud-light [class*="bg-rose-950"] {
+  background-color: rgba(255, 241, 242, 0.95) !important;
 }
 
 .hud-light :is(
   [class*="bg-black/2"],
   [class*="bg-black/3"],
   [class*="bg-black/4"],
-  [class*="bg-black/5"]
+  [class*="bg-black/5"],
+  [class*="bg-black/6"],
+  [class*="bg-black/7"]
 ) {
-  background-color: rgba(15, 23, 42, 0.05) !important;
+  background-color: rgba(15, 23, 42, 0.06) !important;
 }
 
 .hud-light :is([class*="bg-white/[0.0"], [class*="bg-white/5"], [class*="bg-white/10"]) {
@@ -95,6 +115,23 @@ body,
 
 .hud-light :is(.text-slate-400, .text-slate-500) {
   color: #475569 !important;
+}
+
+/* High-contrast semantic accent text on light backgrounds */
+.hud-light :is(.text-red-200, .text-red-300, .text-red-400) {
+  color: #B91C1C !important;
+}
+
+.hud-light :is(.text-blue-200, .text-blue-300, .text-blue-400) {
+  color: #1D4ED8 !important;
+}
+
+.hud-light :is(.text-orange-200, .text-orange-300, .text-[#FF8C3A]) {
+  color: #C2410C !important;
+}
+
+.hud-light :is(.text-sky-200, .text-sky-300) {
+  color: #0369A1 !important;
 }
 
 /* Keep white text inside solid saturated buttons/badges legible */
