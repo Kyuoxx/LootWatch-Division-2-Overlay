@@ -373,18 +373,11 @@ export function LootWatchHud({
 
   const isBuildBreakdownOpen =
     !isExpandedPanelView &&
-    activeTab === 'workbench' &&
     selectedBreakdownBuild !== null;
 
   const isDetailOpen =
     !isExpandedPanelView &&
-    selectedDetailItem !== null &&
-    ((activeTab === 'happening' && detailSourceTab === 'happening') ||
-      (activeTab === 'search' && detailSourceTab === 'search') ||
-      (activeTab === 'wishlist' && detailSourceTab === 'wishlist') ||
-      (activeTab === 'workbench' &&
-        detailSourceTab === 'workbench' &&
-        isBuildBreakdownOpen));
+    selectedDetailItem !== null;
   const canCompareSelected =
     selectedDetailItem !== null &&
     (isWeaponItem(selectedDetailItem) || isArmorItem(selectedDetailItem));
@@ -538,33 +531,28 @@ export function LootWatchHud({
   fallbackWidthRef.current = lockedBaseWidth;
   fallbackHeightRef.current = baseHeight;
 
-  // Close side-by-side detail, compare & build breakdown panels when opening an expanded panel or switching tabs
+  // Keep weapon/item detail & build breakdown panels open until manually closed.
+  // Only close them when entering a full-viewport expanded panel (Arcade / Walkthrough).
   useEffect(() => {
-    if (
-      selectedBreakdownBuild !== null &&
-      (isExpandedPanelView || activeTab !== 'workbench')
-    ) {
-      setSelectedBreakdownBuild(null);
-    }
-    if (
-      selectedDetailItem !== null &&
-      (isExpandedPanelView ||
-        (detailSourceTab !== null && activeTab !== detailSourceTab))
-    ) {
-      setSelectedDetailItem(null);
-      setSelectedWishlistId(null);
-      setSelectedHappeningDetailId(null);
-      setDetailSourceTab(null);
-      setCompareOpen(false);
-      setCompareItem(null);
-      setOverlapStats(false);
+    if (isExpandedPanelView) {
+      if (selectedBreakdownBuild !== null) {
+        setSelectedBreakdownBuild(null);
+      }
+      if (selectedDetailItem !== null) {
+        setSelectedDetailItem(null);
+        setSelectedWishlistId(null);
+        setSelectedHappeningDetailId(null);
+        setDetailSourceTab(null);
+        setCompareOpen(false);
+        setCompareItem(null);
+        setOverlapStats(false);
+      }
     }
     if (mapsWideMode && (isExpandedPanelView || activeTab !== 'maps')) {
       setMapsWideMode(false);
     }
   }, [
     activeTab,
-    detailSourceTab,
     isExpandedPanelView,
     mapsWideMode,
     selectedBreakdownBuild,
@@ -803,25 +791,12 @@ export function LootWatchHud({
     onOpenBuildBreakdown(build);
     setSelectedWishlistId(null);
     setSelectedHappeningDetailId(null);
-    setSelectedBreakdownBuild((prev) => {
-      if (prev?.id === build.id) {
-        if (detailSourceTab === 'workbench') {
-          handleCloseDetail();
-        }
-        return null;
-      }
-      if (detailSourceTab === 'workbench') {
-        handleCloseDetail();
-      }
-      return build;
-    });
+    // Keep any currently open weapon/item detail panel visible side-by-side with the build.
+    setSelectedBreakdownBuild((prev) => (prev?.id === build.id ? null : build));
   };
 
   const handleCloseBuildBreakdown = () => {
     setSelectedBreakdownBuild(null);
-    if (detailSourceTab === 'workbench') {
-      handleCloseDetail();
-    }
   };
 
   const handleInspectBuildItemSideDetail = (item: DivisionCatalogItem) => {
