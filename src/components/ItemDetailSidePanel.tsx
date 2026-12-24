@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { Division2AutoIcon } from './Division2AutoIcon';
 import { findCustomTalentIcon } from './icons/customDiv2Icons';
+import { findWikiItemRender } from '../data/wikiItemRenders';
 import { MODS_CATALOG } from '../data/modsVendors';
 import {
   getItemDetailBlueprint,
@@ -293,6 +294,10 @@ export function ItemDetailSidePanel({
   const [allStatsOpen, setAllStatsOpen] = useState(false);
   const [modsOpen, setModsOpen] = useState(false);
   const [equippedMods, setEquippedMods] = useState<Record<string, string>>({});
+  const [renderFailed, setRenderFailed] = useState(false);
+  const [renderLoaded, setRenderLoaded] = useState(false);
+
+  const wikiRenderUrl = useMemo(() => findWikiItemRender(item.name), [item.name]);
 
   useEffect(() => {
     setShowAllTalents(false);
@@ -300,7 +305,9 @@ export function ItemDetailSidePanel({
     setAllStatsOpen(false);
     setModsOpen(false);
     setEquippedMods({});
-  }, [item.id]);
+    setRenderFailed(false);
+    setRenderLoaded(false);
+  }, [item.id, wikiRenderUrl]);
 
   const blueprint = useMemo(() => getItemDetailBlueprint(item), [item]);
   const compareBlueprint = useMemo(
@@ -703,6 +710,34 @@ export function ItemDetailSidePanel({
               )}
             </div>
           </div>
+
+          {/* Lazy-loaded 3D Wiki Render (0 extra MB in installer; hides cleanly on fallback) */}
+          {wikiRenderUrl && !renderFailed && (
+            <div
+              className={`relative rounded-md border overflow-hidden flex items-center justify-center bg-[#090B10]/90 px-3 py-2 ${
+                prototypeMode && item.classifiedMaxRoll
+                  ? 'border-purple-400/35'
+                  : item.rarity === 'Exotic'
+                  ? 'border-[#FF6B00]/35'
+                  : item.rarity === 'Gear Set'
+                  ? 'border-emerald-400/30'
+                  : 'border-white/[0.10]'
+              }`}
+            >
+              <img
+                src={wikiRenderUrl}
+                alt={item.name}
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onLoad={() => setRenderLoaded(true)}
+                onError={() => setRenderFailed(true)}
+                className={`max-h-32 w-full object-contain select-none transition-opacity duration-200 ${
+                  renderLoaded ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
+            </div>
+          )}
 
           {/* Blatant Item Core Callout Banner */}
           {blueprint.coreType && coreStyle && (

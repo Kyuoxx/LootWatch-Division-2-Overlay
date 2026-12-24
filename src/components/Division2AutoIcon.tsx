@@ -233,19 +233,33 @@ export function Division2AutoIcon({
       title={name}
     >
       {customIconUrl && !imgFailed ? (
-        <img
-          src={customIconUrl}
-          alt={name}
-          loading="lazy"
-          decoding="async"
-          onError={() => setImgFailed(true)}
-          className="object-contain p-0.5 select-none pointer-events-none"
-          style={{
-            width: `${dims.boxPx - 2}px`,
-            height: `${dims.boxPx - 2}px`,
-            display: 'block',
-          }}
-        />
+        <>
+          <span
+            role="img"
+            aria-label={name}
+            className="select-none pointer-events-none block"
+            style={{
+              width: `${dims.boxPx - 6}px`,
+              height: `${dims.boxPx - 6}px`,
+              backgroundColor: accentColor,
+              WebkitMaskImage: `url("${customIconUrl}")`,
+              maskImage: `url("${customIconUrl}")`,
+              WebkitMaskSize: 'contain',
+              maskSize: 'contain',
+              WebkitMaskRepeat: 'no-repeat',
+              maskRepeat: 'no-repeat',
+              WebkitMaskPosition: 'center',
+              maskPosition: 'center',
+            }}
+          />
+          <img
+            src={customIconUrl}
+            alt=""
+            aria-hidden="true"
+            onError={() => setImgFailed(true)}
+            className="sr-only"
+          />
+        </>
       ) : (
         <Division2EmblemSvg
           kind={resolved.kind}
