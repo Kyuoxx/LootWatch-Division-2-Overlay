@@ -794,7 +794,7 @@ export function ItemDetailSidePanel({
             </div>
           )}
 
-          {/* Important Stats Boxed (click anywhere to expand/collapse full stat bars) */}
+          {/* Important Stats Boxed (color-coded by Core effect: Red/Blue/Yellow; click to expand all stats) */}
           <button
             type="button"
             onClick={() => setAllStatsOpen((prev) => !prev)}
@@ -802,37 +802,85 @@ export function ItemDetailSidePanel({
             className="w-full text-left grid grid-cols-2 gap-1.5 group cursor-pointer"
             title={allStatsOpen ? 'Click to collapse full stat list' : 'Click to inspect all stats'}
           >
-            {adjustedStatBars.slice(0, 4).map(({ bar, deltaLabel }) => (
-              <div
-                key={`key-${bar.key}`}
-                className="px-2.5 py-2 rounded bg-black/40 border border-white/[0.08] group-hover:border-[var(--accent-color)]/45 transition-colors min-w-0"
-              >
-                <div className="text-[9.5px] uppercase tracking-wider text-slate-400 truncate">
-                  {bar.label
-                    .replace('Rate of Fire (RPM)', 'RPM')
-                    .replace('Crit Hit Chance (CHC)', 'CHC')
-                    .replace('Crit Hit Damage (CHD)', 'CHD')
-                    .replace('Headshot Damage (HSD)', 'HSD')
-                    .replace('Magazine Size', 'Mag Size')
-                    .replace('Reload Speed', 'Reload')
-                    .replace('Optimal Range', 'Range')}
-                </div>
-                <div className="flex items-baseline gap-1.5 mt-0.5 font-mono tabular-nums min-w-0">
-                  <span
-                    className={`text-xs font-bold truncate ${
-                      deltaLabel ? 'text-cyan-200' : 'text-white'
-                    }`}
-                  >
-                    {bar.value}
-                  </span>
-                  {deltaLabel && (
-                    <span className="text-[9px] font-bold text-cyan-300 shrink-0">
-                      {deltaLabel}
+            {adjustedStatBars.slice(0, 4).map(({ bar, deltaLabel }) => {
+              const l = bar.label.toLowerCase();
+              const tileCore: 'red' | 'blue' | 'yellow' | 'neutral' =
+                l.includes('skill') || l.includes('repair') || l.includes('status') || l.includes('haste') || bar.color === 'yellow'
+                  ? 'yellow'
+                  : l.includes('armor') || l.includes('health') || l.includes('hazard') || l.includes('protection') || bar.color === 'blue'
+                    ? 'blue'
+                    : l.includes('damage') || l.includes('rpm') || l.includes('rate of fire') || l.includes('mag') || l.includes('chc') || l.includes('chd') || l.includes('hsd') || l.includes('crit') || l.includes('headshot') || bar.color === 'red'
+                      ? 'red'
+                      : 'neutral';
+              const tileStyle =
+                tileCore === 'red'
+                  ? {
+                      box: 'bg-red-950/30 border-red-500/45 group-hover:border-red-400/75',
+                      dot: 'bg-red-500',
+                      label: 'text-red-300/85',
+                      value: 'text-red-100',
+                    }
+                  : tileCore === 'blue'
+                    ? {
+                        box: 'bg-blue-950/30 border-blue-500/45 group-hover:border-blue-400/75',
+                        dot: 'bg-blue-500',
+                        label: 'text-blue-300/85',
+                        value: 'text-blue-100',
+                      }
+                    : tileCore === 'yellow'
+                      ? {
+                          box: 'bg-amber-950/30 border-amber-400/45 group-hover:border-amber-300/75',
+                          dot: 'bg-amber-400',
+                          label: 'text-amber-300/85',
+                          value: 'text-amber-100',
+                        }
+                      : {
+                          box: 'bg-black/40 border-white/[0.1] group-hover:border-[var(--accent-color)]/45',
+                          dot: 'bg-slate-400',
+                          label: 'text-slate-400',
+                          value: 'text-white',
+                        };
+
+              return (
+                <div
+                  key={`key-${bar.key}`}
+                  className={`px-2.5 py-2 rounded border transition-colors min-w-0 ${tileStyle.box}`}
+                >
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${tileStyle.dot}`}
+                      aria-hidden="true"
+                    />
+                    <span
+                      className={`text-[9.5px] uppercase tracking-wider truncate ${tileStyle.label}`}
+                    >
+                      {bar.label
+                        .replace('Rate of Fire (RPM)', 'RPM')
+                        .replace('Crit Hit Chance (CHC)', 'CHC')
+                        .replace('Crit Hit Damage (CHD)', 'CHD')
+                        .replace('Headshot Damage (HSD)', 'HSD')
+                        .replace('Magazine Size', 'Mag Size')
+                        .replace('Reload Speed', 'Reload')
+                        .replace('Optimal Range', 'Range')}
                     </span>
-                  )}
+                  </div>
+                  <div className="flex items-baseline gap-1.5 mt-1 font-mono tabular-nums min-w-0">
+                    <span
+                      className={`text-xs font-bold truncate ${
+                        deltaLabel ? 'text-cyan-200' : tileStyle.value
+                      }`}
+                    >
+                      {bar.value}
+                    </span>
+                    {deltaLabel && (
+                      <span className="text-[9px] font-bold text-cyan-300 shrink-0">
+                        {deltaLabel}
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </button>
 
           {/* Compact Expand/Collapse Row for All Stat Bars + Optional Mods Pull-Out */}
@@ -889,6 +937,20 @@ export function ItemDetailSidePanel({
                 const otherBar = compareBlueprint?.statBars.find((b) => b.key === bar.key);
                 const delta = isOverlapping ? computeStatDelta(bar, otherBar) : null;
 
+                const labelLower = bar.label.toLowerCase();
+                const valueLower = bar.value.toLowerCase();
+                const isNonBarStat =
+                  labelLower.includes('fire mode') ||
+                  labelLower.includes('mod slot') ||
+                  labelLower.includes('minor attribute') ||
+                  labelLower.includes('skill tier') ||
+                  labelLower.includes('max minor') ||
+                  valueLower.includes('recalibratable') ||
+                  valueLower.includes('tier') ||
+                  valueLower.includes('mod') ||
+                  valueLower.includes('roll') ||
+                  !/\d/.test(bar.value);
+
                 return (
                   <div key={bar.key} className="space-y-1">
                     <div className="flex items-center justify-between gap-2 text-[10.5px]">
@@ -932,25 +994,26 @@ export function ItemDetailSidePanel({
                       </div>
                     </div>
 
-                    {isOverlapping && otherBar ? (
-                      <div className="relative h-2.5 w-full rounded-xs bg-white/[0.08] overflow-hidden">
-                        <div
-                          className="absolute inset-y-0 left-0 bg-[#FF6B00]/90 transition-all duration-200"
-                          style={{ width: `${bar.percent}%` }}
-                        />
-                        <div
-                          className="absolute inset-y-[2px] left-0 bg-[#00E5FF]/85 border-r-2 border-white transition-all duration-200"
-                          style={{ width: `${otherBar.percent}%` }}
-                        />
-                      </div>
-                    ) : (
-                      <div className="h-1.5 w-full rounded-xs bg-white/[0.08] overflow-hidden">
-                        <div
-                          className={`h-full rounded-xs transition-all duration-200 ${BAR_FILL_CLASSES[bar.color]}`}
-                          style={{ width: `${bar.percent}%` }}
-                        />
-                      </div>
-                    )}
+                    {!isNonBarStat &&
+                      (isOverlapping && otherBar ? (
+                        <div className="relative h-2.5 w-full rounded-xs bg-white/[0.08] overflow-hidden">
+                          <div
+                            className="absolute inset-y-0 left-0 bg-[#FF6B00]/90 transition-all duration-200"
+                            style={{ width: `${bar.percent}%` }}
+                          />
+                          <div
+                            className="absolute inset-y-[2px] left-0 bg-[#00E5FF]/85 border-r-2 border-white transition-all duration-200"
+                            style={{ width: `${otherBar.percent}%` }}
+                          />
+                        </div>
+                      ) : (
+                        <div className="h-1.5 w-full rounded-xs bg-white/[0.08] overflow-hidden">
+                          <div
+                            className={`h-full rounded-xs transition-all duration-200 ${BAR_FILL_CLASSES[bar.color]}`}
+                            style={{ width: `${bar.percent}%` }}
+                          />
+                        </div>
+                      ))}
                   </div>
                 );
               })}
