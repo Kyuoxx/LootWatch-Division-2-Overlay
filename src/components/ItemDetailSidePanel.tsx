@@ -787,16 +787,22 @@ export function ItemDetailSidePanel({
           </div>
         </section>
 
-        {/* 2. Unified Stats Box (Important Stats Boxed + Expandable Full Bars + Optional Mods Pull-Out) */}
-        <section className="p-3 rounded bg-[#131722] border border-white/10 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-white min-w-0">
-              <BarChart3
-                className="w-3.5 h-3.5 text-[var(--accent-color)] shrink-0"
-                aria-hidden="true"
-              />
-              <span className="truncate">
-                {blueprint.kind === 'weapon' ? 'Base Weapon Stats' : blueprint.sectionTitle}
+        {/* 2. Wiki-Style Core Statistics Table (At-a-Glance + Expandable Bars + Optional Mods Pull-Out) */}
+        <section className="rounded-md border border-white/15 bg-[#0B0E14] overflow-hidden">
+          {/* Bold Section Banner */}
+          <div
+            className="px-3 py-1.5 flex items-center justify-between gap-2"
+            style={{
+              backgroundColor:
+                prototypeMode && item.classifiedMaxRoll
+                  ? 'rgba(168, 85, 247, 0.85)'
+                  : 'var(--accent-color)',
+            }}
+          >
+            <div className="flex items-center gap-1.5 min-w-0">
+              <BarChart3 className="w-3.5 h-3.5 text-[#0B0E14] shrink-0" aria-hidden="true" />
+              <span className="text-[11.5px] font-bold tracking-wide text-[#0B0E14] truncate">
+                {blueprint.kind === 'weapon' ? 'Core Statistics' : blueprint.sectionTitle}
               </span>
             </div>
 
@@ -805,21 +811,17 @@ export function ItemDetailSidePanel({
                 <button
                   type="button"
                   onClick={onToggleOverlapStats}
-                  className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap border transition-colors ${
+                  className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-bold whitespace-nowrap border transition-colors ${
                     overlapStats
-                      ? 'bg-[#00E5FF]/20 text-[#00E5FF] border-[#00E5FF]/60'
-                      : 'bg-white/[0.05] text-slate-300 border-white/10 hover:text-white'
+                      ? 'bg-[#0B0E14] text-[#00E5FF] border-[#0B0E14]'
+                      : 'bg-black/20 text-[#0B0E14] border-black/25 hover:bg-black/35'
                   }`}
                 >
-                  <Layers className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <Layers className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
                   <span>Overlap</span>
                 </button>
               )}
-              <span
-                className={`font-mono text-[9.5px] ${
-                  equippedModItems.length > 0 ? 'text-cyan-300 font-semibold' : 'text-slate-400'
-                }`}
-              >
+              <span className="font-mono text-[9.5px] font-bold text-[#0B0E14]/85">
                 {equippedModItems.length > 0
                   ? `+${equippedModItems.length} Mod${equippedModItems.length === 1 ? '' : 's'}`
                   : 'Base'}
@@ -829,7 +831,7 @@ export function ItemDetailSidePanel({
 
           {/* High-Contrast Legend when Overlap Stats is Active */}
           {isOverlapping && compareItem && (
-            <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-black/45 border border-white/10 text-[10px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-black/55 border-b border-white/10 text-[10px]">
               <div className="flex items-center gap-1.5 min-w-0">
                 <span className="w-2.5 h-2 rounded-xs bg-[#FF6B00] shrink-0" />
                 <span className="text-[#FF8C3A] font-semibold truncate">{item.name}</span>
@@ -841,77 +843,51 @@ export function ItemDetailSidePanel({
             </div>
           )}
 
-          {/* Important Stats 3x3 Boxed Grid (color-coded by Core effect: Red/Blue/Yellow; click to expand all stats) */}
-          <button
-            type="button"
-            onClick={() => setAllStatsOpen((prev) => !prev)}
-            aria-expanded={allStatsOpen}
-            className="w-full text-left grid grid-cols-3 gap-1.5 group cursor-pointer"
-            title={allStatsOpen ? 'Click to collapse full stat list' : 'Click to inspect all stats'}
-          >
-            {adjustedStatBars.slice(0, 9).map(({ bar, deltaLabel }) => {
-              const tileCore = getStatCoreTone(bar.label, bar.color);
-              const tileStyle =
-                tileCore === 'red'
-                  ? {
-                      box: 'bg-red-950/30 border-red-500/45 group-hover:border-red-400/75',
-                      dot: 'bg-red-500',
-                      label: 'text-red-300/85',
-                      value: 'text-red-100',
-                    }
-                  : tileCore === 'blue'
-                    ? {
-                        box: 'bg-blue-950/30 border-blue-500/45 group-hover:border-blue-400/75',
-                        dot: 'bg-blue-500',
-                        label: 'text-blue-300/85',
-                        value: 'text-blue-100',
-                      }
-                    : tileCore === 'yellow'
-                      ? {
-                          box: 'bg-amber-950/30 border-amber-400/45 group-hover:border-amber-300/75',
-                          dot: 'bg-amber-400',
-                          label: 'text-amber-300/85',
-                          value: 'text-amber-100',
-                        }
-                      : {
-                          box: 'bg-black/40 border-white/[0.1] group-hover:border-[var(--accent-color)]/45',
-                          dot: 'bg-slate-400',
-                          label: 'text-slate-400',
-                          value: 'text-white',
-                        };
+          {/* Divided At-a-Glance Grid (Click anywhere to expand/collapse full bars) */}
+          {(() => {
+            const findStat = (matchFn: (l: string) => boolean) =>
+              adjustedStatBars.find(({ bar }) => matchFn(bar.label.toLowerCase()));
+
+            const renderCell = (
+              entry: (typeof adjustedStatBars)[number] | undefined,
+              displayLabel: string,
+              fallback = '—'
+            ) => {
+              const bar = entry?.bar;
+              const deltaLabel = entry?.deltaLabel ?? null;
+              const core = bar ? getStatCoreTone(bar.label, bar.color) : 'neutral';
+              const valueColor = deltaLabel
+                ? 'text-cyan-200'
+                : core === 'red'
+                  ? 'text-red-200'
+                  : core === 'blue'
+                    ? 'text-blue-200'
+                    : core === 'yellow'
+                      ? 'text-amber-200'
+                      : 'text-white';
+              const dotColor =
+                core === 'red'
+                  ? 'bg-red-500'
+                  : core === 'blue'
+                    ? 'bg-blue-500'
+                    : core === 'yellow'
+                      ? 'bg-amber-400'
+                      : null;
 
               return (
-                <div
-                  key={`key-${bar.key}`}
-                  className={`px-2 py-1.5 rounded border transition-colors min-w-0 ${tileStyle.box}`}
-                >
-                  <div className="flex items-center gap-1 min-w-0">
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${tileStyle.dot}`}
-                      aria-hidden="true"
-                    />
-                    <span
-                      className={`text-[8.5px] uppercase tracking-wider truncate ${tileStyle.label}`}
-                    >
-                      {bar.label
-                        .replace('Base Damage', 'Damage')
-                        .replace('Rate of Fire (RPM)', 'RPM')
-                        .replace('Crit Hit Chance (CHC)', 'CHC')
-                        .replace('Crit Hit Damage (CHD)', 'CHD')
-                        .replace('Headshot Damage (HSD)', 'HSD')
-                        .replace('Magazine Size', 'Mag')
-                        .replace('Reload Speed', 'Reload')
-                        .replace('Optimal Range', 'Range')
-                        .replace('Fire Mode', 'Mode')}
-                    </span>
+                <div className="px-2 py-2.5 text-center flex flex-col items-center justify-center min-w-0">
+                  <div className="flex items-center gap-1 text-[10px] font-bold text-slate-200 truncate">
+                    {dotColor && (
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}`}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="truncate">{displayLabel}</span>
                   </div>
-                  <div className="flex items-baseline gap-1 mt-0.5 font-mono tabular-nums min-w-0">
-                    <span
-                      className={`text-[11px] font-bold truncate ${
-                        deltaLabel ? 'text-cyan-200' : tileStyle.value
-                      }`}
-                    >
-                      {bar.value}
+                  <div className="flex items-baseline justify-center gap-1 mt-0.5 font-mono tabular-nums">
+                    <span className={`text-[12px] font-semibold ${valueColor}`}>
+                      {bar?.value ?? fallback}
                     </span>
                     {deltaLabel && (
                       <span className="text-[8.5px] font-bold text-cyan-300 shrink-0">
@@ -921,11 +897,78 @@ export function ItemDetailSidePanel({
                   </div>
                 </div>
               );
-            })}
-          </button>
+            };
 
-          {/* Compact Expand/Collapse Row for All Stat Bars + Optional Mods Pull-Out */}
-          <div className="flex items-center gap-1.5">
+            if (blueprint.kind === 'weapon') {
+              const dmg = findStat((l) => l.includes('base damage') || l === 'damage');
+              const hsd = findStat((l) => l.includes('headshot') || l.includes('(hsd)'));
+              const rpm = findStat((l) => l.includes('rate of fire') || l.includes('rpm'));
+              const mag = findStat((l) => l.includes('magazine') || l.includes('mag'));
+              const acc = findStat((l) => l.includes('accuracy'));
+              const stab = findStat((l) => l.includes('stability'));
+              const rng = findStat((l) => l.includes('range'));
+              const mode = findStat((l) => l.includes('fire mode'));
+              const rld = findStat((l) => l.includes('reload'));
+
+              return (
+                <button
+                  type="button"
+                  onClick={() => setAllStatsOpen((prev) => !prev)}
+                  aria-expanded={allStatsOpen}
+                  className="w-full text-left divide-y divide-white/10 hover:bg-white/[0.02] transition-colors cursor-pointer"
+                  title={allStatsOpen ? 'Click to collapse full stat bars' : 'Click to inspect all stats'}
+                >
+                  <div className="grid grid-cols-2 divide-x divide-white/10">
+                    {renderCell(dmg, 'Damage')}
+                    {renderCell(hsd, 'Headshot DMG')}
+                  </div>
+                  <div className="grid grid-cols-2 divide-x divide-white/10">
+                    {renderCell(rpm, 'Rate of Fire')}
+                    {renderCell(mag, 'Magazine')}
+                  </div>
+                  <div className="grid grid-cols-3 divide-x divide-white/10">
+                    {renderCell(acc, 'Accuracy')}
+                    {renderCell(stab, 'Stability')}
+                    {renderCell(rng, 'Range')}
+                  </div>
+                  <div className="grid grid-cols-2 divide-x divide-white/10">
+                    {renderCell(mode, 'Fire Mode')}
+                    {renderCell(rld, 'Reload Time')}
+                  </div>
+                </button>
+              );
+            }
+
+            // Armor & other items: clean 2-column divided table showing only active non-zero stats
+            return (
+              <button
+                type="button"
+                onClick={() => setAllStatsOpen((prev) => !prev)}
+                aria-expanded={allStatsOpen}
+                className="w-full text-left grid grid-cols-2 divide-x divide-y divide-white/10 hover:bg-white/[0.02] transition-colors cursor-pointer"
+                title={allStatsOpen ? 'Click to collapse full stat bars' : 'Click to inspect all stats'}
+              >
+                {adjustedStatBars.slice(0, 8).map((entry) => (
+                  <div key={`tbl-${entry.bar.key}`}>
+                    {renderCell(
+                      entry,
+                      entry.bar.label
+                        .replace('Rate of Fire (RPM)', 'RPM')
+                        .replace('Crit Hit Chance (CHC)', 'CHC')
+                        .replace('Crit Hit Damage (CHD)', 'CHD')
+                        .replace('Headshot Damage (HSD)', 'HSD')
+                        .replace('Magazine Size', 'Magazine')
+                        .replace('Reload Speed', 'Reload Time')
+                        .replace('Optimal Range', 'Range')
+                    )}
+                  </div>
+                ))}
+              </button>
+            );
+          })()}
+
+          {/* Compact Action Footer: Inspect All Stats Bars + Optional Mods Pull-Out */}
+          <div className="flex items-center gap-1.5 p-2 border-t border-white/10 bg-[#10141D]">
             <button
               type="button"
               onClick={() => setAllStatsOpen((prev) => !prev)}
@@ -934,8 +977,8 @@ export function ItemDetailSidePanel({
             >
               <span>
                 {allStatsOpen
-                  ? 'Hide All Stats'
-                  : `Inspect All Stats (${adjustedStatBars.length})`}
+                  ? 'Hide Stat Bars'
+                  : `Inspect Stat Bars (${adjustedStatBars.length})`}
               </span>
               <ChevronDown
                 className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-150 ${
@@ -973,7 +1016,7 @@ export function ItemDetailSidePanel({
 
           {/* Expandable Full Horizontal Stat Bars */}
           {allStatsOpen && (
-            <div className="pt-2 border-t border-white/[0.08] space-y-2 animate-accordion-in">
+            <div className="p-3 border-t border-white/10 bg-[#131722] space-y-2 animate-accordion-in">
               {adjustedStatBars.map(({ bar, deltaLabel }) => {
                 const otherBar = compareBlueprint?.statBars.find((b) => b.key === bar.key);
                 const delta = isOverlapping ? computeStatDelta(bar, otherBar) : null;
@@ -1071,7 +1114,7 @@ export function ItemDetailSidePanel({
 
           {/* Compact Optional Attachments & Mods Pull-Out (Inside Same Stats Box, Sorted by Stat / Core) */}
           {modsOpen && (blueprint.kind === 'weapon' || blueprint.kind === 'armor') && (
-            <div className="pt-2 border-t border-cyan-400/25 space-y-1.5 animate-accordion-in">
+            <div className="p-3 border-t border-cyan-400/25 bg-[#101622] space-y-1.5 animate-accordion-in">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-semibold text-cyan-300">
                   {blueprint.kind === 'weapon'
