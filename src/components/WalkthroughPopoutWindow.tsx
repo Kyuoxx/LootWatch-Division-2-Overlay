@@ -26,6 +26,7 @@ import {
 } from '../lib/tauriOverlay';
 import { resolveThemeAccent } from '../lib/themeAccents';
 import { getShortSectionLabel, type WalkthroughGuide } from '../data/walkthroughs';
+import { findWalkthroughHeroImage } from '../data/walkthroughHeroImages';
 import type { ThemeAccentId } from '../types/lootwatch';
 
 interface WalkthroughPopoutWindowProps {
@@ -638,21 +639,32 @@ export function WalkthroughPopoutWindow({
                     {section.summary}
                   </p>
 
-                  {section.heroImageUrl && (
-                    <div className="rounded border border-white/12 bg-black/45 overflow-hidden">
-                      <img
-                        src={section.heroImageUrl}
-                        alt={section.title}
-                        loading="lazy"
-                        decoding="async"
-                        referrerPolicy="no-referrer"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                        }}
-                        className="w-full max-h-40 object-contain"
-                      />
-                    </div>
-                  )}
+                  {(() => {
+                    const heroUrl =
+                      section.heroImageUrl ||
+                      findWalkthroughHeroImage(
+                        section.id,
+                        section.title,
+                        section.maskReward
+                      ) ||
+                      findWalkthroughHeroImage(guide.id, guide.title);
+                    if (!heroUrl) return null;
+                    return (
+                      <div className="rounded border border-white/12 bg-black/45 overflow-hidden">
+                        <img
+                          src={heroUrl}
+                          alt={section.title}
+                          loading="lazy"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                          className="w-full max-h-40 object-contain"
+                        />
+                      </div>
+                    );
+                  })()}
 
                   {/* Checkable Steps for Secret Hunters ONLY; Clean Numbered Steps (NO Checkboxes) for Incursions & Raids */}
                   {isHunterGuide ? (

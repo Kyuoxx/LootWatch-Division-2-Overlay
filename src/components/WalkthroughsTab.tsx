@@ -24,6 +24,7 @@ import {
   useContentOverrides,
 } from '../lib/contentOverrides';
 import { DevOverrideEditorModal } from './DevOverrideEditorModal';
+import { findWalkthroughHeroImage } from '../data/walkthroughHeroImages';
 import {
   getShortSectionLabel,
   HUNTER_REGION_META,
@@ -466,6 +467,33 @@ export function WalkthroughsTab({
                             </button>
                           )}
                         </div>
+
+                        {(() => {
+                          const heroUrl =
+                            section.heroImageUrl ||
+                            findWalkthroughHeroImage(
+                              section.id,
+                              section.title,
+                              section.maskReward
+                            ) ||
+                            findWalkthroughHeroImage(guide.id, guide.title);
+                          if (!heroUrl) return null;
+                          return (
+                            <div className="rounded border border-white/10 bg-black/45 overflow-hidden">
+                              <img
+                                src={heroUrl}
+                                alt={section.title}
+                                loading="lazy"
+                                decoding="async"
+                                referrerPolicy="no-referrer"
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none';
+                                }}
+                                className="w-full max-h-32 object-cover"
+                              />
+                            </div>
+                          );
+                        })()}
 
                         {/* Segmented Step Chips */}
                         {section.steps.length > 1 && (
