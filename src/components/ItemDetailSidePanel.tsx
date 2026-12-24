@@ -228,6 +228,53 @@ function parseModBonusesInto(rollText: string, acc: ModStatDelta): void {
   }
 }
 
+function getStatCoreTone(label: string, fallbackColor?: StatBarColor): 'red' | 'blue' | 'yellow' | 'neutral' {
+  const l = label.toLowerCase();
+  if (l.includes('headshot') || l.includes('(hsd)')) return 'red';
+  if (
+    l.includes('base damage') ||
+    l.includes('weapon damage') ||
+    l.includes('rpm') ||
+    l.includes('rate of fire') ||
+    l.includes('mag') ||
+    l.includes('chc') ||
+    l.includes('chd') ||
+    l.includes('crit')
+  ) {
+    return 'red';
+  }
+  if (
+    l.includes('skill') ||
+    l.includes('repair') ||
+    l.includes('status') ||
+    l.includes('haste') ||
+    l.includes('duration')
+  ) {
+    return 'yellow';
+  }
+  if (
+    l.includes('armor') ||
+    l.includes('health') ||
+    l.includes('hazard') ||
+    l.includes('protection')
+  ) {
+    return 'blue';
+  }
+  if (
+    l.includes('range') ||
+    l.includes('reload') ||
+    l.includes('accuracy') ||
+    l.includes('stability') ||
+    l.includes('fire mode')
+  ) {
+    return 'neutral';
+  }
+  if (fallbackColor === 'red' || fallbackColor === 'blue' || fallbackColor === 'yellow') {
+    return fallbackColor;
+  }
+  return 'neutral';
+}
+
 export function ItemDetailSidePanel({
   item,
   isSaved,
@@ -794,24 +841,16 @@ export function ItemDetailSidePanel({
             </div>
           )}
 
-          {/* Important Stats Boxed (color-coded by Core effect: Red/Blue/Yellow; click to expand all stats) */}
+          {/* Important Stats 3x3 Boxed Grid (color-coded by Core effect: Red/Blue/Yellow; click to expand all stats) */}
           <button
             type="button"
             onClick={() => setAllStatsOpen((prev) => !prev)}
             aria-expanded={allStatsOpen}
-            className="w-full text-left grid grid-cols-2 gap-1.5 group cursor-pointer"
+            className="w-full text-left grid grid-cols-3 gap-1.5 group cursor-pointer"
             title={allStatsOpen ? 'Click to collapse full stat list' : 'Click to inspect all stats'}
           >
-            {adjustedStatBars.slice(0, 4).map(({ bar, deltaLabel }) => {
-              const l = bar.label.toLowerCase();
-              const tileCore: 'red' | 'blue' | 'yellow' | 'neutral' =
-                l.includes('skill') || l.includes('repair') || l.includes('status') || l.includes('haste') || bar.color === 'yellow'
-                  ? 'yellow'
-                  : l.includes('armor') || l.includes('health') || l.includes('hazard') || l.includes('protection') || bar.color === 'blue'
-                    ? 'blue'
-                    : l.includes('damage') || l.includes('rpm') || l.includes('rate of fire') || l.includes('mag') || l.includes('chc') || l.includes('chd') || l.includes('hsd') || l.includes('crit') || l.includes('headshot') || bar.color === 'red'
-                      ? 'red'
-                      : 'neutral';
+            {adjustedStatBars.slice(0, 9).map(({ bar, deltaLabel }) => {
+              const tileCore = getStatCoreTone(bar.label, bar.color);
               const tileStyle =
                 tileCore === 'red'
                   ? {
@@ -844,36 +883,38 @@ export function ItemDetailSidePanel({
               return (
                 <div
                   key={`key-${bar.key}`}
-                  className={`px-2.5 py-2 rounded border transition-colors min-w-0 ${tileStyle.box}`}
+                  className={`px-2 py-1.5 rounded border transition-colors min-w-0 ${tileStyle.box}`}
                 >
-                  <div className="flex items-center gap-1.5 min-w-0">
+                  <div className="flex items-center gap-1 min-w-0">
                     <span
                       className={`w-1.5 h-1.5 rounded-full shrink-0 ${tileStyle.dot}`}
                       aria-hidden="true"
                     />
                     <span
-                      className={`text-[9.5px] uppercase tracking-wider truncate ${tileStyle.label}`}
+                      className={`text-[8.5px] uppercase tracking-wider truncate ${tileStyle.label}`}
                     >
                       {bar.label
+                        .replace('Base Damage', 'Damage')
                         .replace('Rate of Fire (RPM)', 'RPM')
                         .replace('Crit Hit Chance (CHC)', 'CHC')
                         .replace('Crit Hit Damage (CHD)', 'CHD')
                         .replace('Headshot Damage (HSD)', 'HSD')
-                        .replace('Magazine Size', 'Mag Size')
+                        .replace('Magazine Size', 'Mag')
                         .replace('Reload Speed', 'Reload')
-                        .replace('Optimal Range', 'Range')}
+                        .replace('Optimal Range', 'Range')
+                        .replace('Fire Mode', 'Mode')}
                     </span>
                   </div>
-                  <div className="flex items-baseline gap-1.5 mt-1 font-mono tabular-nums min-w-0">
+                  <div className="flex items-baseline gap-1 mt-0.5 font-mono tabular-nums min-w-0">
                     <span
-                      className={`text-xs font-bold truncate ${
+                      className={`text-[11px] font-bold truncate ${
                         deltaLabel ? 'text-cyan-200' : tileStyle.value
                       }`}
                     >
                       {bar.value}
                     </span>
                     {deltaLabel && (
-                      <span className="text-[9px] font-bold text-cyan-300 shrink-0">
+                      <span className="text-[8.5px] font-bold text-cyan-300 shrink-0">
                         {deltaLabel}
                       </span>
                     )}
@@ -1009,7 +1050,15 @@ export function ItemDetailSidePanel({
                       ) : (
                         <div className="h-1.5 w-full rounded-xs bg-white/[0.08] overflow-hidden">
                           <div
-                            className={`h-full rounded-xs transition-all duration-200 ${BAR_FILL_CLASSES[bar.color]}`}
+                            className={`h-full rounded-xs transition-all duration-200 ${
+                              (() => {
+                                const coreTone = getStatCoreTone(bar.label, bar.color);
+                                if (coreTone === 'red') return 'bg-red-500';
+                                if (coreTone === 'blue') return 'bg-blue-500';
+                                if (coreTone === 'yellow') return 'bg-amber-400';
+                                return BAR_FILL_CLASSES[bar.color];
+                              })()
+                            }`}
                             style={{ width: `${bar.percent}%` }}
                           />
                         </div>

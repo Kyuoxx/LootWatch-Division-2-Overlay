@@ -368,12 +368,50 @@ export function ItemCompareSidePanel({
                 </div>
               )}
 
-              <div className="px-2.5 py-1.5 rounded bg-black/35 border border-white/[0.07] font-mono text-[10.5px] tabular-nums text-cyan-200">
-                {compareBlueprint.coreSummary}
+              {/* Quick At-a-Glance Verdict Tally */}
+              {(() => {
+                let bWins = 0;
+                let aWins = 0;
+                let ties = 0;
+                for (const barB of compareBlueprint.statBars) {
+                  const barA = baseBlueprint.statBars.find((b) => b.key === barB.key);
+                  const d = barA ? computeStatDelta(barA, barB) : null;
+                  if (!d) continue;
+                  if (d.tone === 'better') bWins++;
+                  else if (d.tone === 'worse') aWins++;
+                  else ties++;
+                }
+                return (
+                  <div className="grid grid-cols-3 gap-1.5 text-[10px] font-mono tabular-nums">
+                    <div className="px-2 py-1 rounded bg-[#FF6B00]/12 border border-[#FF6B00]/35 text-[#FF8C3A] text-center truncate">
+                      <span className="font-bold">{aWins}</span> Base
+                    </div>
+                    <div className="px-2 py-1 rounded bg-white/[0.04] border border-white/10 text-slate-400 text-center truncate">
+                      <span className="font-bold">{ties}</span> Tied
+                    </div>
+                    <div className="px-2 py-1 rounded bg-[#00E5FF]/12 border border-[#00E5FF]/35 text-[#00E5FF] text-center truncate">
+                      <span className="font-bold">{bWins}</span> Compare
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* Clean Column Headers */}
+              <div className="grid grid-cols-[1fr_auto_auto_auto] gap-2 px-1 pb-1 border-b border-white/[0.08] text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
+                <span>Stat</span>
+                <span className="text-[#FF8C3A] text-right">Base</span>
+                <span className="text-[#00E5FF] text-right">New</span>
+                <span className="text-right w-14">Diff</span>
               </div>
 
               <div className="space-y-2">
-                {compareBlueprint.statBars.map((barB) => {
+                {compareBlueprint.statBars
+                  .filter((barB) => {
+                    if (isWeaponComparison) return true;
+                    const cleaned = barB.value.trim().toLowerCase();
+                    return !/^0(\.0+)?\s*(%|k|m|s|rds?|rpm)?(\s*\(.*\))?$/.test(cleaned);
+                  })
+                  .map((barB) => {
                   const barA = baseBlueprint.statBars.find((b) => b.key === barB.key);
                   const delta = barA ? computeStatDelta(barA, barB) : null;
 
