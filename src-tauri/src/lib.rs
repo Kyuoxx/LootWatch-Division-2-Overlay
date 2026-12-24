@@ -3721,15 +3721,23 @@ pub fn run() {
                             let max_base_w = (ww * 0.30).round().max(440.0);
                             let max_allowed_w = max_base_w + ext.max(0.0);
                             let max_allowed_h = wh.max(560.0);
+                            let locked_base_w = state
+                                .saved_window_bounds
+                                .lock()
+                                .ok()
+                                .and_then(|g| *g)
+                                .map(|b| b.width)
+                                .unwrap_or(DEFAULT_DRAWER_WIDTH)
+                                .clamp(MIN_PERSIST_WIDTH, max_base_w);
                             if ext <= 0.0
                                 && !state.is_animating_visibility.load(Ordering::SeqCst)
                                 && !state.restoring_bounds.load(Ordering::SeqCst)
-                                && (lw > max_allowed_w + 1.0 || lh > max_allowed_h + 1.0)
+                                && ((lw - locked_base_w).abs() > 2.0 || lh > max_allowed_h + 1.0)
                             {
-                                let clamped_w = lw.min(max_allowed_w).max(MIN_PERSIST_WIDTH);
+                                // Vertical resize only: keep width strictly locked to the saved base width.
                                 let clamped_h = lh.min(max_allowed_h).max(MIN_PERSIST_HEIGHT);
                                 let _ = main_win.set_size(tauri::LogicalSize::new(
-                                    clamped_w,
+                                    locked_base_w,
                                     clamped_h,
                                 ));
                             }

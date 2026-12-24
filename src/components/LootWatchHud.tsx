@@ -324,7 +324,7 @@ export function LootWatchHud({
   >(null);
   const [compareOpen, setCompareOpen] = useState(false);
   const [compareItem, setCompareItem] = useState<DivisionCatalogItem | null>(null);
-  const [overlapStats, setOverlapStats] = useState(false);
+  const [overlapStats, setOverlapStats] = useState(true);
   const [prototypeMode, setPrototypeMode] = useState<boolean>(() => {
     try {
       return localStorage.getItem('lootwatch_search_prototype_mode_v1') === 'true';
@@ -1481,7 +1481,7 @@ export function LootWatchHud({
                 void openCompareWindow({
                   baseItem: selectedDetailItem,
                   compareItem: safeCompare,
-                  overlapStats: Boolean(safeCompare && overlapStats),
+                  overlapStats: true,
                 });
                 return;
               }
@@ -1489,6 +1489,7 @@ export function LootWatchHud({
                 handleCloseCompare();
               } else {
                 setCompareOpen(true);
+                setOverlapStats(true);
               }
             }}
             onToggleOverlapStats={() => setOverlapStats((prev) => !prev)}
@@ -1512,7 +1513,7 @@ export function LootWatchHud({
             widthPx={Math.round(COMPARE_PANEL_WIDTH / uiScale)}
             onSelectCompareItem={(nextItem) => {
               setCompareItem(nextItem);
-              if (!nextItem) setOverlapStats(false);
+              setOverlapStats(Boolean(nextItem));
             }}
             onToggleOverlapStats={() => setOverlapStats((prev) => !prev)}
             onAddToWishlist={onAddCatalogItemToWishlist}
