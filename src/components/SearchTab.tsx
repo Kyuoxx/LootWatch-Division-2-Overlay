@@ -523,17 +523,49 @@ export function SearchTab({
                 >
                   {item.name}
                 </span>
-                {prototypeMode && item.classifiedMaxRoll && (
-                  <span className="px-1 py-0.5 rounded bg-purple-500/25 border border-purple-400/60 text-[8.5px] font-mono font-bold text-purple-200 uppercase shrink-0 leading-none">
-                    Prototype
+              </div>
+              <div className="flex items-center gap-1.5 mt-0.5 text-[10px] leading-none min-w-0">
+                {item.coreType && (
+                  <span
+                    title={`Core: ${item.coreType}`}
+                    className="inline-flex items-center gap-0.5 shrink-0"
+                    aria-label={`${item.coreType} core`}
+                  >
+                    {item.coreType === 'Omni' ? (
+                      <>
+                        <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                      </>
+                    ) : (
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          item.coreType === 'Red'
+                            ? 'bg-red-500'
+                            : item.coreType === 'Blue'
+                              ? 'bg-blue-500'
+                              : 'bg-amber-400'
+                        }`}
+                      />
+                    )}
                   </span>
                 )}
+                <span
+                  className={`font-semibold shrink-0 ${
+                    prototypeMode && item.classifiedMaxRoll
+                      ? 'text-purple-300'
+                      : 'text-slate-400'
+                  }`}
+                >
+                  {item.rarity}
+                </span>
+                {item.subtype && (
+                  <>
+                    <span className="text-slate-600" aria-hidden="true">·</span>
+                    <span className="text-slate-400 truncate">{item.subtype}</span>
+                  </>
+                )}
               </div>
-              {prototypeMode && item.classifiedMaxRoll && (
-                <div className="text-[9.5px] font-mono text-purple-200/90 truncate mt-0.5">
-                  {item.classifiedMaxRoll}
-                </div>
-              )}
             </div>
           </div>
 

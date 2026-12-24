@@ -282,18 +282,35 @@ export function ItemDetailSidePanel({
                 {item.name}
               </h2>
               <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] mt-1">
+                {prototypeMode && item.classifiedMaxRoll && (
+                  <>
+                    <span className="font-semibold text-purple-300">
+                      Prototype (
+                      {(() => {
+                        const multMatch = item.classifiedMaxRoll.match(/(\d+(?:\.\d+)?)\s*[×x]/i);
+                        if (multMatch) {
+                          const mult = parseFloat(multMatch[1]);
+                          if (Number.isFinite(mult) && mult > 1) {
+                            return `+${Math.round((mult - 1) * 100)}%`;
+                          }
+                        }
+                        return '+50%';
+                      })()}
+                      )
+                    </span>
+                    <span className="text-slate-600" aria-hidden="true">·</span>
+                  </>
+                )}
                 <span
                   className={`font-semibold ${
                     prototypeMode && item.classifiedMaxRoll
-                      ? 'text-purple-300'
+                      ? 'text-purple-200/90'
                       : getRarityHeaderColor(item)
                   }`}
                 >
-                  {prototypeMode && item.classifiedMaxRoll
-                    ? `Prototype · ${item.rarity}`
-                    : item.modColor
-                      ? `${item.modColor.charAt(0).toUpperCase()}${item.modColor.slice(1)} Gear Mod`
-                      : item.rarity}
+                  {item.modColor
+                    ? `${item.modColor.charAt(0).toUpperCase()}${item.modColor.slice(1)} Gear Mod`
+                    : item.rarity}
                 </span>
                 <span className="text-slate-600" aria-hidden="true">·</span>
                 <span className="text-slate-300">{item.subtype}</span>
@@ -311,29 +328,6 @@ export function ItemDetailSidePanel({
               )}
             </div>
           </div>
-
-          {/* Prototype Mode Stat Banner (visible whenever Prototype Gear Mode is ON & item has Prototype roll) */}
-          {prototypeMode && item.classifiedMaxRoll && (
-            <div className="px-3 py-2.5 rounded border border-purple-400/65 bg-purple-950/45 space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-purple-200">
-                  <Sparkles className="w-3 h-3 shrink-0 text-purple-300" aria-hidden="true" />
-                  <span>Prototype Ceiling Roll</span>
-                </span>
-                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-purple-500/25 border border-purple-400/50 text-purple-200">
-                  Prototype Mode
-                </span>
-              </div>
-              <div className="text-[11px] font-semibold text-purple-100 leading-snug">
-                {item.classifiedMaxRoll}
-              </div>
-              {item.maxLv40Roll && (
-                <div className="text-[10px] text-slate-300 leading-snug">
-                  Standard (Non-Prototype) Lv.40 Max: {item.maxLv40Roll}
-                </div>
-              )}
-            </div>
-          )}
 
           {/* Blatant Item Core Callout Banner */}
           {blueprint.coreType && coreStyle && (
