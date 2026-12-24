@@ -3707,11 +3707,35 @@ pub fn run() {
                         let scale = window.scale_factor().unwrap_or(1.0).max(0.5);
                         let lw = (new_size.width as f64) / scale;
                         let lh = (new_size.height as f64) / scale;
-                        if lw >= MIN_PERSIST_WIDTH && lh >= MIN_PERSIST_HEIGHT {
-                            if let Some(main_win) = window.app_handle().get_webview_window("main") {
-                                apply_right_curved_region(&main_win, 16);
+                        if let Some(main_win) = window.app_handle().get_webview_window("main") {
+                            if main_win.is_maximized().unwrap_or(false) {
+                                let _ = main_win.unmaximize();
                             }
-                            schedule_debounced_save_main_bounds(window.app_handle());
+                            let (_wx, _wy, ww, wh) = primary_work_area_logical(window.app_handle());
+                            let state = window.state::<OverlayState>();
+                            let ext = state
+                                .active_extension_width
+                                .lock()
+                                .map(|g| *g)
+                                .unwrap_or(0.0);
+                            let max_base_w = (ww * 0.30).round().max(440.0);
+                            let max_allowed_w = max_base_w + ext.max(0.0);
+                            let max_allowed_h = wh.max(560.0);
+                            if !state.is_animating_visibility.load(Ordering::SeqCst)
+                                && !state.restoring_bounds.load(Ordering::SeqCst)
+                                && (lw > max_allowed_w + 1.0 || lh > max_allowed_h + 1.0)
+                            {
+                                let clamped_w = lw.min(max_allowed_w).max(MIN_PERSIST_WIDTH);
+                                let clamped_h = lh.min(max_allowed_h).max(MIN_PERSIST_HEIGHT);
+                                let _ = main_win.set_size(tauri::LogicalSize::new(
+                                    clamped_w,
+                                    clamped_h,
+                                ));
+                            }
+                            if lw >= MIN_PERSIST_WIDTH && lh >= MIN_PERSIST_HEIGHT {
+                                apply_right_curved_region(&main_win, 16);
+                                schedule_debounced_save_main_bounds(window.app_handle());
+                            }
                         }
                     }
                     WindowEvent::Moved(pos) => {
