@@ -243,11 +243,15 @@ export function ItemDetailSidePanel({
 }: ItemDetailSidePanelProps) {
   const [showAllTalents, setShowAllTalents] = useState(false);
   const [whereToFindOpen, setWhereToFindOpen] = useState(false);
+  const [allStatsOpen, setAllStatsOpen] = useState(false);
+  const [modsOpen, setModsOpen] = useState(false);
   const [equippedMods, setEquippedMods] = useState<Record<string, string>>({});
 
   useEffect(() => {
     setShowAllTalents(false);
     setWhereToFindOpen(false);
+    setAllStatsOpen(false);
+    setModsOpen(false);
     setEquippedMods({});
   }, [item.id]);
 
@@ -259,29 +263,77 @@ export function ItemDetailSidePanel({
 
   const canCompare = blueprint.kind === 'weapon' || blueprint.kind === 'armor';
 
-  // Available real mods from MODS_CATALOG for this item
+  // Classify weapon mods by primary stat added so dropdowns are cleanly sorted via <optgroup>
+  const getModStatGroup = (mod: DivisionCatalogItem): string => {
+    const roll = (mod.maxLv40Roll ?? '').toLowerCase();
+    if (roll.includes('critical hit chance') || roll.includes('chc')) return 'Crit Hit Chance (CHC)';
+    if (roll.includes('critical hit damage') || roll.includes('chd')) return 'Crit Hit Damage (CHD)';
+    if (roll.includes('headshot damage') || roll.includes('hsd')) return 'Headshot Damage (HSD)';
+    if (roll.includes('round') || roll.includes('mag')) return 'Magazine Size';
+    if (roll.includes('reload')) return 'Reload Speed';
+    if (roll.includes('range')) return 'Optimal Range';
+    if (roll.includes('rate of fire') || roll.includes('rpm')) return 'Rate of Fire (RPM)';
+    if (roll.includes('stability')) return 'Stability';
+    if (roll.includes('accuracy')) return 'Accuracy';
+    return 'Other Bonuses';
+  };
+
+  // Available real mods from MODS_CATALOG grouped by stat (weapons) and core (armor)
   const weaponModsBySlot = useMemo(() => {
-    const out: Record<WeaponModSlot, DivisionCatalogItem[]> = {
+    const out: Record<WeaponModSlot, Array<{ group: string; mods: DivisionCatalogItem[] }>> = {
       Optic: [],
       Magazine: [],
       Underbarrel: [],
       Muzzle: [],
     };
+    const buckets: Record<WeaponModSlot, Map<string, DivisionCatalogItem[]>> = {
+      Optic: new Map(),
+      Magazine: new Map(),
+      Underbarrel: new Map(),
+      Muzzle: new Map(),
+    };
     for (const mod of MODS_CATALOG) {
       if (mod.category !== 'weapon_mod') continue;
-      const slot = (mod.slot ?? '').toLowerCase();
-      if (slot.includes('optic')) out.Optic.push(mod);
-      else if (slot.includes('mag')) out.Magazine.push(mod);
-      else if (slot.includes('under')) out.Underbarrel.push(mod);
-      else if (slot.includes('muzzle')) out.Muzzle.push(mod);
+      const slotRaw = (mod.slot ?? '').toLowerCase();
+      let slotKey: WeaponModSlot | null = null;
+      if (slotRaw.includes('optic')) slotKey = 'Optic';
+      else if (slotRaw.includes('mag')) slotKey = 'Magazine';
+      else if (slotRaw.includes('under')) slotKey = 'Underbarrel';
+      else if (slotRaw.includes('muzzle')) slotKey = 'Muzzle';
+      if (!slotKey) continue;
+      const group = getModStatGroup(mod);
+      const list = buckets[slotKey].get(group) ?? [];
+      list.push(mod);
+      buckets[slotKey].set(group, list);
+    }
+    for (const slot of WEAPON_MOD_SLOTS) {
+      out[slot] = Array.from(buckets[slot].entries())
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([group, mods]) => ({
+          group,
+          mods: mods.sort((a, b) => a.name.localeCompare(b.name)),
+        }));
     }
     return out;
   }, []);
 
-  const gearModsList = useMemo(
-    () => MODS_CATALOG.filter((m) => m.category === 'gear_mod'),
-    []
-  );
+  const gearModsByCore = useMemo(() => {
+    const groups: Array<{ core: string; mods: DivisionCatalogItem[] }> = [
+      { core: 'Offensive (Red Core)', mods: [] },
+      { core: 'Defensive (Blue Core)', mods: [] },
+      { core: 'Utility (Yellow Core)', mods: [] },
+    ];
+    for (const mod of MODS_CATALOG) {
+      if (mod.category !== 'gear_mod') continue;
+      if (mod.modColor === 'red') groups[0].mods.push(mod);
+      else if (mod.modColor === 'blue') groups[1].mods.push(mod);
+      else groups[2].mods.push(mod);
+    }
+    for (const g of groups) {
+      g.mods.sort((a, b) => (a.maxLv40Roll ?? a.name).localeCompare(b.maxLv40Roll ?? b.name));
+    }
+    return groups.filter((g) => g.mods.length > 0);
+  }, []);
 
   const equippedModItems = useMemo(() => {
     const activeIds = Object.values(equippedMods).filter(Boolean);
@@ -628,7 +680,7 @@ export function ItemDetailSidePanel({
           </div>
         </section>
 
-        {/* 2. Clean Base Stat Bars (Supports Overlap Stats & Applied Mods) */}
+        {/* 2. Unified Stats Box (Important Stats Boxed + Expandable Full Bars + Optional Mods Pull-Out) */}
         <section className="p-3 rounded bg-[#131722] border border-white/10 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-white min-w-0">
@@ -653,7 +705,7 @@ export function ItemDetailSidePanel({
                   }`}
                 >
                   <Layers className="w-3 h-3 shrink-0" aria-hidden="true" />
-                  <span>Overlap Stats</span>
+                  <span>Overlap</span>
                 </button>
               )}
               <span
@@ -662,8 +714,8 @@ export function ItemDetailSidePanel({
                 }`}
               >
                 {equippedModItems.length > 0
-                  ? `Base + ${equippedModItems.length} Mod${equippedModItems.length === 1 ? '' : 's'}`
-                  : 'Base (No Mods)'}
+                  ? `+${equippedModItems.length} Mod${equippedModItems.length === 1 ? '' : 's'}`
+                  : 'Base'}
               </span>
             </div>
           </div>
@@ -682,171 +734,268 @@ export function ItemDetailSidePanel({
             </div>
           )}
 
-          {/* Horizontal Stat Bars (Base or Base + Applied Attachments/Mods) */}
-          <div className="space-y-2">
-            {adjustedStatBars.map(({ bar, deltaLabel }) => {
-              const otherBar = compareBlueprint?.statBars.find((b) => b.key === bar.key);
-              const delta = isOverlapping ? computeStatDelta(bar, otherBar) : null;
-
-              return (
-                <div key={bar.key} className="space-y-1">
-                  <div className="flex items-center justify-between gap-2 text-[10.5px]">
-                    <span className="text-slate-300 truncate">{bar.label}</span>
-                    <div className="flex items-center gap-1.5 shrink-0 font-mono tabular-nums">
-                      <span
-                        className={`font-semibold ${
-                          isOverlapping
-                            ? 'text-[#FF8C3A]'
-                            : deltaLabel
-                              ? 'text-cyan-200'
-                              : 'text-white'
-                        }`}
-                      >
-                        {bar.value}
-                      </span>
-                      {!isOverlapping && deltaLabel && (
-                        <span className="text-[9.5px] font-bold px-1 py-0.2 rounded bg-cyan-500/15 border border-cyan-400/35 text-cyan-300">
-                          {deltaLabel}
-                        </span>
-                      )}
-                      {isOverlapping && otherBar && (
-                        <>
-                          <span className="text-slate-600">vs</span>
-                          <span className="font-semibold text-[#00E5FF]">
-                            {otherBar.value}
-                          </span>
-                          {delta && delta.tone !== 'neutral' && (
-                            <span
-                              className={`text-[9.5px] font-bold px-1 py-0.2 rounded ${
-                                delta.tone === 'better'
-                                  ? 'bg-emerald-500/20 text-emerald-300'
-                                  : 'bg-red-500/20 text-red-300'
-                              }`}
-                            >
-                              {delta.text}
-                            </span>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  {isOverlapping && otherBar ? (
-                    <div className="relative h-2.5 w-full rounded-xs bg-white/[0.08] overflow-hidden">
-                      <div
-                        className="absolute inset-y-0 left-0 bg-[#FF6B00]/90 transition-all duration-200"
-                        style={{ width: `${bar.percent}%` }}
-                      />
-                      <div
-                        className="absolute inset-y-[2px] left-0 bg-[#00E5FF]/85 border-r-2 border-white transition-all duration-200"
-                        style={{ width: `${otherBar.percent}%` }}
-                      />
-                    </div>
-                  ) : (
-                    <div className="h-1.5 w-full rounded-xs bg-white/[0.08] overflow-hidden">
-                      <div
-                        className={`h-full rounded-xs transition-all duration-200 ${BAR_FILL_CLASSES[bar.color]}`}
-                        style={{ width: `${bar.percent}%` }}
-                      />
-                    </div>
+          {/* Important Stats Boxed (click anywhere to expand/collapse full stat bars) */}
+          <button
+            type="button"
+            onClick={() => setAllStatsOpen((prev) => !prev)}
+            aria-expanded={allStatsOpen}
+            className="w-full text-left grid grid-cols-2 gap-1.5 group cursor-pointer"
+            title={allStatsOpen ? 'Click to collapse full stat list' : 'Click to inspect all stats'}
+          >
+            {adjustedStatBars.slice(0, 4).map(({ bar, deltaLabel }) => (
+              <div
+                key={`key-${bar.key}`}
+                className="px-2.5 py-2 rounded bg-black/40 border border-white/[0.08] group-hover:border-[var(--accent-color)]/45 transition-colors min-w-0"
+              >
+                <div className="text-[9.5px] uppercase tracking-wider text-slate-400 truncate">
+                  {bar.label
+                    .replace('Rate of Fire (RPM)', 'RPM')
+                    .replace('Crit Hit Chance (CHC)', 'CHC')
+                    .replace('Crit Hit Damage (CHD)', 'CHD')
+                    .replace('Headshot Damage (HSD)', 'HSD')
+                    .replace('Magazine Size', 'Mag Size')
+                    .replace('Reload Speed', 'Reload')
+                    .replace('Optimal Range', 'Range')}
+                </div>
+                <div className="flex items-baseline gap-1.5 mt-0.5 font-mono tabular-nums min-w-0">
+                  <span
+                    className={`text-xs font-bold truncate ${
+                      deltaLabel ? 'text-cyan-200' : 'text-white'
+                    }`}
+                  >
+                    {bar.value}
+                  </span>
+                  {deltaLabel && (
+                    <span className="text-[9px] font-bold text-cyan-300 shrink-0">
+                      {deltaLabel}
+                    </span>
                   )}
                 </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* 2B. Separate Interactive Attachments & Mods Box (Applies Directly to Stats Above) */}
-        {(blueprint.kind === 'weapon' || blueprint.kind === 'armor') && (
-          <section className="p-3 rounded bg-[#131722] border border-cyan-500/25 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
-                <Wrench className="w-3.5 h-3.5 text-cyan-400 shrink-0" aria-hidden="true" />
-                <span>
-                  {blueprint.kind === 'weapon' ? 'Attachments & Mods' : 'Gear Mods'}
-                </span>
               </div>
-              {equippedModItems.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setEquippedMods({})}
-                  className="text-[10px] font-semibold text-cyan-300 hover:text-cyan-100 px-1.5 py-0.5 rounded bg-cyan-500/10 border border-cyan-400/35"
-                >
-                  Clear ({equippedModItems.length})
-                </button>
-              )}
-            </div>
+            ))}
+          </button>
 
-            {blueprint.kind === 'weapon' ? (
-              <div className="space-y-1.5">
-                {WEAPON_MOD_SLOTS.map((slot) => {
-                  const mods = weaponModsBySlot[slot];
-                  const selectedId = equippedMods[slot] ?? '';
-                  return (
-                    <div key={slot} className="space-y-0.5">
-                      <label className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-400">
-                        {slot}
-                      </label>
-                      <select
-                        value={selectedId}
-                        onChange={(e) =>
-                          setEquippedMods((prev) => ({
-                            ...prev,
-                            [slot]: e.target.value,
-                          }))
-                        }
-                        className="w-full px-2 py-1.5 rounded bg-[#0C0F16] border border-white/15 text-[10.5px] text-slate-100 focus:outline-none focus:border-cyan-400/70"
-                      >
-                        <option value="">None (Base)</option>
+          {/* Compact Expand/Collapse Row for All Stat Bars + Optional Mods Pull-Out */}
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setAllStatsOpen((prev) => !prev)}
+              aria-expanded={allStatsOpen}
+              className="flex-1 flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-[10px] font-semibold text-slate-200 transition-colors"
+            >
+              <span>
+                {allStatsOpen
+                  ? 'Hide All Stats'
+                  : `Inspect All Stats (${adjustedStatBars.length})`}
+              </span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-150 ${
+                  allStatsOpen ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {(blueprint.kind === 'weapon' || blueprint.kind === 'armor') && (
+              <button
+                type="button"
+                onClick={() => setModsOpen((prev) => !prev)}
+                aria-expanded={modsOpen}
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded border text-[10px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                  modsOpen || equippedModItems.length > 0
+                    ? 'bg-cyan-500/15 border-cyan-400/50 text-cyan-200'
+                    : 'bg-white/[0.04] border-white/10 text-slate-300 hover:bg-white/[0.08] hover:text-white'
+                }`}
+              >
+                <Wrench className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span>
+                  {blueprint.kind === 'weapon' ? 'Mods' : 'Mod'}
+                  {equippedModItems.length > 0 ? ` (${equippedModItems.length})` : ''}
+                </span>
+                <ChevronDown
+                  className={`w-3 h-3 shrink-0 transition-transform duration-150 ${
+                    modsOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+            )}
+          </div>
+
+          {/* Expandable Full Horizontal Stat Bars */}
+          {allStatsOpen && (
+            <div className="pt-2 border-t border-white/[0.08] space-y-2 animate-accordion-in">
+              {adjustedStatBars.map(({ bar, deltaLabel }) => {
+                const otherBar = compareBlueprint?.statBars.find((b) => b.key === bar.key);
+                const delta = isOverlapping ? computeStatDelta(bar, otherBar) : null;
+
+                return (
+                  <div key={bar.key} className="space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                      <span className="text-slate-300 truncate">{bar.label}</span>
+                      <div className="flex items-center gap-1.5 shrink-0 font-mono tabular-nums">
+                        <span
+                          className={`font-semibold ${
+                            isOverlapping
+                              ? 'text-[#FF8C3A]'
+                              : deltaLabel
+                                ? 'text-cyan-200'
+                                : 'text-white'
+                          }`}
+                        >
+                          {bar.value}
+                        </span>
+                        {!isOverlapping && deltaLabel && (
+                          <span className="text-[9.5px] font-bold px-1 py-0.2 rounded bg-cyan-500/15 border border-cyan-400/35 text-cyan-300">
+                            {deltaLabel}
+                          </span>
+                        )}
+                        {isOverlapping && otherBar && (
+                          <>
+                            <span className="text-slate-600">vs</span>
+                            <span className="font-semibold text-[#00E5FF]">
+                              {otherBar.value}
+                            </span>
+                            {delta && delta.tone !== 'neutral' && (
+                              <span
+                                className={`text-[9.5px] font-bold px-1 py-0.2 rounded ${
+                                  delta.tone === 'better'
+                                    ? 'bg-emerald-500/20 text-emerald-300'
+                                    : 'bg-red-500/20 text-red-300'
+                                }`}
+                              >
+                                {delta.text}
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {isOverlapping && otherBar ? (
+                      <div className="relative h-2.5 w-full rounded-xs bg-white/[0.08] overflow-hidden">
+                        <div
+                          className="absolute inset-y-0 left-0 bg-[#FF6B00]/90 transition-all duration-200"
+                          style={{ width: `${bar.percent}%` }}
+                        />
+                        <div
+                          className="absolute inset-y-[2px] left-0 bg-[#00E5FF]/85 border-r-2 border-white transition-all duration-200"
+                          style={{ width: `${otherBar.percent}%` }}
+                        />
+                      </div>
+                    ) : (
+                      <div className="h-1.5 w-full rounded-xs bg-white/[0.08] overflow-hidden">
+                        <div
+                          className={`h-full rounded-xs transition-all duration-200 ${BAR_FILL_CLASSES[bar.color]}`}
+                          style={{ width: `${bar.percent}%` }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Compact Optional Attachments & Mods Pull-Out (Inside Same Stats Box, Sorted by Stat / Core) */}
+          {modsOpen && (blueprint.kind === 'weapon' || blueprint.kind === 'armor') && (
+            <div className="pt-2 border-t border-cyan-400/25 space-y-1.5 animate-accordion-in">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-semibold text-cyan-300">
+                  {blueprint.kind === 'weapon'
+                    ? 'Optional Attachments (sorted by stat)'
+                    : 'Optional Gear Mod (sorted by core)'}
+                </span>
+                {equippedModItems.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setEquippedMods({})}
+                    className="text-[9.5px] font-semibold text-cyan-300 hover:text-cyan-100 underline underline-offset-2"
+                  >
+                    Clear all
+                  </button>
+                )}
+              </div>
+
+              {blueprint.kind === 'weapon' ? (
+                <div className="grid grid-cols-1 gap-1.5">
+                  {WEAPON_MOD_SLOTS.map((slot) => {
+                    const groups = weaponModsBySlot[slot];
+                    const selectedId = equippedMods[slot] ?? '';
+                    return (
+                      <div key={slot} className="flex items-center gap-2 min-w-0">
+                        <label className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-400 w-20 shrink-0">
+                          {slot}
+                        </label>
+                        <select
+                          value={selectedId}
+                          onChange={(e) =>
+                            setEquippedMods((prev) => ({
+                              ...prev,
+                              [slot]: e.target.value,
+                            }))
+                          }
+                          className="flex-1 min-w-0 px-2 py-1 rounded bg-[#0C0F16] border border-white/15 text-[10px] text-slate-100 focus:outline-none focus:border-cyan-400/70"
+                        >
+                          <option value="">None (Base)</option>
+                          {groups.map(({ group, mods }) => (
+                            <optgroup key={`${slot}-${group}`} label={group}>
+                              {mods.map((m) => (
+                                <option key={m.id} value={m.id}>
+                                  {m.name} {m.maxLv40Roll ? `(${m.maxLv40Roll})` : ''}
+                                </option>
+                              ))}
+                            </optgroup>
+                          ))}
+                        </select>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 min-w-0">
+                  <label className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-400 w-20 shrink-0">
+                    Gear Mod
+                  </label>
+                  <select
+                    value={equippedMods.GearMod ?? ''}
+                    onChange={(e) =>
+                      setEquippedMods((prev) => ({
+                        ...prev,
+                        GearMod: e.target.value,
+                      }))
+                    }
+                    className="flex-1 min-w-0 px-2 py-1 rounded bg-[#0C0F16] border border-white/15 text-[10px] text-slate-100 focus:outline-none focus:border-cyan-400/70"
+                  >
+                    <option value="">None (Base)</option>
+                    {gearModsByCore.map(({ core, mods }) => (
+                      <optgroup key={core} label={core}>
                         {mods.map((m) => (
                           <option key={m.id} value={m.id}>
                             {m.name} {m.maxLv40Roll ? `(${m.maxLv40Roll})` : ''}
                           </option>
                         ))}
-                      </select>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="space-y-1">
-                <label className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-400">
-                  Gear Mod Slot
-                </label>
-                <select
-                  value={equippedMods.GearMod ?? ''}
-                  onChange={(e) =>
-                    setEquippedMods((prev) => ({
-                      ...prev,
-                      GearMod: e.target.value,
-                    }))
-                  }
-                  className="w-full px-2 py-1.5 rounded bg-[#0C0F16] border border-white/15 text-[10.5px] text-slate-100 focus:outline-none focus:border-cyan-400/70"
-                >
-                  <option value="">None (Base)</option>
-                  {gearModsList.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name} {m.maxLv40Roll ? `(${m.maxLv40Roll})` : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+                      </optgroup>
+                    ))}
+                  </select>
+                </div>
+              )}
 
-            {modDelta.extraNotes.length > 0 && (
-              <div className="pt-1.5 border-t border-white/[0.08] flex flex-wrap gap-1">
-                {modDelta.extraNotes.map((note, idx) => (
-                  <span
-                    key={`${note}-${idx}`}
-                    className="px-1.5 py-0.5 rounded bg-cyan-500/12 border border-cyan-400/35 text-[9.5px] font-mono text-cyan-200"
-                  >
-                    {note}
-                  </span>
-                ))}
-              </div>
-            )}
-          </section>
-        )}
+              {modDelta.extraNotes.length > 0 && (
+                <div className="pt-1 flex flex-wrap gap-1">
+                  {modDelta.extraNotes.map((note, idx) => (
+                    <span
+                      key={`${note}-${idx}`}
+                      className="px-1.5 py-0.5 rounded bg-cyan-500/12 border border-cyan-400/35 text-[9.5px] font-mono text-cyan-200"
+                    >
+                      {note}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
 
         {/* 3. Available Talents (Directly Under Stat Graph — Weapons & Armor) */}
         {(blueprint.kind === 'weapon' || blueprint.kind === 'armor') && (
