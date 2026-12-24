@@ -284,19 +284,40 @@ export function ItemDetailSidePanel({
               <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] mt-1">
                 {prototypeMode && item.classifiedMaxRoll && (
                   <>
-                    <span className="font-semibold text-purple-300">
-                      Prototype (
-                      {(() => {
-                        const multMatch = item.classifiedMaxRoll.match(/(\d+(?:\.\d+)?)\s*[×x]/i);
-                        if (multMatch) {
-                          const mult = parseFloat(multMatch[1]);
-                          if (Number.isFinite(mult) && mult > 1) {
-                            return `+${Math.round((mult - 1) * 100)}%`;
-                          }
-                        }
-                        return '+50%';
-                      })()}
-                      )
+                    <span className="relative group inline-flex items-center">
+                      <span
+                        tabIndex={0}
+                        className="font-semibold text-purple-300 underline decoration-dotted decoration-purple-400/70 underline-offset-2 cursor-help focus:outline-none"
+                      >
+                        Prototype
+                      </span>
+                      <div
+                        role="tooltip"
+                        className="hidden group-hover:block group-focus-within:block absolute left-0 top-full mt-1.5 z-50 w-64 rounded-md border border-purple-400/65 bg-[#0D0B16]/98 shadow-2xl p-2.5 space-y-1.5 pointer-events-none"
+                      >
+                        <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-purple-200 border-b border-purple-400/25 pb-1">
+                          <Sparkles className="w-3 h-3 text-purple-300 shrink-0" aria-hidden="true" />
+                          <span>Prototype Stat Changes</span>
+                        </div>
+                        <div className="space-y-0.5">
+                          <div className="text-[9.5px] uppercase tracking-wider text-purple-300/80 font-semibold">
+                            Prototype Roll
+                          </div>
+                          <div className="text-[11px] font-semibold text-purple-100 leading-snug">
+                            {item.classifiedMaxRoll}
+                          </div>
+                        </div>
+                        {item.maxLv40Roll && (
+                          <div className="space-y-0.5 pt-1 border-t border-white/[0.08]">
+                            <div className="text-[9.5px] uppercase tracking-wider text-slate-400 font-semibold">
+                              Standard Lv.40 Max
+                            </div>
+                            <div className="text-[10.5px] text-slate-200 leading-snug">
+                              {item.maxLv40Roll}
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </span>
                     <span className="text-slate-600" aria-hidden="true">·</span>
                   </>
