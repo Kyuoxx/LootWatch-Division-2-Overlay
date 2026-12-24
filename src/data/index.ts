@@ -433,6 +433,26 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: 'v1.0.5 — Floating Compare, Rarity Icons, 3D Weapon Renders & Live Dev Mode',
+    date: '2026-12-24',
+    highlights: [
+      'Standalone Floating Compare Window: Clicking Compare in Item Details now opens a sleek, compact, always-on-top compare-window (380×580) beside the HUD instead of jarring or resizing the main overlay.',
+      'Uniform Rarity-Tinted Icons (CSS mask-image): All flat brand, gear set, skill, specialization, talent, weapon-class, and armor-slot PNGs automatically take the exact rarity color — Exotic Orange, Gear Set Emerald, Named Amber, High-End Gold, or Prototype Purple (#C084FC).',
+      'Verified Weapon Class & Armor Slot Icons: Every weapon and armor item now displays its authentic Division 2 class or slot silhouette (Assault Rifle, Marksman Rifle, SMG, LMG, Shotgun, Rifle, Pistol/Revolver, Mask, Chest, Holster, Backpack, Gloves, Kneepads). Never leaks talent or buff icons onto gear.',
+      'Fixed Ampersand (&) Icon Matching: Items like Aces & Eights, Douglas & Harding, Richter & Kaiser GmbH, Close & Personal, Back & Forth, and Spray & Pray now match their proper custom emblems.',
+      'Lazy-Loaded 3D Weapon Renders (0 Extra MB): Expanded Item Details now display lazy-loaded 3D model renders from The Division Wiki for weapons ONLY (armor/brands/sets keep clean flat icons) — zero extra installer bloat.',
+      'Collapsible Search "All" Categories & Sort Controls: Segmented the All tab into clickable dropdown groups (Exotics, Named Weapons, High-End Weapons, Named Gear, Gear Sets, Brand Sets, Mods, Talents, Skills) with Sort: Default | A–Z at the top and auto-expand while searching.',
+      'Nested Weapon-Class Subcategories: Inside High-End Weapons on the All tab, weapons are cleanly organized into collapsible dropdowns for Assault Rifles, Submachine Guns, Light Machine Guns, Rifles, Marksman Rifles, Shotguns, and Pistols & Sidearms.',
+      '586 Verified Gear Stats: Integrated div2hub/game-data stats into itemDetailEnricher.ts (verifiedGearStats.ts) for accurate cores, minor/mod slots, fixed attributes/talents, and set bonuses.',
+      'Wiki-Style Core Statistics & Compact Mods Pull-Out: Reworked Item Details into a clean divided stat grid with core-colored labels (red offensive / blue defensive / yellow utility), clickable full stat bar expansion, no bars on non-numeric rows, and an optional compact Mods selector sorted by stat added and core color.',
+      'Map Pin Thumbnails & Click-to-Zoom: Added lightweight wiki thumbnail lookup (mapPinImages.ts, 75 matched collectibles/artifacts/trophies/hunters/bosses) shown in marker popups with a click-to-zoom lightbox preview.',
+      'Walkthrough Hero Images & Step Screenshot Support: Added lazy-loaded boss, raid, incursion, and Secret Hunter hero renders (walkthroughHeroImages.ts, 21 matches) plus optional detail notes, image URLs, and captions on every walkthrough step across the main tab, pop-out guide, and mini pin window.',
+      'Discord-Locked Developer Edit Mode (Supabase RLS): Added app_admins & unified content_overrides migration with strict Postgres Row Level Security so only authorized Discord accounts can publish live edits. Combined Map Pin Drag-Editor and all live Edit buttons (Maps, Items, Walkthroughs) into one single Developer Edit Mode toggle in Settings.',
+      'Map Placement Audit: Audited all 4,867 D.C. & NYC pins — flagged 60 NYC out-of-bounds pins (mostly Coney Island DLC), 42 D.C. out-of-bounds pins (Pentagon/DARPA & northern Kenly), and 10 duplicate coordinates.',
+      'Auto-Show What’s New: LootWatch now automatically opens What’s New on first install and after every version update so you never miss new features.',
+    ],
+  },
+  {
     version: 'v1.0.4 — Smooth Left Drawer, Pull-Out Arcade & Live Intel Rework',
     date: '2026-12-24',
     highlights: [

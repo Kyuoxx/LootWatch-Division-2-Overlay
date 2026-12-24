@@ -25,7 +25,7 @@ export function ChangelogModal({ onClose }: ChangelogModalProps) {
               id="changelog-modal-title"
               className="text-sm font-bold text-white tracking-wide"
             >
-              LootWatch Changelog
+              What&apos;s New in LootWatch
             </h2>
           </div>
           <button
@@ -56,6 +56,16 @@ export function ChangelogModal({ onClose }: ChangelogModalProps) {
               </ul>
             </section>
           ))}
+        </div>
+
+        <div className="px-4 py-2.5 border-t border-white/10 bg-black/30 flex items-center justify-end shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-3.5 py-1.5 rounded bg-[var(--accent-color)] text-black text-xs font-bold hover:brightness-110 transition-all"
+          >
+            Got It
+          </button>
         </div>
       </div>
     </div>

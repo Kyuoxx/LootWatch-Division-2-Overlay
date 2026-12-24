@@ -39,6 +39,7 @@ import {
 import { ArcadeGamePopoutWindow } from './ArcadeGamePopoutWindow';
 import { WalkthroughPopoutWindow } from './WalkthroughPopoutWindow';
 import { PixelGamepadIcon } from './ArcadePixelSprites';
+import { APP_FALLBACK_VERSION } from '../lib/appUpdater';
 import { ChangelogModal } from './ChangelogModal';
 import { DiscordStartupPromptModal } from './DiscordUnlinkedCard';
 import { isArmorItem, isWeaponItem } from '../data/itemDetailEnricher';
@@ -292,7 +293,22 @@ export function LootWatchHud({
   onInstallUpdate,
 }: LootWatchHudProps) {
   const [friendsDrawerOpen, setFriendsDrawerOpen] = useState(false);
-  const [changelogOpen, setChangelogOpen] = useState(false);
+  const [changelogOpen, setChangelogOpen] = useState<boolean>(() => {
+    try {
+      const seen = localStorage.getItem('lootwatch_last_seen_version_v1');
+      return seen !== APP_FALLBACK_VERSION;
+    } catch {
+      return false;
+    }
+  });
+  const handleCloseChangelog = () => {
+    setChangelogOpen(false);
+    try {
+      localStorage.setItem('lootwatch_last_seen_version_v1', APP_FALLBACK_VERSION);
+    } catch {
+      // ignore storage errors
+    }
+  };
   const [preselectedShareBuild, setPreselectedShareBuild] =
     useState<BuildRecord | null>(null);
   const [selectedDetailItem, setSelectedDetailItem] =
@@ -1368,9 +1384,9 @@ export function LootWatchHud({
             />
           )}
 
-          {/* Changelog Modal */}
+          {/* Changelog Modal (auto-opens on first install or version update) */}
           {changelogOpen && (
-            <ChangelogModal onClose={() => setChangelogOpen(false)} />
+            <ChangelogModal onClose={handleCloseChangelog} />
           )}
 
           {/* First-Startup "Link Discord" Recommendation Pop-up */}
