@@ -1195,19 +1195,19 @@ export function SettingsTab({
             </div>
 
             <div className="p-3 rounded bg-[#141720] border border-white/10 space-y-3">
-              {/* Owner-Only Live Map Pin Drag-Editor Toggle */}
+              {/* Combined Developer Edit Mode Toggle (Maps Drag + Live Content Overrides) */}
               <div className="flex items-start justify-between gap-2 pb-3 border-b border-white/[0.08]">
                 <div className="space-y-0.5 min-w-0">
                   <div className="text-[10.5px] font-semibold text-white">
-                    Enable Map Pin Drag-Editor
+                    Developer Edit Mode (Maps, Items &amp; Walkthroughs)
                   </div>
                   <p className="text-[10px] text-slate-400 leading-snug">
-                    Drag any map pin on the Maps tab into exact alignment and click &ldquo;Publish Pin Positions Live&rdquo; to sync every user instantly via Supabase.
+                    One toggle for all live editing: drag map pins into place and show Edit buttons on map markers, items, and walkthrough steps. Writes are locked to authorized Discord admins via Supabase RLS.
                   </p>
                 </div>
                 <TacticalSwitch
                   checked={Boolean(settings.mapPinDragEditorEnabled)}
-                  ariaLabel="Enable Map Pin Drag-Editor"
+                  ariaLabel="Developer Edit Mode"
                   onChange={(next) =>
                     onUpdateSettings({ mapPinDragEditorEnabled: next })
                   }

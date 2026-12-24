@@ -2256,7 +2256,7 @@ export function MapsTab({
                   <Check className="w-3 h-3" aria-hidden="true" />
                   <span>{isSelectedDone ? 'Completed ✓' : 'Mark Complete ✓'}</span>
                 </button>
-                {adminStatus.isAdmin && (
+                {adminStatus.isAdmin && dragEditorActive && (
                   <button
                     type="button"
                     onClick={() => setEditingPinOverrideId(pinEntityId)}
@@ -2271,7 +2271,7 @@ export function MapsTab({
           );
         })()}
 
-        {editingPinOverrideId && adminStatus.isAdmin && (
+        {editingPinOverrideId && adminStatus.isAdmin && dragEditorActive && (
           <DevOverrideEditorModal
             entityType="map_pin"
             entityId={editingPinOverrideId}

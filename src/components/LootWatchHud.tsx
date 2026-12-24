@@ -1255,6 +1255,7 @@ export function LootWatchHud({
                   onPullOutMiniWalkthrough={onPullOutMiniWalkthrough}
                   onPreviewWalkthrough={onPreviewWalkthrough}
                   isLoggedIn={isLoggedIn}
+                  devEditEnabled={Boolean(settings.mapPinDragEditorEnabled)}
                 />
               )}
 
@@ -1408,6 +1409,7 @@ export function LootWatchHud({
             compareItem={isCompareOpen ? compareItem : null}
             overlapStats={overlapStats}
             prototypeMode={prototypeMode}
+            devEditEnabled={Boolean(settings.mapPinDragEditorEnabled)}
             widthPx={Math.round(DETAIL_PANEL_WIDTH / uiScale)}
             onToggleCompare={() => {
               if (!canCompareSelected || !selectedDetailItem) return;

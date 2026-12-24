@@ -44,6 +44,7 @@ interface WalkthroughsTabProps {
   ) => void;
   onPreviewWalkthrough?: (guide: WalkthroughGuide) => void;
   isLoggedIn: boolean;
+  devEditEnabled?: boolean;
 }
 
 const CATEGORY_TABS: Array<{
@@ -71,6 +72,7 @@ export function WalkthroughsTab({
   onPullOutMiniWalkthrough,
   onPreviewWalkthrough,
   isLoggedIn,
+  devEditEnabled = false,
 }: WalkthroughsTabProps) {
   const [category, setCategory] = useState<WalkthroughCategory>('incursion');
   const [hunterRegion, setHunterRegion] = useState<'all' | HunterRegionId>('all');
@@ -595,7 +597,7 @@ export function WalkthroughsTab({
                                     </span>
                                   )}
                                 </button>
-                                {adminStatus.isAdmin && (
+                                {adminStatus.isAdmin && devEditEnabled && (
                                   <button
                                     type="button"
                                     onClick={(e) => {
@@ -1013,7 +1015,7 @@ export function WalkthroughsTab({
         </div>
       )}
 
-      {editingStepId && adminStatus.isAdmin && (
+      {editingStepId && adminStatus.isAdmin && devEditEnabled && (
         <DevOverrideEditorModal
           entityType="walkthrough_step"
           entityId={editingStepId}

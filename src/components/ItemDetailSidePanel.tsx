@@ -44,6 +44,7 @@ interface ItemDetailSidePanelProps {
   compareItem: DivisionCatalogItem | null;
   overlapStats: boolean;
   prototypeMode?: boolean;
+  devEditEnabled?: boolean;
   onToggleCompare: () => void;
   onToggleOverlapStats: () => void;
   onAddToWishlist: (item: DivisionCatalogItem) => void;
@@ -289,6 +290,7 @@ export function ItemDetailSidePanel({
   compareItem,
   overlapStats,
   prototypeMode = false,
+  devEditEnabled = false,
   onToggleCompare,
   onToggleOverlapStats,
   onAddToWishlist,
@@ -656,7 +658,7 @@ export function ItemDetailSidePanel({
                 >
                   {itemOverride?.title || item.name}
                 </h2>
-                {adminStatus.isAdmin && (
+                {adminStatus.isAdmin && devEditEnabled && (
                   <button
                     type="button"
                     onClick={() => setDevEditOpen(true)}
@@ -667,7 +669,7 @@ export function ItemDetailSidePanel({
                   </button>
                 )}
               </div>
-              {devEditOpen && adminStatus.isAdmin && (
+              {devEditOpen && adminStatus.isAdmin && devEditEnabled && (
                 <DevOverrideEditorModal
                   entityType="item"
                   entityId={item.id}
