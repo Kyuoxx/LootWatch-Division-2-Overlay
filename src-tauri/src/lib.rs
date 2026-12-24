@@ -3721,7 +3721,8 @@ pub fn run() {
                             let max_base_w = (ww * 0.30).round().max(440.0);
                             let max_allowed_w = max_base_w + ext.max(0.0);
                             let max_allowed_h = wh.max(560.0);
-                            if !state.is_animating_visibility.load(Ordering::SeqCst)
+                            if ext <= 0.0
+                                && !state.is_animating_visibility.load(Ordering::SeqCst)
                                 && !state.restoring_bounds.load(Ordering::SeqCst)
                                 && (lw > max_allowed_w + 1.0 || lh > max_allowed_h + 1.0)
                             {
