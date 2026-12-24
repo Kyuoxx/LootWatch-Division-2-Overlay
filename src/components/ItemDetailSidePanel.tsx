@@ -19,6 +19,7 @@ import {
   Flame,
 } from 'lucide-react';
 import { Division2AutoIcon } from './Division2AutoIcon';
+import { findCustomTalentIcon } from './icons/customDiv2Icons';
 import {
   getItemDetailBlueprint,
   type BaseStatTile,
@@ -579,18 +580,27 @@ export function ItemDetailSidePanel({
               <div className="divide-y divide-white/[0.07] rounded bg-black/25 border border-white/[0.07]">
                 {visibleTalents.map((talent, idx) => {
                   const isLocked = Boolean(talent.locked || talent.rerollable === false);
+                  const talentIconUrl = findCustomTalentIcon(talent.name);
                   return (
                     <div key={`${talent.name}-${idx}`} className="p-2.5 space-y-1">
                       <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          {isLocked ? (
+                        <div className="flex items-center gap-2 min-w-0">
+                          {talentIconUrl ? (
+                            <span className="w-6 h-6 rounded bg-white/[0.06] border border-white/15 flex items-center justify-center shrink-0 overflow-hidden">
+                              <img
+                                src={talentIconUrl}
+                                alt={talent.name}
+                                className="w-5 h-5 object-contain select-none pointer-events-none"
+                              />
+                            </span>
+                          ) : isLocked ? (
                             <Lock
-                              className="w-3 h-3 text-amber-400 shrink-0"
+                              className="w-3.5 h-3.5 text-amber-400 shrink-0"
                               aria-hidden="true"
                             />
                           ) : (
                             <RefreshCw
-                              className="w-3 h-3 text-emerald-400 shrink-0"
+                              className="w-3.5 h-3.5 text-emerald-400 shrink-0"
                               aria-hidden="true"
                             />
                           )}

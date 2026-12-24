@@ -197,8 +197,13 @@ export function Division2AutoIcon({
 
   const dims = SIZE_CLASSES[size];
   const customIconUrl = useMemo(
-    () => findCustomDiv2Icon(name, slot || catalogMatch?.subtype),
-    [name, slot, catalogMatch?.subtype]
+    () =>
+      findCustomDiv2Icon(
+        name,
+        slot || catalogMatch?.subtype,
+        category ? String(category) : catalogMatch?.category
+      ),
+    [name, slot, category, catalogMatch?.subtype, catalogMatch?.category]
   );
   const [imgFailed, setImgFailed] = useState(false);
 
