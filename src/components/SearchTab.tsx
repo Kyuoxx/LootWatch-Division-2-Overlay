@@ -1167,9 +1167,87 @@ export function SearchTab({
                   </span>
                 </button>
                 {!isCollapsed && (
-                  <div className="p-1.5 space-y-1">
-                    {group.items.map((item) => renderItemRow(item))}
-                  </div>
+                  group.id === 'high_end_weapons' ? (
+                    <div className="p-1.5 space-y-1.5">
+                      {(
+                        [
+                          { key: 'AR', label: 'Assault Rifles' },
+                          { key: 'SMG', label: 'Submachine Guns' },
+                          { key: 'LMG', label: 'Light Machine Guns' },
+                          { key: 'Rifle', label: 'Rifles' },
+                          { key: 'MMR', label: 'Marksman Rifles' },
+                          { key: 'Shotgun', label: 'Shotguns' },
+                          { key: 'Pistol', label: 'Pistols & Sidearms' },
+                        ] as const
+                      ).map(({ key, label }) => {
+                        const subItems = group.items.filter(
+                          (item) => getWeaponClassKey(item) === key
+                        );
+                        if (subItems.length === 0) return null;
+                        const subId = `he_sub_${key}`;
+                        const subCollapsed =
+                          !isSearching && Boolean(collapsedAllGroups[subId]);
+                        return (
+                          <div
+                            key={subId}
+                            className="rounded border border-white/[0.06] bg-black/20 overflow-hidden"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => toggleAllGroup(subId)}
+                              className="w-full flex items-center justify-between gap-2 px-2 py-1 bg-white/[0.025] hover:bg-white/[0.055] transition-colors text-left"
+                              aria-expanded={!subCollapsed}
+                            >
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                {subCollapsed ? (
+                                  <ChevronRight className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
+                                ) : (
+                                  <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
+                                )}
+                                <span className="text-[10.5px] font-semibold text-slate-200 truncate">
+                                  {label}
+                                </span>
+                              </div>
+                              <span className="font-mono tabular-nums text-[9.5px] px-1.5 py-0.5 rounded bg-black/35 text-slate-400 border border-white/[0.06] shrink-0">
+                                {subItems.length}
+                              </span>
+                            </button>
+                            {!subCollapsed && (
+                              <div className="p-1 space-y-1">
+                                {subItems.map((item) => renderItemRow(item))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                      {/* Catch-all for any uncategorized weapon items */}
+                      {(() => {
+                        const knownKeys = new Set<WeaponClassKey>([
+                          'AR',
+                          'SMG',
+                          'LMG',
+                          'Rifle',
+                          'MMR',
+                          'Shotgun',
+                          'Pistol',
+                        ]);
+                        const otherItems = group.items.filter((item) => {
+                          const k = getWeaponClassKey(item);
+                          return !k || !knownKeys.has(k);
+                        });
+                        if (otherItems.length === 0) return null;
+                        return (
+                          <div className="space-y-1 pt-0.5">
+                            {otherItems.map((item) => renderItemRow(item))}
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  ) : (
+                    <div className="p-1.5 space-y-1">
+                      {group.items.map((item) => renderItemRow(item))}
+                    </div>
+                  )
                 )}
               </section>
             );
