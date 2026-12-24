@@ -369,7 +369,7 @@ export function LootWatchHud({
     WINDOW_SIZE_PRESETS[settings.windowPreset] ?? WINDOW_SIZE_PRESETS.standard;
   const isArcadeArenaExpanded = arcadeOpen && activeArcadeMatch !== null;
   const isWalkthroughExpanded = expandedWalkthrough !== null;
-  const isExpandedPanelView = isArcadeArenaExpanded || isWalkthroughExpanded;
+  const isExpandedPanelView = isArcadeArenaExpanded;
 
   const isBuildBreakdownOpen =
     !isExpandedPanelView &&
@@ -438,6 +438,7 @@ export function LootWatchHud({
     !isExpandedPanelView && activeTab === 'maps' && mapsWideMode;
 
   const sidePanelExtensionWidth =
+    (isWalkthroughExpanded ? 440 : 0) +
     (isBuildBreakdownOpen ? BUILD_BREAKDOWN_PANEL_WIDTH : 0) +
     (isDetailOpen ? DETAIL_PANEL_WIDTH : 0) +
     (isCompareInlineOpen ? COMPARE_PANEL_WIDTH : 0);
@@ -922,30 +923,6 @@ export function LootWatchHud({
               />
             </div>
           </div>
-        ) : isWalkthroughExpanded && expandedWalkthrough ? (
-          <div className="relative flex flex-col w-full h-full min-w-0 min-h-0 overflow-hidden">
-            <div
-              className="h-[2px] w-full shrink-0"
-              style={{ backgroundColor: accentColor }}
-            />
-            <div className="flex-1 min-h-0 overflow-hidden">
-              <WalkthroughPopoutWindow
-                embedded
-                guide={expandedWalkthrough}
-                completedIds={walkthroughCompletedIds}
-                onToggleCompleted={onToggleWalkthroughCompleted}
-                initialOpacity={settings.opacity}
-                themeAccent={settings.themeAccent}
-                customThemeColor={settings.customThemeColor}
-                isPinnedOverride={isPinned}
-                onTogglePinOverride={onTogglePin}
-                onOpacityChange={(nextOp) => onUpdateSettings({ opacity: nextOp })}
-                onPullOutMiniWalkthrough={onPullOutMiniWalkthrough}
-                onClose={onCloseExpandedWalkthrough}
-                onMouseDownDrag={onMouseDownDrag}
-              />
-            </div>
-          </div>
         ) : (
         <>
         {/* Primary LootWatch Overlay Column — width strictly locked when side extensions open */}
@@ -1382,6 +1359,30 @@ export function LootWatchHud({
             />
           )}
         </div>
+
+        {/* Attached Side-by-Side Walkthrough Guide Extension (+440px right) */}
+        {isWalkthroughExpanded && expandedWalkthrough && (
+          <div
+            className="relative h-full shrink-0 border-l border-white/12 overflow-hidden flex flex-col"
+            style={{ width: `${Math.round(440 / uiScale)}px` }}
+          >
+            <WalkthroughPopoutWindow
+              embedded
+              guide={expandedWalkthrough}
+              completedIds={walkthroughCompletedIds}
+              onToggleCompleted={onToggleWalkthroughCompleted}
+              initialOpacity={settings.opacity}
+              themeAccent={settings.themeAccent}
+              customThemeColor={settings.customThemeColor}
+              isPinnedOverride={isPinned}
+              onTogglePinOverride={onTogglePin}
+              onOpacityChange={(nextOp) => onUpdateSettings({ opacity: nextOp })}
+              onPullOutMiniWalkthrough={onPullOutMiniWalkthrough}
+              onClose={onCloseExpandedWalkthrough}
+              onMouseDownDrag={onMouseDownDrag}
+            />
+          </div>
+        )}
 
         {/* Attached Side-by-Side Build Breakdown Extension (+480px right, matching Search pop-out) */}
         {isBuildBreakdownOpen && selectedBreakdownBuild && (
