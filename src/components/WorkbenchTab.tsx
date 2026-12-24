@@ -60,7 +60,10 @@ export function WorkbenchTab({
   onOpenShareBuild,
   onOpenBuildBreakdown,
 }: WorkbenchTabProps) {
-  const [view, setView] = useState<'my_builds' | 'community'>('my_builds');
+  const [view, setView] = useState<'my_builds' | 'community'>('community');
+  const [specFilter, setSpecFilter] = useState<string>('all');
+  const [roleFilter, setRoleFilter] = useState<string>('all');
+  const [coreFilter, setCoreFilter] = useState<'all' | 'red' | 'blue' | 'yellow' | 'hybrid'>('all');
   const [editing, setEditing] = useState(false);
   const [editingBuild, setEditingBuild] = useState<BuildRecord | undefined>(
     undefined
@@ -148,6 +151,20 @@ export function WorkbenchTab({
           <button
             type="button"
             onClick={() => {
+              setView('community');
+              setEditing(false);
+            }}
+            className={`px-2.5 py-1 text-[11px] font-medium rounded whitespace-nowrap transition-colors ${
+              view === 'community'
+                ? 'bg-[var(--accent-color)] text-[#0F1117] font-semibold'
+                : 'text-slate-300 hover:text-white'
+            }`}
+          >
+            Community ({communityBuilds.length + 5})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
               setView('my_builds');
               setEditing(false);
             }}
@@ -158,20 +175,6 @@ export function WorkbenchTab({
             }`}
           >
             My Builds ({builds.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setView('community');
-              setEditing(false);
-            }}
-            className={`px-2.5 py-1 text-[11px] font-medium rounded whitespace-nowrap transition-colors ${
-              view === 'community'
-                ? 'bg-[var(--accent-color)] text-[#0F1117] font-semibold'
-                : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            Community ({communityBuilds.length})
           </button>
         </div>
 
@@ -531,19 +534,215 @@ export function WorkbenchTab({
         </div>
       )}
 
-      {/* DivGaming Live Seasonal Community Builds (Click to open Pop-Out Breakdown or Save Copy) */}
-      {view === 'community' && (
+      {/* DivGaming Live Seasonal Community Builds (Shown First · Filtered by Spec, Playstyle & Core) */}
+      {view === 'community' && (() => {
+        const extraCuratedBuilds: DivGamingCommunityBuild[] = [
+          {
+            id: 'curated-hotshot-sniper',
+            rank: 91,
+            title: 'Hotshot Determined One-Shot',
+            author: 'Meta Poll',
+            role: 'DPS',
+            specialization: 'Sharpshooter',
+            primaryWeapon: 'The White Death',
+            secondaryWeapon: 'Scorpio',
+            mask: 'Hotshot Mask',
+            chest: 'Chainkiller (Headhunter)',
+            backpack: 'The Gift (Vigilance)',
+            gloves: 'Hotshot Gloves',
+            holster: 'Hotshot Holster',
+            kneepads: 'Hotshot Kneepads',
+            coreRed: 6,
+            coreBlue: 0,
+            coreYellow: 0,
+            gearSummary: '4pc Hotshot + Chainkiller + Airaldi/The Gift · One-tap Heroic & Legendary elites with Determined chains.',
+            keyItems: ['The White Death', 'Hotshot', 'Chainkiller', 'The Gift'],
+            skills: ['Reviver Hive', 'Decoy'],
+          } as unknown as DivGamingCommunityBuild,
+          {
+            id: 'curated-eclipse-status',
+            rank: 92,
+            title: 'Eclipse Protocol Burn & CC',
+            author: 'Meta Poll',
+            role: 'Status',
+            specialization: 'Firewall',
+            primaryWeapon: 'Scorpio',
+            secondaryWeapon: 'Everlasting Gaze',
+            mask: 'Vile',
+            chest: 'Eclipse Protocol Chest',
+            backpack: 'Eclipse Protocol Backpack',
+            gloves: 'Eclipse Protocol Gloves',
+            holster: 'Golan Gear Holster',
+            kneepads: 'Eclipse Protocol Kneepads',
+            coreRed: 0,
+            coreBlue: 0,
+            coreYellow: 6,
+            gearSummary: '4pc Eclipse Protocol + Vile + Golan · Chain-spread Fire & Foam across entire rooms in seconds.',
+            keyItems: ['Vile', 'Eclipse Protocol', 'Scorpio', 'Everlasting Gaze'],
+            skills: ['Firestarter Chem Launcher', 'Riot Foam'],
+          } as unknown as DivGamingCommunityBuild,
+          {
+            id: 'curated-fi-healer',
+            rank: 93,
+            title: 'Future Initiative Raid Healer',
+            author: 'Meta Poll',
+            role: 'Healer',
+            specialization: 'Survivalist',
+            primaryWeapon: 'Scorpio',
+            secondaryWeapon: 'Lefty',
+            mask: 'Future Initiative Mask',
+            chest: 'Future Initiative Chest',
+            backpack: 'The Setup (Opportunistic)',
+            gloves: 'BTSU Datagloves',
+            holster: 'Future Initiative Holster',
+            kneepads: 'Future Initiative Kneepads',
+            coreRed: 0,
+            coreBlue: 0,
+            coreYellow: 6,
+            gearSummary: '4pc Future Initiative + BTSU + The Setup · +25% amplified team damage & Hive Overcharge resets.',
+            keyItems: ['BTSU Datagloves', 'Future Initiative', 'Scorpio', 'The Setup'],
+            skills: ['Restorer Hive', 'Reinforcer Chem Launcher'],
+          } as unknown as DivGamingCommunityBuild,
+          {
+            id: 'curated-foundry-tank',
+            rank: 94,
+            title: 'Foundry Bulwark Shield Tank',
+            author: 'Meta Poll',
+            role: 'Tank',
+            specialization: 'Technician',
+            primaryWeapon: 'Liberty',
+            secondaryWeapon: 'Scorpio',
+            mask: 'Catharsis',
+            chest: 'Pointman (Vanguard)',
+            backpack: 'Foundry Bulwark Backpack',
+            gloves: 'Foundry Bulwark Gloves',
+            holster: 'Foundry Bulwark Holster',
+            kneepads: 'Foundry Bulwark Kneepads',
+            coreRed: 0,
+            coreBlue: 6,
+            coreYellow: 0,
+            gearSummary: '4pc Foundry Bulwark + Catharsis + Liberty · Near-immortal shield anchor with team bonus armor.',
+            keyItems: ['Catharsis', 'Liberty', 'Foundry Bulwark', 'Pointman'],
+            skills: ['Bulwark Shield', 'Artificer Hive'],
+          } as unknown as DivGamingCommunityBuild,
+          {
+            id: 'curated-lengmo-pestilence',
+            rank: 95,
+            title: 'Lengmo Pestilence LMG Melt',
+            author: 'Meta Poll',
+            role: 'DPS',
+            specialization: 'Gunner',
+            primaryWeapon: 'Pestilence',
+            secondaryWeapon: 'Dark Winter',
+            mask: 'Lengmo Mask',
+            chest: 'Lengmo Chest (Obliterate)',
+            backpack: 'Backbone (Lengmo)',
+            gloves: "Contractor's Gloves",
+            holster: 'Grupo Sombra Holster',
+            kneepads: "Fox's Prayer",
+            coreRed: 6,
+            coreBlue: 0,
+            coreYellow: 0,
+            gearSummary: '3pc Lengmo (+30% LMG DMG) + Contractor’s + Fox’s Prayer · Massive ticking Pestilence plague DPS.',
+            keyItems: ['Pestilence', 'Lengmo', "Contractor's Gloves", "Fox's Prayer"],
+            skills: ['Reviver Hive', 'Banshee Pulse'],
+          } as unknown as DivGamingCommunityBuild,
+        ];
+
+        const existingIds = new Set(communityBuilds.map((b) => b.id));
+        const allCommunity = [
+          ...communityBuilds,
+          ...extraCuratedBuilds.filter((b) => !existingIds.has(b.id)),
+        ];
+
+        const filteredCommunity = allCommunity.filter((cb) => {
+          if (
+            specFilter !== 'all' &&
+            !cb.specialization.toLowerCase().includes(specFilter.toLowerCase())
+          ) {
+            return false;
+          }
+          if (roleFilter !== 'all') {
+            const roleCtx = `${cb.role ?? ''} ${cb.title} ${cb.gearSummary ?? ''}`.toLowerCase();
+            if (!roleCtx.includes(roleFilter.toLowerCase())) return false;
+          }
+          if (coreFilter === 'red' && !(cb.coreRed >= 4)) return false;
+          if (coreFilter === 'blue' && !(cb.coreBlue >= 4)) return false;
+          if (coreFilter === 'yellow' && !(cb.coreYellow >= 4)) return false;
+          if (coreFilter === 'hybrid' && (cb.coreRed >= 5 || cb.coreBlue >= 5 || cb.coreYellow >= 5)) {
+            return false;
+          }
+          return true;
+        });
+
+        const SPECS = ['all', 'Gunner', 'Technician', 'Firewall', 'Sharpshooter', 'Demolitionist', 'Survivalist'];
+        const ROLES = ['all', 'DPS', 'Skill', 'Healer', 'Status', 'Tank', 'Sniper'];
+        const CORES = ['all', 'red', 'blue', 'yellow', 'hybrid'] as const;
+
+        return (
         <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-[#111520] border border-white/[0.08] text-[10px]">
-            <span className="text-slate-300 font-medium truncate">
-              Seasonal Meta Builds · DivGaming.com
-            </span>
-            <span className="font-mono text-slate-400 shrink-0 tabular-nums">
-              {communityBuilds.length} Ranked
-            </span>
+          <div className="p-2 rounded bg-[#111520] border border-white/[0.08] space-y-1.5 text-[9.5px]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-200 font-semibold truncate">
+                Community Meta Builds
+              </span>
+              <span className="font-mono text-slate-400 shrink-0 tabular-nums">
+                {filteredCommunity.length} / {allCommunity.length}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="text-slate-500 mr-0.5">Spec:</span>
+              {SPECS.map((sp) => (
+                <button
+                  key={sp}
+                  type="button"
+                  onClick={() => setSpecFilter(sp)}
+                  className={`px-1.5 py-0.5 rounded border transition-colors ${
+                    specFilter === sp
+                      ? 'bg-[var(--accent-color)]/20 border-[var(--accent-color)] text-white font-semibold'
+                      : 'bg-black/25 border-white/10 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {sp === 'all' ? 'All' : sp}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="text-slate-500 mr-0.5">Role:</span>
+              {ROLES.map((rl) => (
+                <button
+                  key={rl}
+                  type="button"
+                  onClick={() => setRoleFilter(rl)}
+                  className={`px-1.5 py-0.5 rounded border transition-colors ${
+                    roleFilter === rl
+                      ? 'bg-[var(--accent-color)]/20 border-[var(--accent-color)] text-white font-semibold'
+                      : 'bg-black/25 border-white/10 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {rl === 'all' ? 'All' : rl}
+                </button>
+              ))}
+              <span className="text-slate-600 mx-0.5">|</span>
+              <span className="text-slate-500 mr-0.5">Core:</span>
+              {CORES.map((cf) => (
+                <button
+                  key={cf}
+                  type="button"
+                  onClick={() => setCoreFilter(cf)}
+                  className={`px-1.5 py-0.5 rounded border uppercase transition-colors ${
+                    coreFilter === cf
+                      ? 'bg-[var(--accent-color)]/20 border-[var(--accent-color)] text-white font-semibold'
+                      : 'bg-black/25 border-white/10 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {cf}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {communityBuilds.map((cb, idx) => {
+          {filteredCommunity.map((cb, idx) => {
             const keyPieces =
               cb.keyItems && cb.keyItems.length > 0
                 ? cb.keyItems
@@ -655,7 +854,8 @@ export function WorkbenchTab({
             );
           })}
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

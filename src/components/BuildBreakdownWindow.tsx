@@ -170,15 +170,15 @@ export function BuildBreakdownWindow({
     setShowAllInspectorTalents(false);
   }, [activeInspected?.key]);
 
-  const handleHoverInspect = (entry: InspectedEntry) => {
-    if (!pinnedEntry) {
-      setHoveredEntry(entry);
-    }
+  const handleHoverInspect = (_entry: InspectedEntry) => {
+    // Stats only open when an item is clicked — never on hover.
   };
 
   const handleClickInspect = (entry: InspectedEntry) => {
-    setPinnedEntry((prev) => (prev?.key === entry.key ? null : entry));
-    setHoveredEntry(entry);
+    // Open expanded detail view directly without pinning anything on click.
+    setHoveredEntry(null);
+    setPinnedEntry(entry);
+    onInspectSideDetail?.(entry.item);
   };
 
   const totalCores = Math.max(1, build.core_red + build.core_blue + build.core_yellow);

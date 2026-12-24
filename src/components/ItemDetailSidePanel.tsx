@@ -23,6 +23,7 @@ import { Division2AutoIcon } from './Division2AutoIcon';
 import { findCustomTalentIcon } from './icons/customDiv2Icons';
 import { findWikiItemRender } from '../data/wikiItemRenders';
 import { getSetBonusIntel } from '../data/setIntelHelper';
+import { getBestUsedWith } from '../data/bestUsedWithHelper';
 import {
   overrideKey,
   useAppAdminStatus,
@@ -313,6 +314,7 @@ export function ItemDetailSidePanel({
 
   const blueprint = useMemo(() => getItemDetailBlueprint(item), [item]);
   const setIntel = useMemo(() => getSetBonusIntel(item), [item]);
+  const bestUsedWith = useMemo(() => getBestUsedWith(item), [item]);
   const wikiRenderUrl = useMemo(() => {
     if (blueprint.kind !== 'weapon') return null;
     return itemOverride?.image_url || findWikiItemRender(item.name);
@@ -1514,9 +1516,11 @@ export function ItemDetailSidePanel({
                   <div className="flex items-center gap-1.5 shrink-0">
                     {attr.rerollable && (() => {
                       const n = attr.name.toLowerCase();
+                      const g = attr.group.toLowerCase();
+                      const isCoreAttr = g.includes('core');
                       const itemCtx = `${item.name} ${item.subtype ?? ''}`.toLowerCase();
                       const isHeadshotItem =
-                        /marksman|mmr|sniper|airaldi|habsburg|hotshot|headhunter|white death|nemesis|mantis/.test(itemCtx);
+                        /marksman|mmr|sniper|airaldi|habsburg|hotshot|headhunter|white death|nemesis|mantis|aces/.test(itemCtx);
                       const isHealerItem =
                         /alps|future initiative|repair|healer|measured assembly/.test(itemCtx);
                       const isStatusItem =
@@ -1525,16 +1529,28 @@ export function ItemDetailSidePanel({
                       let grade: 'S+' | 'S' | 'A' | 'B' | 'C' = 'B';
                       let tip = 'Solid situational roll';
 
-                      if (blueprint.kind === 'weapon') {
+                      if (isCoreAttr) {
+                        if (
+                          (blueprint.coreType === 'Red' && n.includes('weapon damage')) ||
+                          (blueprint.coreType === 'Blue' && n.includes('armor')) ||
+                          (blueprint.coreType === 'Yellow' && n.includes('skill tier'))
+                        ) {
+                          grade = 'S+';
+                          tip = 'Best in Slot matching Core attribute';
+                        } else {
+                          grade = 'A';
+                          tip = 'Useful off-core roll for hybrid builds';
+                        }
+                      } else if (blueprint.kind === 'weapon') {
                         if (n.includes('out of cover') || n.includes('dttoc')) {
                           grade = 'S+'; tip = 'Best in Slot (BiS) multiplicative damage roll';
-                        } else if (isHeadshotItem && n.includes('headshot')) {
+                        } else if (isHeadshotItem && (n.includes('headshot') || n.includes('hsd'))) {
                           grade = 'S+'; tip = 'Best in Slot (BiS) for headshot/sniper builds';
                         } else if (n.includes('damage to armor')) {
                           grade = 'S'; tip = 'Top-tier vs plated enemies & Legendaries';
-                        } else if (n.includes('crit') || n.includes('headshot')) {
+                        } else if (n.includes('critical') || n.includes('crit') || n.includes('headshot') || n.includes('chd') || n.includes('chc')) {
                           grade = 'A'; tip = 'Strong DPS roll';
-                        } else if (n.includes('rate of fire') || n.includes('mag') || n.includes('health damage') || n.includes('reload') || n.includes('stability') || n.includes('accuracy')) {
+                        } else if (n.includes('rate of fire') || /\bmag/.test(n) || n.includes('health damage') || n.includes('reload') || n.includes('stability') || n.includes('accuracy')) {
                           grade = 'B'; tip = 'Solid handling/utility roll';
                         } else {
                           grade = 'C'; tip = 'Niche / situational roll';
@@ -1548,30 +1564,30 @@ export function ItemDetailSidePanel({
                           grade = 'S+'; tip = 'Best in Slot (BiS) skill attribute';
                         } else if (n.includes('status') || n.includes('repair')) {
                           grade = 'S'; tip = 'Top-tier specialist skill roll';
-                        } else if (n.includes('duration')) {
-                          grade = 'A'; tip = 'Strong utility skill roll';
+                        } else if (n.includes('duration') || n.includes('critical') || n.includes('chc') || n.includes('chd')) {
+                          grade = 'A'; tip = 'Strong utility/hybrid skill roll';
                         } else {
-                          grade = 'B'; tip = 'Situational off-core roll';
+                          grade = 'C'; tip = 'Off-meta roll for skill builds';
                         }
                       } else if (blueprint.coreType === 'Blue') {
                         if (n.includes('hazard') || n.includes('armor regen')) {
                           grade = 'S+'; tip = 'Best in Slot (BiS) survivability attribute';
                         } else if (n.includes('explosive') || n.includes('protection')) {
                           grade = 'S'; tip = 'Top-tier defensive roll';
-                        } else if (n.includes('crit') || n.includes('handling')) {
+                        } else if (n.includes('critical') || n.includes('crit') || n.includes('handling')) {
                           grade = 'A'; tip = 'Strong bruiser/hybrid roll';
-                        } else if (n.includes('health')) {
+                        } else {
                           grade = 'C'; tip = 'Low-value compared to Armor Regen/HazPro';
                         }
                       } else {
-                        if (isHeadshotItem && n.includes('headshot')) {
+                        if (isHeadshotItem && (n.includes('headshot') || n.includes('hsd'))) {
                           grade = 'S+'; tip = 'Best in Slot (BiS) headshot roll';
-                        } else if (n.includes('crit hit damage') || n.includes('crit hit chance') || n.includes('chd') || n.includes('chc')) {
+                        } else if (n.includes('critical hit damage') || n.includes('critical hit chance') || n.includes('crit hit damage') || n.includes('crit hit chance') || n.includes('chd') || n.includes('chc')) {
                           grade = 'S+'; tip = 'Best in Slot (BiS) Red DPS roll';
                         } else if (n.includes('headshot') || n.includes('weapon handling')) {
                           grade = 'A'; tip = 'Strong precision / handling roll';
-                        } else if (n.includes('armor regen') || n.includes('hazard')) {
-                          grade = 'B'; tip = 'Good survivability splash roll';
+                        } else if (n.includes('armor regen') || n.includes('hazard') || n.includes('skill damage') || n.includes('skill haste')) {
+                          grade = 'B'; tip = 'Good hybrid/survivability splash roll';
                         } else {
                           grade = 'C'; tip = 'Situational roll for pure DPS';
                         }
@@ -1626,6 +1642,30 @@ export function ItemDetailSidePanel({
             </p>
           </section>
         )}
+
+        {/* 4b. Best Used With (Synergy Pairings) */}
+        <section className="rounded-md border border-white/12 bg-[#0F131C] p-3 space-y-2">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-white">
+            <Sparkles className="w-3.5 h-3.5 text-[var(--accent-color)] shrink-0" aria-hidden="true" />
+            <span>Best Used With</span>
+          </div>
+          <p className="text-[10px] text-slate-400 leading-snug">
+            {bestUsedWith.summary}
+          </p>
+          <div className="grid grid-cols-1 gap-1">
+            {bestUsedWith.items.map((syn) => (
+              <div
+                key={syn.name}
+                className="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-black/25 border border-white/[0.07] text-[10.5px]"
+              >
+                <span className="font-semibold text-white truncate">{syn.name}</span>
+                <span className="text-[9.5px] text-slate-400 truncate shrink-0 max-w-[55%]">
+                  {syn.role}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
 
         {/* 5. Recommended Build Pairing Card — STRICTLY WEAPONS & ARMOR ONLY */}
         {blueprint.showRecommendedBuild && (
