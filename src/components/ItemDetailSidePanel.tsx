@@ -34,6 +34,7 @@ interface ItemDetailSidePanelProps {
   compareOpen: boolean;
   compareItem: DivisionCatalogItem | null;
   overlapStats: boolean;
+  prototypeMode?: boolean;
   onToggleCompare: () => void;
   onToggleOverlapStats: () => void;
   onAddToWishlist: (item: DivisionCatalogItem) => void;
@@ -170,6 +171,7 @@ export function ItemDetailSidePanel({
   compareOpen,
   compareItem,
   overlapStats,
+  prototypeMode = false,
   onToggleCompare,
   onToggleOverlapStats,
   onAddToWishlist,
@@ -295,6 +297,29 @@ export function ItemDetailSidePanel({
               )}
             </div>
           </div>
+
+          {/* Prototype Mode Stat Banner (visible whenever Proto toggle is ON & item has Prototype roll) */}
+          {prototypeMode && item.classifiedMaxRoll && (
+            <div className="px-3 py-2 rounded border border-amber-400/55 bg-amber-950/35 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-amber-200">
+                  <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>Prototype Ceiling Roll</span>
+                </span>
+                <span className="text-[9.5px] font-mono text-amber-300/80">
+                  Proto Mode ON
+                </span>
+              </div>
+              <div className="text-[11px] font-semibold text-amber-100 leading-snug">
+                {item.classifiedMaxRoll}
+              </div>
+              {item.maxLv40Roll && (
+                <div className="text-[10px] text-slate-300 leading-snug">
+                  Standard Lv.40 Max: {item.maxLv40Roll}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Blatant Item Core Callout Banner */}
           {blueprint.coreType && coreStyle && (

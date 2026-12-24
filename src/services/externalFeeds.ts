@@ -44,7 +44,7 @@ const DIVGAMING_NEWS_ENDPOINTS = [
 const STEAM_API_BASE_URL = 'https://api.steampowered.com';
 const STEAM_COMM_BASE_URL = 'https://steamcommunity.com';
 const STEAM_NEWS_ENDPOINT =
-  'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=2221490&count=15&maxlength=450';
+  'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=2221490&count=20&maxlength=450&feeds=steam_community_announcements';
 const STEAM_RSS_ENDPOINT = 'https://steamcommunity.com/games/2221490/rss';
 const DIVGAMING_BUILDS_ENDPOINTS = [
   'https://divgaming.com/api/v1/builds?limit=50',
@@ -90,14 +90,14 @@ const MISSION_FACTION_LOOKUP: Record<string, string> = {
 };
 
 const FALLBACK_SEASON_TRACK: DivGamingSeasonTrack = {
-  seasonName: 'Year 7 · Shades of Red / Escalation Protocol',
-  activeEvent: 'Escalation Priority Targets',
-  eventWindow: 'Active through Tuesday 08:00 UTC Reset',
+  seasonName: 'Year 8 · Season 4.1 (TUY8S4.1 · Polar Light Event)',
+  activeEvent: 'Polar Light Event & Central Park Updates',
+  eventWindow: 'Weekly Reset: Tuesdays 08:00 UTC',
   milestones: [
     { level: 'Tier 35', reward: 'Named Item Cache (DZ Pool Eligible)', type: 'Cache' },
     { level: 'Tier 65', reward: 'Exotic Cache + 3x Exotic Components', type: 'Exotic' },
     { level: 'Tier 90', reward: 'Seasonal Exotic Blueprint & Recalibration', type: 'Exotic' },
-    { level: 'Tier 100', reward: 'Escalation Masterwork Uniform & Patch', type: 'Cosmetic' },
+    { level: 'Tier 100', reward: 'Seasonal Masterwork Uniform & Patch', type: 'Cosmetic' },
   ],
 };
 
@@ -1049,6 +1049,7 @@ function parseSteamNewsJson(raw: string): DivGamingNewsArticle[] {
           author?: string;
           contents?: string;
           feedlabel?: string;
+          feedname?: string;
           date?: number;
         }>;
       };
@@ -1056,8 +1057,19 @@ function parseSteamNewsJson(raw: string): DivGamingNewsArticle[] {
     const items = parsed?.appnews?.newsitems;
     if (!Array.isArray(items) || items.length === 0) return [];
 
+    const hasCyrillic = (text: string) => /[\u0400-\u04FF]/.test(text);
+
     return items
-      .filter((item) => Boolean(item?.title?.trim()))
+      .filter((item) => {
+        const title = item?.title?.trim();
+        if (!title) return false;
+        // Strictly prefer official English community announcements and drop third-party foreign spam
+        if (item.feedname && item.feedname !== 'steam_community_announcements') {
+          return false;
+        }
+        if (hasCyrillic(title)) return false;
+        return true;
+      })
       .map((item, idx) => {
         const title = item.title!.replace(/\s+/g, ' ').trim();
         const summary = cleanSteamSummaryText(item.contents ?? '');
@@ -1065,18 +1077,12 @@ function parseSteamNewsJson(raw: string): DivGamingNewsArticle[] {
           typeof item.date === 'number' && Number.isFinite(item.date)
             ? item.date * 1000
             : undefined;
-        const sourceLabel =
-          item.feedlabel?.trim() || item.author?.trim() || 'Ubisoft / Steam';
         return {
           id: `steam-news-${item.gid ?? idx}`,
           title,
           date: formatRelativeNewsDate(publishedAtMs),
           publishedAtMs,
-          sourceName:
-            sourceLabel.toLowerCase().includes('steam') ||
-            sourceLabel.toLowerCase().includes('ubisoft')
-              ? sourceLabel
-              : `Official (${sourceLabel})`,
+          sourceName: 'Official · Steam',
           category: inferNewsCategory(title, summary, 'official'),
           summary: summary || 'Official Tom Clancy’s The Division 2 announcement.',
           url: item.url?.trim() || 'https://steamcommunity.com/app/2221490/allnews/',

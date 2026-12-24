@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ANDROID_VECTOR_EMBLEMS,
   type AutoDivision2IconKind,
   type SvgPrimitive,
 } from './icons/androidVectorEmblems';
+import { findCustomDiv2Icon } from './icons/customDiv2Icons';
 import {
   resolveAutoDivision2Icon,
   TD2_COLORS,
@@ -195,6 +196,15 @@ export function Division2AutoIcon({
   );
 
   const dims = SIZE_CLASSES[size];
+  const customIconUrl = useMemo(
+    () => findCustomDiv2Icon(name, slot || catalogMatch?.subtype),
+    [name, slot, catalogMatch?.subtype]
+  );
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [customIconUrl]);
 
   return (
     <div
@@ -211,14 +221,30 @@ export function Division2AutoIcon({
       }}
       title={name}
     >
-      <Division2EmblemSvg
-        kind={resolved.kind}
-        color={resolved.accentColor}
-        isPerfect={resolved.isPerfect}
-        isNamed={resolved.isNamed}
-        sizePx={dims.svgPx}
-        className={dims.svg}
-      />
+      {customIconUrl && !imgFailed ? (
+        <img
+          src={customIconUrl}
+          alt={name}
+          loading="lazy"
+          decoding="async"
+          onError={() => setImgFailed(true)}
+          className="object-contain p-0.5 select-none pointer-events-none"
+          style={{
+            width: `${dims.boxPx - 2}px`,
+            height: `${dims.boxPx - 2}px`,
+            display: 'block',
+          }}
+        />
+      ) : (
+        <Division2EmblemSvg
+          kind={resolved.kind}
+          color={resolved.accentColor}
+          isPerfect={resolved.isPerfect}
+          isNamed={resolved.isNamed}
+          sizePx={dims.svgPx}
+          className={dims.svg}
+        />
+      )}
     </div>
   );
 }

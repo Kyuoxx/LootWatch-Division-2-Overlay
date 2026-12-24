@@ -307,6 +307,24 @@ export function LootWatchHud({
   const [compareOpen, setCompareOpen] = useState(false);
   const [compareItem, setCompareItem] = useState<DivisionCatalogItem | null>(null);
   const [overlapStats, setOverlapStats] = useState(false);
+  const [prototypeMode, setPrototypeMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('lootwatch_search_prototype_mode_v1') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const handleTogglePrototypeMode = () => {
+    setPrototypeMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('lootwatch_search_prototype_mode_v1', String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
   const [localClockNow, setLocalClockNow] = useState<Date>(() => new Date());
 
   // Live-ticking Local Time Clock pinned under Settings (pauses cleanly when overlay is hidden)
@@ -1183,6 +1201,8 @@ export function LootWatchHud({
                   selectedItemId={
                     detailSourceTab === 'search' ? selectedDetailItem?.id ?? null : null
                   }
+                  prototypeMode={prototypeMode}
+                  onTogglePrototypeMode={handleTogglePrototypeMode}
                   onSelectItem={handleSelectSearchItem}
                   onAddToWishlist={onAddCatalogItemToWishlist}
                 />
@@ -1383,6 +1403,7 @@ export function LootWatchHud({
             compareOpen={isCompareOpen}
             compareItem={isCompareOpen ? compareItem : null}
             overlapStats={overlapStats}
+            prototypeMode={prototypeMode}
             widthPx={Math.round(DETAIL_PANEL_WIDTH / uiScale)}
             onToggleCompare={() => {
               if (!canCompareSelected) return;

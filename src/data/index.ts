@@ -433,21 +433,50 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
-    version: 'v1.1.0 — Complete Android Parity Port',
-    date: 'Release',
+    version: 'v1.0.4 — Smooth Left Drawer, Pull-Out Arcade & Live Intel Rework',
+    date: '2026-12-24',
     highlights: [
-      'Ported 100% of LootWatch Android Division 2 catalogs (693 items): all Exotics, Named Weapons & Gear, 127 High-End Weapons, 30 Gear Sets, 37 Brand Sets, 77 Talents, 6 Specializations, 12 SHD Skills, 169 Gear/Weapon/Skill Mods, 3 Prototype Caches, and all 14 Vendors (including Cassie Mendoza & Danny Weaver).',
-      'Ported all 68+ bespoke Android vector emblems (30 Gear Sets, 38 Brand Sets, 6 Specializations, 12 SHD Skill families & variants, Talents, Mods, Weapon Classes, Armor Slots, and Activities) into Division2AutoIcon.',
-      'Aligned Supabase tables & columns 100% with Android SupabaseSocialService.kt (profiles, user_wishlist, user_builds with build_json CustomBuildDraft, shared_builds, and friendships with Friend Code lookup).',
+      'Locked the main overlay cleanly to the left edge of your primary monitor with curved right-hand corners (resizable width & height) and upgraded F9 show/retract to a smooth bezel-clipped wipe that never bleeds onto a second monitor or flashes black.',
+      'Queue Arcade games now open in their own standalone pull-out window on the right side (pre-declared in Tauri to fix black pop-out windows) so you can browse LootWatch freely while playing with a friend.',
+      'Segmented Walkthroughs by Encounter & Step with focused mini-overlay navigation (Prev/Next step & encounter arrows, Hunter landmarks/warnings, and check-off sync).',
+      'Added a persistent Prototype toggle at the top of the Search tab to display Prototype ceiling rolls & stats across matching items and Item Details (stays on until you turn it off).',
+      'Retooled the News tab to filter out third-party foreign spam, highlight real official build tags (e.g. TUY8S4.1), and add an Events & Deals filter.',
+      'Integrated downscaled, color-corrected Division 2 item, brand, gear set, skill, specialization, and talent icons with automatic vector fallback.',
+      'Fixed GitHub Releases auto-updater endpoint (Kyuoxx/LootWatch-Division-2-Overlay), pullout map cover scaling (no top/bottom bars), and debug CI workflow.',
+    ],
+  },
+  {
+    version: 'v1.0.3 — Mini Pin Window, Map Cloud Overrides & Auto-Activity',
+    date: '2026-12-23',
+    highlights: [
+      'Added standalone always-on-top Mini Pin Window for pulling out interactive D.C./NYC maps and focused walkthrough notes.',
+      'Added Supabase-synced map pin cloud overrides, locked Discord Client ID for Rich Presence, and automatic active map/activity detection.',
+      'Added Tauri updater signing key integration and signed NSIS/MSI release builds.',
+    ],
+  },
+  {
+    version: 'v1.0.2 — Seasonal Themes & Steam Live News Proxy',
+    date: '2026-12-22',
+    highlights: [
+      'Added calendar-aware seasonal holiday & Division 2 Anniversary overlay themes with subtle paused-when-hidden effects.',
+      'Added Steam news & RSS proxy routes alongside DivGaming live feeds and Ruben Alamina weekly vendor sync.',
+    ],
+  },
+  {
+    version: 'v1.0.1 — Complete Android Parity Port',
+    date: '2026-12-20',
+    highlights: [
+      'Ported full LootWatch Android Division 2 catalog: Exotics, Named Weapons & Gear, High-End Weapons, Gear Sets, Brand Sets, Talents, Specializations, SHD Skills, Gear/Weapon/Skill Mods, Prototype Caches, and Vendors (including Cassie Mendoza & Danny Weaver).',
+      'Aligned Supabase tables & bidirectional JSON codecs with LootWatch Android (profiles, user_wishlist, user_builds, shared_builds, friendships, and arcade_records).',
     ],
   },
   {
     version: 'v1.0.0 — Windows Desktop Overlay',
-    date: 'Release',
+    date: '2026-12-18',
     highlights: [
-      'Lightweight frameless transparent Tauri v2 HUD designed for zero FPS impact over The Division 2 (Borderless Windowed).',
-      'Native Rust HTTP proxy (fetch_external_url via reqwest) bypassing WebView2 CORS for live ProtoTrack.gg & DivGaming feeds.',
-      'Global Windows hotkeys: Alt+L (toggle visibility anywhere) and Alt+K (Click-Through Lock via setIgnoreCursorEvents).',
+      'Lightweight frameless Tauri v2 HUD using GPU-free WebView2 compositing for zero FPS impact over The Division 2 (Borderless Windowed).',
+      'Native Rust HTTP client (fetch_external_url via reqwest) bypassing WebView2 CORS for live ProtoTrack.gg, DivGaming, Ruben Alamina, and Steam feeds.',
+      'Global Windows hotkeys: F9 (toggle visibility anywhere, rebindable) and Alt+K (Click-Through HUD Lock).',
     ],
   },
 ];
