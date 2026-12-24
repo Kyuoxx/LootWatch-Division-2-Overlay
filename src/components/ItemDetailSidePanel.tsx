@@ -353,10 +353,30 @@ export function ItemDetailSidePanel({
   }, [equippedModItems]);
 
   const adjustedStatBars = useMemo(() => {
-    if (equippedModItems.length === 0) {
-      return blueprint.statBars.map((b) => ({ bar: b, deltaLabel: null as string | null }));
-    }
-    return blueprint.statBars.map((bar) => {
+    const isZeroValue = (value: string, numeric?: number): boolean => {
+      if (numeric !== undefined) return Math.abs(numeric) < 0.0001;
+      const cleaned = value.trim().toLowerCase();
+      return /^0(\.0+)?\s*(%|k|m|s|rds?|rpm)?(\s*\(.*\))?$/.test(cleaned);
+    };
+
+    const getWeaponPriority = (label: string): number => {
+      const l = label.toLowerCase();
+      if (l.includes('base damage') || l === 'damage') return 1;
+      if (l.includes('headshot') || l.includes('(hsd)')) return 2;
+      if (l.includes('rate of fire') || l.includes('rpm')) return 3;
+      if (l.includes('magazine') || l.includes('mag')) return 4;
+      if (l.includes('accuracy')) return 5;
+      if (l.includes('stability')) return 6;
+      if (l.includes('range')) return 7;
+      if (l.includes('fire mode')) return 8;
+      if (l.includes('reload')) return 9;
+      return 20;
+    };
+
+    const baseList = blueprint.statBars.map((bar) => {
+      if (equippedModItems.length === 0) {
+        return { bar, deltaLabel: null as string | null };
+      }
       const label = bar.label.toLowerCase();
       const baseNum = bar.numericValue;
       if (baseNum === undefined) {
@@ -440,7 +460,47 @@ export function ItemDetailSidePanel({
         deltaLabel: deltaText,
       };
     });
-  }, [blueprint.statBars, equippedModItems.length, modDelta]);
+
+    if (blueprint.kind === 'armor') {
+      // Hide 0-value armor stats (e.g. 0% Weapon Damage or 0 Bonus Armor) so only active stats appear
+      return baseList.filter(({ bar }) => !isZeroValue(bar.value, bar.numericValue));
+    }
+
+    if (blueprint.kind === 'weapon') {
+      // Add Fire Mode row if not already present, derived cleanly from weapon subtype/name
+      const hasFireMode = baseList.some(({ bar }) =>
+        bar.label.toLowerCase().includes('fire mode')
+      );
+      if (!hasFireMode) {
+        const sub = `${item.subtype} ${item.name}`.toLowerCase();
+        const fireMode =
+          sub.includes('bolt') || sub.includes('nemesis') || sub.includes('white death') || sub.includes('m44') || sub.includes('m700')
+            ? 'Bolt-Action'
+            : sub.includes('pump') || sub.includes('m870') || sub.includes('ksg') || sub.includes('sweet dreams')
+              ? 'Pump-Action'
+              : sub.includes('burst')
+                ? 'Burst'
+                : sub.includes('pistol') || sub.includes('revolver') || sub.includes('rifle') && !sub.includes('assault')
+                  ? 'Semi-Auto'
+                  : 'Full-Auto';
+        baseList.push({
+          bar: {
+            key: 'fire-mode',
+            label: 'Fire Mode',
+            value: fireMode,
+            percent: 100,
+            color: 'sky',
+          },
+          deltaLabel: null,
+        });
+      }
+      return [...baseList].sort(
+        (a, b) => getWeaponPriority(a.bar.label) - getWeaponPriority(b.bar.label)
+      );
+    }
+
+    return baseList;
+  }, [blueprint.kind, blueprint.statBars, equippedModItems.length, item.name, item.subtype, modDelta]);
   const build = blueprint.recommendedBuild;
   const totalCores = Math.max(1, build.coreRed + build.coreBlue + build.coreYellow);
 
