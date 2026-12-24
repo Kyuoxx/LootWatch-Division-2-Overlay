@@ -2624,7 +2624,7 @@ export function subscribeMapPinOverrides(
   if (!client) return () => {};
 
   const channel = client
-    .channel('map-pin-overrides-live')
+    .channel(`map-pin-overrides-live-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
     .on(
       'postgres_changes',
       {
@@ -2845,7 +2845,7 @@ export function subscribeContentOverrides(
   if (!client) return () => {};
 
   const channel = client
-    .channel('content-overrides-live')
+    .channel(`content-overrides-live-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
     .on(
       'postgres_changes',
       {
