@@ -3745,13 +3745,14 @@ pub fn run() {
                             && state.overlay_visible.load(Ordering::SeqCst)
                         {
                             let scale = window.scale_factor().unwrap_or(1.0).max(0.5);
-                            let (wx, _wy, _ww, _wh) = primary_work_area_logical(window.app_handle());
+                            let (wx, wy, _ww, _wh) = primary_work_area_logical(window.app_handle());
                             let locked_x_px = (wx * scale).round() as i32;
-                            if (pos.x - locked_x_px).abs() > 2 {
+                            let locked_y_px = (wy * scale).round() as i32;
+                            if (pos.x - locked_x_px).abs() > 2 || (pos.y - locked_y_px).abs() > 2 {
                                 if let Some(main_win) =
                                     window.app_handle().get_webview_window("main")
                                 {
-                                    move_window_pos_physical(&main_win, locked_x_px, pos.y);
+                                    move_window_pos_physical(&main_win, locked_x_px, locked_y_px);
                                 }
                             } else {
                                 schedule_debounced_save_main_bounds(window.app_handle());

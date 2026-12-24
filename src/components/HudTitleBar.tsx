@@ -118,7 +118,7 @@ export function HudTitleBar({
     <header
       data-tauri-drag-region={!disableDrag ? '' : undefined}
       onMouseDown={handlePointerDown}
-      className={`px-3 py-2 border-b border-white/10 select-none shrink-0 ${
+      className={`px-3.5 py-2.5 border-b border-white/10 select-none shrink-0 ${
         disableDrag ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
       }`}
     >
@@ -130,8 +130,8 @@ export function HudTitleBar({
         {/* Left Brand Block */}
         <div data-tauri-drag-region className="flex items-center gap-2 shrink-0">
           <svg
-            width="20"
-            height="20"
+            width="23"
+            height="23"
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
@@ -151,14 +151,14 @@ export function HudTitleBar({
           <div data-tauri-drag-region className="leading-none">
             <div
               data-tauri-drag-region
-              className="text-[17px] font-bold tracking-wider text-white whitespace-nowrap leading-none"
+              className="text-[19px] font-bold tracking-wider text-white whitespace-nowrap leading-none"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               LOOTWATCH
             </div>
             <div
               data-tauri-drag-region
-              className="text-[10px] font-medium text-slate-400 mt-0.5 whitespace-nowrap leading-none"
+              className="text-[10.5px] font-medium text-slate-300 mt-0.5 whitespace-nowrap leading-none"
             >
               By Kyuox
             </div>
@@ -173,7 +173,7 @@ export function HudTitleBar({
           <div
             data-tauri-drag-region
             title={greeting}
-            className="min-w-0 flex items-center justify-end gap-1.5 text-sm font-semibold tracking-tight text-white leading-tight truncate"
+            className="min-w-0 flex items-center justify-end gap-1.5 text-[14.5px] font-semibold tracking-tight text-white leading-tight truncate"
           >
             <span
               className="w-1.5 h-1.5 rounded-full bg-[var(--accent-color)] shrink-0"

@@ -19,7 +19,7 @@ const PARTICLE_SLOTS = Array.from({ length: 44 }, (_, idx) => {
     : 5.8 + (idx % 6) * 1.15;
   const delaySec = -((idx * 0.93) % 10.5);
   const driftPx = idx % 2 === 0 ? 18 + (idx % 5) * 5 : -(16 + (idx % 4) * 5);
-  const opacity = isHero ? 0.88 : isMed ? 0.72 : 0.55;
+  const opacity = isHero ? 0.50 : isMed ? 0.38 : 0.28;
   return {
     id: idx,
     leftPct,
@@ -136,7 +136,7 @@ export function FestiveSnowLayer({
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-30 overflow-hidden"
+      className="pointer-events-none absolute inset-0 z-0 opacity-45 overflow-hidden"
     >
       {/* Subtle themed ambient edge vignettes */}
       {effect === 'snow' && (
@@ -515,7 +515,7 @@ export function FestiveEdgeLights({
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-x-0 z-40 ${
+      className={`pointer-events-none absolute inset-x-0 z-10 opacity-75 ${
         edge === 'top' ? 'top-0' : 'bottom-0'
       }`}
     >
