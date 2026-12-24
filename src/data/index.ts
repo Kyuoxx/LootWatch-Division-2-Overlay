@@ -433,19 +433,21 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
-    version: 'v1.0.5 — Floating Compare, 3D Weapon Views & Cleaner Search',
+    version: 'v1.0.5 — New LW Identity, 3D Weapon Views, Set Synergy & Community Builds',
     date: '2026-12-24',
     highlights: [
-      'Separate Compare Window: Comparing two weapons or gear pieces now opens in its own compact floating window next to the overlay instead of stretching the main panel.',
-      'True Rarity-Colored Icons: Weapons, armor, brands, gear sets, skills, and talents now display clean, authentic Division 2 icons automatically matched to their rarity color — including Exotic Orange, Gear Set Green, Named Gold, and Prototype Purple.',
-      '3D Weapon Models: Opening any weapon in Item Details now shows a crisp 3D preview right at the top of the panel. Armor, brands, and gear sets stay clean and compact.',
-      'Cleaner Search & Category Dropdowns: The All tab is now neatly grouped into collapsible sections (Exotics, Named Weapons, High-End Weapons, Gear Sets, Brands, Mods, Talents, and Skills) with Default and A–Z sorting at the top.',
-      'Weapon Class Sub-Groups: High-End Weapons now fold into handy sub-lists for Assault Rifles, SMGs, LMGs, Rifles, Marksman Rifles, Shotguns, and Sidearms.',
-      'At-a-Glance Stats & Compact Mods: Item Details now feature a clean stat grid color-coded by core (Red, Blue, Yellow), click-to-expand full stat bars, and a compact Mods selector to preview attachment bonuses live.',
-      'Map Photos & Zoom: Clicking key map markers — like artifacts, backpack trophies, bosses, and Hunters — now shows a preview thumbnail you can click to zoom in.',
-      'Walkthrough Visuals: Raid, Incursion, Boss, and Hunter guides now display preview images right inside their sections, and steps support extra notes and screenshots.',
-      'No More Accidental Fullscreen: The overlay can now be smoothly resized vertically down your screen and widened up to 30% of your display width without ever accidentally filling your whole screen.',
-      'What’s New on Update: This window now pops up automatically after a fresh install or update so you can quickly see what changed.',
+      'New LOOTWATCH Branding & Icon: Updated the header logo to the Scenesa font (without the old circle emblem) and refreshed the Windows EXE, taskbar, and tray icons with the new Division Orange LW monogram.',
+      'True Rarity-Colored Icons & 3D Weapon Models: Weapons, armor, brands, gear sets, skills, and talents display authentic Division 2 icons matched automatically to their rarity color (including Prototype Purple). Opening any weapon in Item Details shows a crisp 3D preview at the top.',
+      'Full Brand & Gear Set Breakdowns: Every Brand Set and Gear Set now lists its full 1–4 piece bonuses and talent descriptions, Best Weapons, Core Fit (with Crosshair, Shield, and Battery icons), and Meta Grade (S/A/B/C) popularity ratings for Brand Sets.',
+      'Best Used With & Attribute Grading: Item Details now include a Best Used With synergy list above Recommended Builds, plus S+ to C grades on every rerollable attribute tailored to that item’s role.',
+      'Community Builds First: Opening Builds now lands straight on the Community tab with Spec, Role, and Core filters plus 5 additional curated endgame meta builds. Clicking any build item opens its full details directly (no hover pop-ups).',
+      'Cleaner Search & Weapon Dropdowns: The All tab is grouped into collapsible sections with Default and A–Z sorting, and High-End Weapons fold into sub-lists by weapon class (AR, SMG, LMG, Rifle, MMR, Shotgun, Sidearm).',
+      'Side-by-Side Workspace & 1×2 Auto-Stack: Opened item details stay open until you close them, and opening a Walkthrough Guide, Build, and Weapon together automatically stacks Guide + Build into a compact 1×2 column so everything fits on screen.',
+      'Auto-Overlap Compare Mode: Comparing two weapons automatically overlaps their stats right inside the same window for instant side-by-side readability.',
+      'Full-Overlay Themes & Crisp Light Mode: Themes now tint the entire background, header, and surfaces (not just borders), with a reworked Light Mode, Compact Layout Density, and Reduce Animations toggles in Settings. Default opacity is now 100%.',
+      'Top-Left Lock & Vertical-Only Resize: The overlay stays neatly pinned to the top-left corner of your screen with vertical-only resizing and maximize disabled so it never covers your game.',
+      'Map Photos, Walkthrough Visuals & Stability: Added click-to-zoom preview images on key map markers, boss/raid/hunter visuals inside Walkthroughs, and fixed a major stability bug when switching between Maps, Walkthroughs, and Item Details.',
+      'Automatic What’s New: This window now pops up automatically on first install and after every update so you always see what’s new.',
     ],
   },
   {
