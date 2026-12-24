@@ -1,4 +1,5 @@
 import { TALENTS_SKILLS_SPECS_CATALOG } from './talentsSkillsSpecs';
+import { findVerifiedWeaponStats } from './verifiedWeaponStats';
 import type { DivisionCatalogItem } from '../types/lootwatch';
 
 export type StatBarColor = 'accent' | 'red' | 'blue' | 'yellow' | 'emerald' | 'sky';
@@ -355,6 +356,7 @@ function getWeaponClassDefaults(item: DivisionCatalogItem): WeaponStatsProfile {
 
 function buildWeaponStatBars(item: DivisionCatalogItem): ItemStatBar[] {
   const defaults = getWeaponClassDefaults(item);
+  const verified = findVerifiedWeaponStats(item.name);
   const stats = item.stats ?? [];
 
   const findStat = (patterns: string[]): string | undefined =>
@@ -369,14 +371,14 @@ function buildWeaponStatBars(item: DivisionCatalogItem): ItemStatBar[] {
   const rangeRaw = findStat(['range', 'optimal']);
   const hsdRaw = findStat(['headshot', 'hsd']);
 
-  const rpmNum = parseFirstNumber(rpmRaw) ?? defaults.rpm;
-  const magNum = parseFirstNumber(magRaw) ?? defaults.mag;
-  const reloadNum = parseFirstNumber(reloadRaw) ?? defaults.reloadSec;
-  const rangeNum = parseFirstNumber(rangeRaw) ?? defaults.rangeM;
-  const hsdNum = parseFirstNumber(hsdRaw) ?? defaults.hsd;
+  const rpmNum = verified?.rpm ?? parseFirstNumber(rpmRaw) ?? defaults.rpm;
+  const magNum = verified?.magSize ?? parseFirstNumber(magRaw) ?? defaults.mag;
+  const reloadNum = verified?.reloadTime ?? parseFirstNumber(reloadRaw) ?? defaults.reloadSec;
+  const rangeNum = verified?.optimalRange ?? parseFirstNumber(rangeRaw) ?? defaults.rangeM;
+  const hsdNum = verified?.hsd ?? parseFirstNumber(hsdRaw) ?? defaults.hsd;
 
-  let baseDmgK = defaults.baseDmgK;
-  if (dmgRaw) {
+  let baseDmgK = verified?.baseDamage ? verified.baseDamage / 1000 : defaults.baseDmgK;
+  if (!verified?.baseDamage && dmgRaw) {
     const parsed = parseFirstNumber(dmgRaw);
     if (parsed !== null && parsed > 15) {
       baseDmgK = dmgRaw.toLowerCase().includes('k')
@@ -395,11 +397,18 @@ function buildWeaponStatBars(item: DivisionCatalogItem): ItemStatBar[] {
   // Faster reload = higher bar fill; lower reload seconds is better
   const reloadPct = clampPct(((5.0 - reloadNum) / 4.2) * 100);
 
-  return [
+  const exactDmgDisplay = verified?.baseDamage
+    ? Math.round(verified.baseDamage).toLocaleString('en-US')
+    : `${baseDmgK.toFixed(1)}k`;
+  const reloadDisplay = verified?.reloadTime
+    ? `${reloadNum.toFixed(2)}s`
+    : `${reloadNum.toFixed(1)}s`;
+
+  const bars: ItemStatBar[] = [
     {
       key: 'base_dmg',
       label: 'Base Damage',
-      value: `${baseDmgK.toFixed(1)}k`,
+      value: exactDmgDisplay,
       numericValue: baseDmgK,
       unit: 'k',
       higherIsBetter: true,
@@ -414,7 +423,7 @@ function buildWeaponStatBars(item: DivisionCatalogItem): ItemStatBar[] {
       unit: 'RPM',
       higherIsBetter: true,
       percent: clampPct((rpmNum / 1485) * 100),
-      color: 'accent',
+      color: 'red',
     },
     {
       key: 'mag',
@@ -424,12 +433,12 @@ function buildWeaponStatBars(item: DivisionCatalogItem): ItemStatBar[] {
       unit: 'rds',
       higherIsBetter: true,
       percent: clampPct((Math.min(magNum, 150) / 150) * 100),
-      color: 'accent',
+      color: 'red',
     },
     {
       key: 'reload',
       label: 'Reload Speed',
-      value: `${reloadNum.toFixed(1)}s`,
+      value: reloadDisplay,
       numericValue: reloadNum,
       unit: 's',
       higherIsBetter: false,
@@ -469,14 +478,41 @@ function buildWeaponStatBars(item: DivisionCatalogItem): ItemStatBar[] {
     {
       key: 'hsd',
       label: 'Headshot Damage (HSD)',
-      value: `${Math.round(hsdNum)}%`,
-      numericValue: Math.round(hsdNum),
+      value: `${Number.isInteger(hsdNum) ? hsdNum : hsdNum.toFixed(1)}%`,
+      numericValue: hsdNum,
       unit: '%',
       higherIsBetter: true,
       percent: clampPct((hsdNum / 140) * 100),
-      color: 'yellow',
+      color: 'red',
     },
   ];
+
+  if (verified?.burstDps) {
+    bars.push({
+      key: 'burst_dps',
+      label: 'Burst DPS',
+      value: `${(verified.burstDps / 1000).toFixed(0)}k`,
+      numericValue: verified.burstDps / 1000,
+      unit: 'k',
+      higherIsBetter: true,
+      percent: clampPct((verified.burstDps / 1_200_000) * 100),
+      color: 'red',
+    });
+  }
+  if (verified?.sustainDps) {
+    bars.push({
+      key: 'sustain_dps',
+      label: 'Sustain DPS',
+      value: `${(verified.sustainDps / 1000).toFixed(0)}k`,
+      numericValue: verified.sustainDps / 1000,
+      unit: 'k',
+      higherIsBetter: true,
+      percent: clampPct((verified.sustainDps / 800_000) * 100),
+      color: 'red',
+    });
+  }
+
+  return bars;
 }
 
 function detectArmorCoreType(item: DivisionCatalogItem): 'red' | 'blue' | 'yellow' | 'tri' {
