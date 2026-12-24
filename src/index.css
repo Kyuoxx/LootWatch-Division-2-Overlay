@@ -53,7 +53,7 @@ body,
   color: #0F172A;
 }
 
-/* Override dark Tailwind backgrounds to crisp light surfaces while keeping faction accents TRUE */
+/* Override dark Tailwind backgrounds & dark gradients to crisp light surfaces */
 .hud-light :is(
   [class*="bg-[#0"],
   [class*="bg-[#1"],
@@ -61,9 +61,41 @@ body,
   [class*="bg-slate-9"],
   [class*="bg-zinc-9"],
   [class*="bg-neutral-9"],
-  [class*="bg-gray-9"]
+  [class*="bg-gray-9"],
+  [class*="bg-indigo-950"],
+  [class*="bg-violet-950"],
+  [class*="bg-teal-950"]
 ) {
-  background-color: rgba(255, 255, 255, 0.92) !important;
+  background-color: rgba(255, 255, 255, 0.94) !important;
+}
+
+.hud-light :is(
+  [class*="from-[#0"],
+  [class*="from-[#1"],
+  [class*="from-[#2"],
+  [class*="via-[#0"],
+  [class*="via-[#1"],
+  [class*="to-[#0"],
+  [class*="to-[#1"],
+  [class*="from-slate-9"],
+  [class*="from-indigo-950"],
+  [class*="from-purple-950"],
+  [class*="from-cyan-950"],
+  [class*="from-emerald-950"]
+) {
+  background-image: none !important;
+  background-color: rgba(255, 255, 255, 0.94) !important;
+}
+
+/* Force main tab content surface crisp & opaque in Light Mode so text never sits over dark base */
+.hud-light {
+  background-color: #F4F6FA !important;
+  color: #0F172A;
+}
+
+.hud-light.hud-theme-shell {
+  background: var(--theme-bg, #F4F6FA) !important;
+  background-color: #F4F6FA !important;
 }
 
 .hud-light :is(

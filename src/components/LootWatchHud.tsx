@@ -866,7 +866,10 @@ export function LootWatchHud({
         ...resolvedTheme.cssVars,
         borderColor: resolvedTheme.borderColor,
         boxShadow: `0 25px 50px -12px rgba(0, 0, 0, 0.72), ${resolvedTheme.glowShadow}, inset 0 0 0 1px ${resolvedTheme.ringColor}`,
-        backgroundColor: `rgba(13, 15, 20, ${settings.opacity})`,
+        backgroundColor:
+          settings.colorMode === 'light'
+            ? `rgba(244, 246, 250, ${settings.opacity})`
+            : `rgba(13, 15, 20, ${settings.opacity})`,
         width: `${expandedWidth}px`,
         maxWidth: 'calc(100vw - 32px)',
         height: `${baseHeight}px`,

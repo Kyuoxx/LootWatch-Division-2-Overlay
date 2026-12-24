@@ -131,13 +131,13 @@ export function resolveThemeAccent(
 
   // Rich faction-tinted surfaces & backgrounds (transforms the entire HUD, not just borders)
   const themeBg = isLight
-    ? `linear-gradient(165deg, rgba(${r}, ${g}, ${b}, 0.14) 0%, #F1F4F9 36%, #E8EEF5 100%)`
+    ? `linear-gradient(165deg, rgba(${r}, ${g}, ${b}, 0.10) 0%, #F4F6FA 28%, #EBEEF4 100%)`
     : `linear-gradient(165deg, rgba(${r}, ${g}, ${b}, 0.18) 0%, #0D1017 34%, #090B10 100%)`;
   const themeSurface = isLight
-    ? `rgba(255, 255, 255, 0.88)`
+    ? `rgba(255, 255, 255, 0.94)`
     : `linear-gradient(180deg, rgba(${r}, ${g}, ${b}, 0.08) 0%, rgba(18, 22, 31, 0.94) 100%)`;
   const themeHeaderBg = isLight
-    ? `linear-gradient(90deg, rgba(${r}, ${g}, ${b}, 0.22) 0%, rgba(248, 250, 252, 0.96) 65%)`
+    ? `linear-gradient(90deg, rgba(${r}, ${g}, ${b}, 0.14) 0%, #FFFFFF 65%)`
     : `linear-gradient(90deg, rgba(${r}, ${g}, ${b}, 0.24) 0%, rgba(13, 16, 23, 0.96) 65%)`;
   const themeText = isLight ? '#0F172A' : '#F1F5F9';
 
