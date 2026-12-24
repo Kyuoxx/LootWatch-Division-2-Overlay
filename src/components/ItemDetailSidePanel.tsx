@@ -21,6 +21,12 @@ import {
 import { Division2AutoIcon } from './Division2AutoIcon';
 import { findCustomTalentIcon } from './icons/customDiv2Icons';
 import { findWikiItemRender } from '../data/wikiItemRenders';
+import {
+  overrideKey,
+  useAppAdminStatus,
+  useContentOverrides,
+} from '../lib/contentOverrides';
+import { DevOverrideEditorModal } from './DevOverrideEditorModal';
 import { MODS_CATALOG } from '../data/modsVendors';
 import {
   getItemDetailBlueprint,
@@ -296,8 +302,15 @@ export function ItemDetailSidePanel({
   const [equippedMods, setEquippedMods] = useState<Record<string, string>>({});
   const [renderFailed, setRenderFailed] = useState(false);
   const [renderLoaded, setRenderLoaded] = useState(false);
+  const [devEditOpen, setDevEditOpen] = useState(false);
+  const adminStatus = useAppAdminStatus();
+  const contentOverrides = useContentOverrides();
+  const itemOverride = contentOverrides.get(overrideKey('item', item.id));
 
-  const wikiRenderUrl = useMemo(() => findWikiItemRender(item.name), [item.name]);
+  const wikiRenderUrl = useMemo(
+    () => itemOverride?.image_url || findWikiItemRender(item.name),
+    [itemOverride?.image_url, item.name]
+  );
 
   useEffect(() => {
     setShowAllTalents(false);
@@ -635,13 +648,34 @@ export function ItemDetailSidePanel({
               size="lg"
             />
             <div className="min-w-0 flex-1">
-              <h2
-                className={`text-[15.5px] font-bold leading-tight ${
-                  prototypeMode && item.classifiedMaxRoll ? 'text-purple-200' : 'text-white'
-                }`}
-              >
-                {item.name}
-              </h2>
+              <div className="flex items-start justify-between gap-2">
+                <h2
+                  className={`text-[15.5px] font-bold leading-tight ${
+                    prototypeMode && item.classifiedMaxRoll ? 'text-purple-200' : 'text-white'
+                  }`}
+                >
+                  {itemOverride?.title || item.name}
+                </h2>
+                {adminStatus.isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setDevEditOpen(true)}
+                    title="Edit item override (Admin)"
+                    className="px-1.5 py-0.5 rounded text-[9px] font-semibold border border-amber-400/60 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30 shrink-0"
+                  >
+                    Edit
+                  </button>
+                )}
+              </div>
+              {devEditOpen && adminStatus.isAdmin && (
+                <DevOverrideEditorModal
+                  entityType="item"
+                  entityId={item.id}
+                  heading={item.name}
+                  initial={itemOverride}
+                  onClose={() => setDevEditOpen(false)}
+                />
+              )}
               <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] mt-1">
                 {prototypeMode && item.classifiedMaxRoll && (
                   <>

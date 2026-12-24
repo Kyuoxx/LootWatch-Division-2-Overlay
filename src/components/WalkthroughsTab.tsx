@@ -16,7 +16,14 @@ import {
   ShieldAlert,
   ExternalLink,
   Layers,
+  Pencil,
 } from 'lucide-react';
+import {
+  overrideKey,
+  useAppAdminStatus,
+  useContentOverrides,
+} from '../lib/contentOverrides';
+import { DevOverrideEditorModal } from './DevOverrideEditorModal';
 import {
   getShortSectionLabel,
   HUNTER_REGION_META,
@@ -74,6 +81,9 @@ export function WalkthroughsTab({
   const [focusedStepByGuide, setFocusedStepByGuide] = useState<
     Record<string, string | null>
   >({});
+  const adminStatus = useAppAdminStatus();
+  const contentOverrides = useContentOverrides();
+  const [editingStepId, setEditingStepId] = useState<string | null>(null);
 
   const getFocusedSection = (guideId: string): string =>
     focusedSectionByGuide[guideId] ?? 'all';
@@ -507,6 +517,16 @@ export function WalkthroughsTab({
                           {visibleSteps.map(({ step, sIdx }) => {
                             const stepChecked = completedIds.has(step.id);
                             const isStepFocused = focusedStepId === step.id;
+                            const stepOverride = contentOverrides.get(
+                              overrideKey('walkthrough_step', step.id)
+                            );
+                            const stepText = stepOverride?.title || step.text;
+                            const stepDetail = stepOverride?.detail ?? step.detail;
+                            const stepImageUrl = stepOverride?.image_url ?? step.imageUrl;
+                            const stepImageCaption =
+                              (typeof stepOverride?.metadata?.imageCaption === 'string'
+                                ? stepOverride.metadata.imageCaption
+                                : undefined) ?? step.imageCaption;
                             return (
                               <li
                                 key={step.id}
@@ -548,17 +568,17 @@ export function WalkthroughsTab({
                                   >
                                     Step {sIdx + 1}:
                                   </span>
-                                  {step.text}
-                                  {step.detail && (
+                                  {stepText}
+                                  {stepDetail && (
                                     <span className="block text-[9.5px] text-slate-400 font-normal leading-snug mt-0.5">
-                                      {step.detail}
+                                      {stepDetail}
                                     </span>
                                   )}
-                                  {step.imageUrl && (
+                                  {stepImageUrl && (
                                     <span className="block mt-1.5 rounded border border-white/10 bg-black/40 overflow-hidden">
                                       <img
-                                        src={step.imageUrl}
-                                        alt={step.imageCaption || step.text}
+                                        src={stepImageUrl}
+                                        alt={stepImageCaption || stepText}
                                         loading="lazy"
                                         decoding="async"
                                         referrerPolicy="no-referrer"
@@ -567,14 +587,27 @@ export function WalkthroughsTab({
                                         }}
                                         className="w-full max-h-36 object-cover"
                                       />
-                                      {step.imageCaption && (
+                                      {stepImageCaption && (
                                         <span className="block px-1.5 py-0.5 text-[9px] text-slate-400 bg-black/50">
-                                          {step.imageCaption}
+                                          {stepImageCaption}
                                         </span>
                                       )}
                                     </span>
                                   )}
                                 </button>
+                                {adminStatus.isAdmin && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setEditingStepId(step.id);
+                                    }}
+                                    title="Edit step override (Admin)"
+                                    className="p-1 rounded border border-amber-400/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 shrink-0"
+                                  >
+                                    <Pencil className="w-2.5 h-2.5" aria-hidden="true" />
+                                  </button>
+                                )}
                                 {onPullOutMiniWalkthrough && (
                                   <button
                                     type="button"
@@ -978,6 +1011,16 @@ export function WalkthroughsTab({
         <div className="space-y-2">
           {filteredGuides.map((g) => renderGuideCard(g))}
         </div>
+      )}
+
+      {editingStepId && adminStatus.isAdmin && (
+        <DevOverrideEditorModal
+          entityType="walkthrough_step"
+          entityId={editingStepId}
+          heading="Walkthrough Step"
+          initial={contentOverrides.get(overrideKey('walkthrough_step', editingStepId))}
+          onClose={() => setEditingStepId(null)}
+        />
       )}
     </div>
   );

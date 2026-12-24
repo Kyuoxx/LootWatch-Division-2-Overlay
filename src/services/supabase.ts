@@ -2666,4 +2666,219 @@ export function subscribeMapPinOverrides(
   };
 }
 
+// =========================================================================
+// AUTHORIZED ADMINS (`app_admins`) & UNIFIED CONTENT OVERRIDES (`content_overrides`)
+// Server-side RLS ensures only rows in `app_admins` can INSERT/UPDATE/DELETE.
+// =========================================================================
+
+export type AppAdminRole = 'owner' | 'editor';
+
+export interface AppAdminStatus {
+  isAdmin: boolean;
+  role: AppAdminRole | null;
+  discordId: string | null;
+}
+
+export type ContentOverrideEntityType =
+  | 'map_pin'
+  | 'item'
+  | 'walkthrough_step'
+  | 'walkthrough_section';
+
+export interface ContentOverrideRow {
+  entity_type: ContentOverrideEntityType;
+  entity_id: string;
+  title?: string | null;
+  description?: string | null;
+  detail?: string | null;
+  icon_url?: string | null;
+  image_url?: string | null;
+  icon_kind?: string | null;
+  metadata?: Record<string, unknown>;
+  updated_by?: string | null;
+  updated_at?: string;
+}
+
+const CONTENT_OVERRIDES_CACHE_KEY = 'lootwatch_content_overrides_v1';
+
+/** Checks Supabase `app_admins` for the currently signed-in user. */
+export async function checkIsAppAdmin(): Promise<AppAdminStatus> {
+  const client = supabase;
+  if (!client) return { isAdmin: false, role: null, discordId: null };
+  try {
+    const {
+      data: { user },
+    } = await client.auth.getUser();
+    if (!user?.id) return { isAdmin: false, role: null, discordId: null };
+
+    const { data, error } = await client
+      .from('app_admins')
+      .select('role, discord_id')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (error || !data) {
+      return { isAdmin: false, role: null, discordId: null };
+    }
+    const role: AppAdminRole = data.role === 'owner' ? 'owner' : 'editor';
+    return {
+      isAdmin: true,
+      role,
+      discordId: typeof data.discord_id === 'string' ? data.discord_id : null,
+    };
+  } catch {
+    return { isAdmin: false, role: null, discordId: null };
+  }
+}
+
+export function loadCachedContentOverrides(): ContentOverrideRow[] {
+  try {
+    const raw = localStorage.getItem(CONTENT_OVERRIDES_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as ContentOverrideRow[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveCachedContentOverrides(rows: ContentOverrideRow[]): void {
+  try {
+    localStorage.setItem(CONTENT_OVERRIDES_CACHE_KEY, JSON.stringify(rows));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export async function fetchContentOverrides(
+  entityType?: ContentOverrideEntityType
+): Promise<ContentOverrideRow[]> {
+  const client = supabase;
+  if (!client) return loadCachedContentOverrides();
+  try {
+    let query = client.from('content_overrides').select('*');
+    if (entityType) query = query.eq('entity_type', entityType);
+    const { data, error } = await query;
+    if (error || !Array.isArray(data)) return loadCachedContentOverrides();
+    const rows = data as ContentOverrideRow[];
+    if (!entityType) saveCachedContentOverrides(rows);
+    return rows;
+  } catch {
+    return loadCachedContentOverrides();
+  }
+}
+
+export async function upsertContentOverride(
+  row: ContentOverrideRow
+): Promise<{ ok: boolean; error?: string }> {
+  const client = supabase;
+  if (!client) {
+    return { ok: false, error: 'Supabase is not configured in this environment.' };
+  }
+  try {
+    const {
+      data: { user },
+    } = await client.auth.getUser();
+    const payload = {
+      entity_type: row.entity_type,
+      entity_id: row.entity_id.trim(),
+      title: row.title ?? null,
+      description: row.description ?? null,
+      detail: row.detail ?? null,
+      icon_url: row.icon_url ?? null,
+      image_url: row.image_url ?? null,
+      icon_kind: row.icon_kind ?? null,
+      metadata: row.metadata ?? {},
+      updated_by: user?.id ?? null,
+      updated_at: new Date().toISOString(),
+    };
+    const { error } = await client
+      .from('content_overrides')
+      .upsert(payload, { onConflict: 'entity_type,entity_id' });
+    if (error) {
+      return { ok: false, error: error.message || 'Blocked by RLS or save failed.' };
+    }
+    const existing = loadCachedContentOverrides().filter(
+      (r) => !(r.entity_type === payload.entity_type && r.entity_id === payload.entity_id)
+    );
+    saveCachedContentOverrides([...existing, payload]);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+export async function deleteContentOverride(
+  entityType: ContentOverrideEntityType,
+  entityId: string
+): Promise<{ ok: boolean; error?: string }> {
+  const client = supabase;
+  if (!client) {
+    return { ok: false, error: 'Supabase is not configured in this environment.' };
+  }
+  try {
+    const { error } = await client
+      .from('content_overrides')
+      .delete()
+      .eq('entity_type', entityType)
+      .eq('entity_id', entityId);
+    if (error) return { ok: false, error: error.message || 'Delete failed.' };
+    const existing = loadCachedContentOverrides().filter(
+      (r) => !(r.entity_type === entityType && r.entity_id === entityId)
+    );
+    saveCachedContentOverrides(existing);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+export function subscribeContentOverrides(
+  onChange: (event: {
+    type: 'INSERT' | 'UPDATE' | 'DELETE';
+    row: ContentOverrideRow | null;
+    entityType?: ContentOverrideEntityType;
+    entityId?: string;
+  }) => void
+): () => void {
+  const client = supabase;
+  if (!client) return () => {};
+
+  const channel = client
+    .channel('content-overrides-live')
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'content_overrides',
+      },
+      (payload) => {
+        if (payload.eventType === 'DELETE') {
+          const oldRec = payload.old as Record<string, unknown> | null;
+          onChange({
+            type: 'DELETE',
+            row: null,
+            entityType: oldRec?.entity_type as ContentOverrideEntityType | undefined,
+            entityId: typeof oldRec?.entity_id === 'string' ? oldRec.entity_id : undefined,
+          });
+          return;
+        }
+        const rec = payload.new as ContentOverrideRow | null;
+        if (rec?.entity_type && rec?.entity_id) {
+          onChange({
+            type: payload.eventType === 'INSERT' ? 'INSERT' : 'UPDATE',
+            row: rec,
+          });
+        }
+      }
+    )
+    .subscribe();
+
+  return () => {
+    void client.removeChannel(channel);
+  };
+}
+
+
 

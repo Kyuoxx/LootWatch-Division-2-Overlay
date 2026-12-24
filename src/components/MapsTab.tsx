@@ -23,6 +23,12 @@ import dcRawData from '../data/dc-map-data.json';
 import nycRawData from '../data/nyc-map-data.json';
 import { findMapPinImage } from '../data/mapPinImages';
 import {
+  overrideKey,
+  useAppAdminStatus,
+  useContentOverrides,
+} from '../lib/contentOverrides';
+import { DevOverrideEditorModal } from './DevOverrideEditorModal';
+import {
   getCurrentUtc08ResetCycleId,
   getDailyResetCountdown,
   getPolarLightEventCountdown,
@@ -747,6 +753,9 @@ export function MapsTab({
   const [selectedPinId, setSelectedPinId] = useState<number | null>(null);
   const [zoomedPinImage, setZoomedPinImage] = useState<{ url: string; title: string } | null>(null);
   const [failedPinImageUrl, setFailedPinImageUrl] = useState<string | null>(null);
+  const [editingPinOverrideId, setEditingPinOverrideId] = useState<string | null>(null);
+  const adminStatus = useAppAdminStatus();
+  const contentOverrides = useContentOverrides();
   const [zoomUi, setZoomUi] = useState(1);
   const [isPanning, setIsPanning] = useState(false);
   const [imgLoadedSize, setImgLoadedSize] = useState<{ w: number; h: number } | null>(null);
@@ -2158,7 +2167,13 @@ export function MapsTab({
           const isSelectedDone = selectedPin.isPolarizer
             ? polarizerCheckedSet.has(selectedPin.loc.id)
             : checkedSet.has(selectedPin.loc.id);
-          const pinImageUrl = findMapPinImage(selectedPin.loc.title, selectedPin.loc.id);
+          const pinEntityId = `${activeMap.cloudMapId}:${selectedPin.overridePinId}`;
+          const pinOverride = contentOverrides.get(overrideKey('map_pin', pinEntityId));
+          const displayTitle = pinOverride?.title || selectedPin.loc.title;
+          const displayDescription = pinOverride?.description ?? selectedPin.loc.description;
+          const pinImageUrl =
+            pinOverride?.image_url ||
+            findMapPinImage(selectedPin.loc.title, selectedPin.loc.id);
           const showPinImage = Boolean(pinImageUrl && failedPinImageUrl !== pinImageUrl);
           return (
             <section
@@ -2184,7 +2199,7 @@ export function MapsTab({
                   </span>
                   <div className="min-w-0">
                     <h3 className="text-[11px] font-bold text-white leading-tight truncate">
-                      {selectedPin.loc.title}
+                      {displayTitle}
                     </h3>
                     <div className="text-[9px] font-mono text-cyan-300 truncate">
                       {selectedPin.loc.district ?? selectedPin.catTitle}
@@ -2205,14 +2220,14 @@ export function MapsTab({
                 <button
                   type="button"
                   onClick={() =>
-                    setZoomedPinImage({ url: pinImageUrl, title: selectedPin.loc.title })
+                    setZoomedPinImage({ url: pinImageUrl, title: displayTitle })
                   }
                   title="Click to zoom image"
                   className="w-full rounded border border-white/12 bg-black/50 overflow-hidden block hover:border-cyan-400/50 transition-colors cursor-zoom-in"
                 >
                   <img
                     src={pinImageUrl}
-                    alt={selectedPin.loc.title}
+                    alt={displayTitle}
                     loading="lazy"
                     decoding="async"
                     referrerPolicy="no-referrer"
@@ -2222,27 +2237,49 @@ export function MapsTab({
                 </button>
               )}
 
-              {selectedPin.loc.description && (
+              {displayDescription && (
                 <div className="text-[9.5px] text-slate-300 max-h-20 overflow-y-auto space-y-0.5">
-                  {renderSafeDescription(selectedPin.loc.description)}
+                  {renderSafeDescription(displayDescription)}
                 </div>
               )}
 
-              <button
-                type="button"
-                onClick={() => toggleCollected(selectedPin.loc.id, selectedPin.isPolarizer)}
-                className={`w-full inline-flex items-center justify-center gap-1 px-2 py-1 rounded text-[10px] font-semibold border transition-colors ${
-                  isSelectedDone
-                    ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-200 hover:bg-emerald-500/30'
-                    : 'bg-cyan-500/15 border-cyan-400/50 text-cyan-100 hover:bg-cyan-500/25'
-                }`}
-              >
-                <Check className="w-3 h-3" aria-hidden="true" />
-                <span>{isSelectedDone ? 'Completed ✓' : 'Mark Complete ✓'}</span>
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => toggleCollected(selectedPin.loc.id, selectedPin.isPolarizer)}
+                  className={`flex-1 inline-flex items-center justify-center gap-1 px-2 py-1 rounded text-[10px] font-semibold border transition-colors ${
+                    isSelectedDone
+                      ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-200 hover:bg-emerald-500/30'
+                      : 'bg-cyan-500/15 border-cyan-400/50 text-cyan-100 hover:bg-cyan-500/25'
+                  }`}
+                >
+                  <Check className="w-3 h-3" aria-hidden="true" />
+                  <span>{isSelectedDone ? 'Completed ✓' : 'Mark Complete ✓'}</span>
+                </button>
+                {adminStatus.isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setEditingPinOverrideId(pinEntityId)}
+                    title="Edit pin override (Admin)"
+                    className="px-2 py-1 rounded text-[9.5px] font-semibold border border-amber-400/60 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30 shrink-0"
+                  >
+                    Edit
+                  </button>
+                )}
+              </div>
             </section>
           );
         })()}
+
+        {editingPinOverrideId && adminStatus.isAdmin && (
+          <DevOverrideEditorModal
+            entityType="map_pin"
+            entityId={editingPinOverrideId}
+            heading="Map Pin"
+            initial={contentOverrides.get(overrideKey('map_pin', editingPinOverrideId))}
+            onClose={() => setEditingPinOverrideId(null)}
+          />
+        )}
 
         {/* Click-to-zoom lightbox for map pin thumbnail */}
         {zoomedPinImage && (
