@@ -50,13 +50,109 @@ body,
 }
 
 .hud-light {
-  filter: invert(0.92) hue-rotate(180deg);
+  color: #0F172A;
 }
 
-.hud-light img,
-.hud-light video,
-.hud-light canvas {
-  filter: invert(1) hue-rotate(180deg);
+/* Override dark Tailwind backgrounds to crisp light surfaces while keeping faction accents TRUE */
+.hud-light :is(
+  [class*="bg-[#090B"],
+  [class*="bg-[#0B0"],
+  [class*="bg-[#0D0"],
+  [class*="bg-[#0D1"],
+  [class*="bg-[#0E1"],
+  [class*="bg-[#0F1"],
+  [class*="bg-[#101"],
+  [class*="bg-[#111"],
+  [class*="bg-[#121"],
+  [class*="bg-[#131"],
+  [class*="bg-[#141"],
+  [class*="bg-[#161"]
+) {
+  background-color: rgba(255, 255, 255, 0.90) !important;
+}
+
+.hud-light :is(
+  [class*="bg-black/2"],
+  [class*="bg-black/3"],
+  [class*="bg-black/4"],
+  [class*="bg-black/5"]
+) {
+  background-color: rgba(15, 23, 42, 0.05) !important;
+}
+
+.hud-light :is([class*="bg-white/[0.0"], [class*="bg-white/5"], [class*="bg-white/10"]) {
+  background-color: rgba(15, 23, 42, 0.05) !important;
+}
+
+/* Crisp dark ink typography in Light Mode */
+.hud-light :is(.text-white, .text-slate-100, .text-slate-200) {
+  color: #0F172A !important;
+}
+
+.hud-light .text-slate-300 {
+  color: #334155 !important;
+}
+
+.hud-light :is(.text-slate-400, .text-slate-500) {
+  color: #475569 !important;
+}
+
+/* Keep white text inside solid saturated buttons/badges legible */
+.hud-light :is(
+  button[class*="bg-[var(--accent-color)]"],
+  button[class*="bg-red-"],
+  button[class*="bg-emerald-"],
+  button[class*="bg-blue-"],
+  button[class*="bg-purple-"],
+  button[class*="bg-amber-"]
+) {
+  color: #0F172A;
+}
+
+/* Subtle dark slate borders instead of invisible white borders */
+.hud-light :is([class*="border-white/"], [class*="border-white\\["]) {
+  border-color: rgba(15, 23, 42, 0.14) !important;
+}
+
+/* Prototype purple card readability in Light Mode */
+.hud-light [class*="bg-[#140F20]"],
+.hud-light [class*="bg-purple-950"] {
+  background-color: rgba(243, 232, 255, 0.92) !important;
+}
+
+.hud-light [class*="text-purple-100"],
+.hud-light [class*="text-purple-200"],
+.hud-light [class*="text-purple-300"] {
+  color: #6B21A8 !important;
+}
+
+.hud-light [class*="text-emerald-100"],
+.hud-light [class*="text-emerald-200"],
+.hud-light [class*="text-emerald-300"],
+.hud-light [class*="text-emerald-400"] {
+  color: #047857 !important;
+}
+
+.hud-light [class*="text-amber-100"],
+.hud-light [class*="text-amber-200"],
+.hud-light [class*="text-amber-300"] {
+  color: #B45309 !important;
+}
+
+.hud-light [class*="text-cyan-100"],
+.hud-light [class*="text-cyan-200"],
+.hud-light [class*="text-cyan-300"] {
+  color: #0E7490 !important;
+}
+
+.hud-light [class*="text-rose-100"],
+.hud-light [class*="text-rose-200"],
+.hud-light [class*="text-rose-300"] {
+  color: #BE123C !important;
+}
+
+.hud-light .hud-scroll {
+  scrollbar-color: rgba(15, 23, 42, 0.25) transparent;
 }
 
 .hud-reduced-motion *,
