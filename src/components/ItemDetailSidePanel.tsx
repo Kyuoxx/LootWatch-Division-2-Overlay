@@ -309,10 +309,11 @@ export function ItemDetailSidePanel({
   const contentOverrides = useContentOverrides();
   const itemOverride = contentOverrides.get(overrideKey('item', item.id));
 
-  const wikiRenderUrl = useMemo(
-    () => itemOverride?.image_url || findWikiItemRender(item.name),
-    [itemOverride?.image_url, item.name]
-  );
+  const blueprint = useMemo(() => getItemDetailBlueprint(item), [item]);
+  const wikiRenderUrl = useMemo(() => {
+    if (blueprint.kind !== 'weapon') return null;
+    return itemOverride?.image_url || findWikiItemRender(item.name);
+  }, [blueprint.kind, itemOverride?.image_url, item.name]);
 
   useEffect(() => {
     setShowAllTalents(false);
@@ -324,7 +325,6 @@ export function ItemDetailSidePanel({
     setRenderLoaded(false);
   }, [item.id, wikiRenderUrl]);
 
-  const blueprint = useMemo(() => getItemDetailBlueprint(item), [item]);
   const compareBlueprint = useMemo(
     () => (compareItem ? getItemDetailBlueprint(compareItem) : null),
     [compareItem]
