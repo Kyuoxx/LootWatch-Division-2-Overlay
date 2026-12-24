@@ -441,16 +441,30 @@ export function LootWatchHud({
   const isMapsWide =
     !isExpandedPanelView && activeTab === 'maps' && mapsWideMode;
 
-  const sidePanelExtensionWidth =
-    (isWalkthroughExpanded ? 380 : 0) +
-    (isBuildBreakdownOpen ? BUILD_BREAKDOWN_PANEL_WIDTH : 0) +
-    (isDetailOpen ? DETAIL_PANEL_WIDTH : 0) +
-    (isCompareInlineOpen ? COMPARE_PANEL_WIDTH : 0);
+  const stackGuideAndBuild =
+    Boolean(isWalkthroughExpanded && expandedWalkthrough) &&
+    Boolean(isBuildBreakdownOpen && selectedBreakdownBuild) &&
+    Boolean(isDetailOpen && selectedDetailItem);
 
-  const extensionWidth =
+  const sidePanelExtensionWidth = stackGuideAndBuild
+    ? 440 + DETAIL_PANEL_WIDTH + (isCompareInlineOpen ? COMPARE_PANEL_WIDTH : 0)
+    : (isWalkthroughExpanded ? 380 : 0) +
+      (isBuildBreakdownOpen ? BUILD_BREAKDOWN_PANEL_WIDTH : 0) +
+      (isDetailOpen ? DETAIL_PANEL_WIDTH : 0) +
+      (isCompareInlineOpen ? COMPARE_PANEL_WIDTH : 0);
+
+  const rawExtensionWidth =
     isExpandedPanelView || isMapsWide
       ? Math.max(0, Math.max(760, lockedBaseWidth) - lockedBaseWidth)
       : sidePanelExtensionWidth;
+  const maxTotalScreenWidth =
+    typeof window !== 'undefined' && window.screen?.availWidth
+      ? Math.round(window.screen.availWidth * 0.86)
+      : 1480;
+  const extensionWidth = Math.max(
+    0,
+    Math.min(rawExtensionWidth, Math.max(0, maxTotalScreenWidth - lockedBaseWidth))
+  );
 
   const extensionWidthRef = React.useRef(extensionWidth);
   extensionWidthRef.current = extensionWidth;
@@ -1364,44 +1378,86 @@ export function LootWatchHud({
           )}
         </div>
 
-        {/* Attached Side-by-Side Walkthrough Guide Extension (fixed non-resizable 380px column) */}
-        {isWalkthroughExpanded && expandedWalkthrough && (
+        {/* When Guide + Build + Item Detail are ALL open, collapse Guide & Build into a 1×2 vertical stack */}
+        {stackGuideAndBuild && expandedWalkthrough && selectedBreakdownBuild ? (
           <div
-            className="relative h-full shrink-0 border-l border-white/12 overflow-hidden flex flex-col"
-            style={{ width: `${Math.round(380 / uiScale)}px` }}
+            className="relative h-full shrink-0 border-l border-white/12 overflow-hidden flex flex-col divide-y divide-white/12"
+            style={{ width: `${Math.round(440 / uiScale)}px` }}
           >
-            <WalkthroughPopoutWindow
-              embedded
-              guide={expandedWalkthrough}
-              completedIds={walkthroughCompletedIds}
-              onToggleCompleted={onToggleWalkthroughCompleted}
-              initialOpacity={settings.opacity}
-              themeAccent={settings.themeAccent}
-              customThemeColor={settings.customThemeColor}
-              isPinnedOverride={isPinned}
-              onTogglePinOverride={onTogglePin}
-              onOpacityChange={(nextOp) => onUpdateSettings({ opacity: nextOp })}
-              onPullOutMiniWalkthrough={onPullOutMiniWalkthrough}
-              onClose={onCloseExpandedWalkthrough}
-              onMouseDownDrag={onMouseDownDrag}
-            />
+            <div className="h-1/2 min-h-0 overflow-hidden flex flex-col">
+              <WalkthroughPopoutWindow
+                embedded
+                guide={expandedWalkthrough}
+                completedIds={walkthroughCompletedIds}
+                onToggleCompleted={onToggleWalkthroughCompleted}
+                initialOpacity={settings.opacity}
+                themeAccent={settings.themeAccent}
+                customThemeColor={settings.customThemeColor}
+                isPinnedOverride={isPinned}
+                onTogglePinOverride={onTogglePin}
+                onOpacityChange={(nextOp) => onUpdateSettings({ opacity: nextOp })}
+                onPullOutMiniWalkthrough={onPullOutMiniWalkthrough}
+                onClose={onCloseExpandedWalkthrough}
+                onMouseDownDrag={onMouseDownDrag}
+              />
+            </div>
+            <div className="h-1/2 min-h-0 overflow-hidden flex flex-col">
+              <BuildBreakdownWindow
+                embedded
+                build={selectedBreakdownBuild}
+                opacity={Math.max(0.94, settings.opacity)}
+                themeAccent={settings.themeAccent}
+                customThemeColor={settings.customThemeColor}
+                festiveTheme={isFestive}
+                holidayPalette={resolvedHolidayTheme?.colors ?? null}
+                widthPx={Math.round(440 / uiScale)}
+                onInspectSideDetail={handleInspectBuildItemSideDetail}
+                onClose={handleCloseBuildBreakdown}
+              />
+            </div>
           </div>
-        )}
+        ) : (
+          <>
+            {/* Attached Side-by-Side Walkthrough Guide Extension (fixed non-resizable 380px column) */}
+            {isWalkthroughExpanded && expandedWalkthrough && (
+              <div
+                className="relative h-full shrink-0 border-l border-white/12 overflow-hidden flex flex-col"
+                style={{ width: `${Math.round(380 / uiScale)}px` }}
+              >
+                <WalkthroughPopoutWindow
+                  embedded
+                  guide={expandedWalkthrough}
+                  completedIds={walkthroughCompletedIds}
+                  onToggleCompleted={onToggleWalkthroughCompleted}
+                  initialOpacity={settings.opacity}
+                  themeAccent={settings.themeAccent}
+                  customThemeColor={settings.customThemeColor}
+                  isPinnedOverride={isPinned}
+                  onTogglePinOverride={onTogglePin}
+                  onOpacityChange={(nextOp) => onUpdateSettings({ opacity: nextOp })}
+                  onPullOutMiniWalkthrough={onPullOutMiniWalkthrough}
+                  onClose={onCloseExpandedWalkthrough}
+                  onMouseDownDrag={onMouseDownDrag}
+                />
+              </div>
+            )}
 
-        {/* Attached Side-by-Side Build Breakdown Extension (+480px right, matching Search pop-out) */}
-        {isBuildBreakdownOpen && selectedBreakdownBuild && (
-          <BuildBreakdownWindow
-            embedded
-            build={selectedBreakdownBuild}
-            opacity={Math.max(0.94, settings.opacity)}
-            themeAccent={settings.themeAccent}
-            customThemeColor={settings.customThemeColor}
-            festiveTheme={isFestive}
-            holidayPalette={resolvedHolidayTheme?.colors ?? null}
-            widthPx={Math.round(BUILD_BREAKDOWN_PANEL_WIDTH / uiScale)}
-            onInspectSideDetail={handleInspectBuildItemSideDetail}
-            onClose={handleCloseBuildBreakdown}
-          />
+            {/* Attached Side-by-Side Build Breakdown Extension (+480px right, matching Search pop-out) */}
+            {isBuildBreakdownOpen && selectedBreakdownBuild && (
+              <BuildBreakdownWindow
+                embedded
+                build={selectedBreakdownBuild}
+                opacity={Math.max(0.94, settings.opacity)}
+                themeAccent={settings.themeAccent}
+                customThemeColor={settings.customThemeColor}
+                festiveTheme={isFestive}
+                holidayPalette={resolvedHolidayTheme?.colors ?? null}
+                widthPx={Math.round(BUILD_BREAKDOWN_PANEL_WIDTH / uiScale)}
+                onInspectSideDetail={handleInspectBuildItemSideDetail}
+                onClose={handleCloseBuildBreakdown}
+              />
+            )}
+          </>
         )}
 
         {/* Attached Side-by-Side Item Detail & Stat Graph Extension (+340px right) */}
