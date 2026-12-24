@@ -465,33 +465,42 @@ export function findCustomTalentIcon(talentName: string): string | null {
   return null;
 }
 
-/** Looks up a weapon/gear/brand/gearset/skill icon. NEVER returns a talent icon for non-talent items. */
-export function findCustomDiv2Icon(name: string, slot?: string, category?: string): string | null {
+const PNG_ALLOWED_CATEGORIES = new Set([
+  'brand',
+  'gear_set',
+  'skill',
+  'specialization',
+  'talent',
+]);
+
+/**
+ * Looks up a crisp custom PNG icon ONLY for verified icon categories:
+ * Brand Sets, Gear Sets, Skills, Specializations, and Talents.
+ *
+ * Weapons, Exotics, Named Gear, Mods, and Caches always return `null` so
+ * `Division2AutoIcon` renders their accurate built-in vector silhouettes
+ * instead of mismatched buff-counter or crosshair-slash PNGs.
+ */
+export function findCustomDiv2Icon(
+  name: string,
+  _slot?: string,
+  category?: string
+): string | null {
+  if (!category || !PNG_ALLOWED_CATEGORIES.has(category)) {
+    return null;
+  }
   if (category === 'talent') {
     return findCustomTalentIcon(name);
   }
   const norm = normalizeIconName(name);
-  if (norm) {
-    const direct = CUSTOM_DIV2_ICONS[norm];
-    if (direct) return direct;
-    const alias = ITEM_ICON_ALIASES[norm];
-    if (alias && CUSTOM_DIV2_ICONS[alias]) return CUSTOM_DIV2_ICONS[alias];
-    const stripped = norm.replace(/^(the|perfect)\s+/, '');
-    if (stripped && CUSTOM_DIV2_ICONS[stripped]) return CUSTOM_DIV2_ICONS[stripped];
-  }
-  // Fall back to weapon class / armor slot icon (never talent icon)
-  if (slot) {
-    const normSlot = normalizeIconName(slot);
-    if (normSlot) {
-      if (CUSTOM_DIV2_ICONS[normSlot]) return CUSTOM_DIV2_ICONS[normSlot];
-      const slotAlias = ITEM_ICON_ALIASES[normSlot];
-      if (slotAlias && CUSTOM_DIV2_ICONS[slotAlias]) return CUSTOM_DIV2_ICONS[slotAlias];
-      for (const part of normSlot.split(' ')) {
-        if (CUSTOM_DIV2_ICONS[part]) return CUSTOM_DIV2_ICONS[part];
-        const partAlias = ITEM_ICON_ALIASES[part];
-        if (partAlias && CUSTOM_DIV2_ICONS[partAlias]) return CUSTOM_DIV2_ICONS[partAlias];
-      }
-    }
-  }
+  if (!norm) return null;
+  const direct = CUSTOM_DIV2_ICONS[norm];
+  if (direct) return direct;
+  const alias = ITEM_ICON_ALIASES[norm];
+  if (alias && CUSTOM_DIV2_ICONS[alias]) return CUSTOM_DIV2_ICONS[alias];
+  const stripped = norm.replace(/^(the|perfect)\s+/, '');
+  if (stripped && CUSTOM_DIV2_ICONS[stripped]) return CUSTOM_DIV2_ICONS[stripped];
+  const compact = stripped.replace(/\s+/g, '');
+  if (compact && CUSTOM_DIV2_ICONS[compact]) return CUSTOM_DIV2_ICONS[compact];
   return null;
 }

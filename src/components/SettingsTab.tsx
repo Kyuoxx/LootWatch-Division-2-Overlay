@@ -69,6 +69,8 @@ interface SettingsTabProps {
   onClearCache: () => void;
   onOpenChangelog: () => void;
   onOpenSetupWizard: () => void;
+  prototypeMode?: boolean;
+  onTogglePrototypeMode?: () => void;
   syncStatuses: {
     prototrack: FeedSyncStatus;
     divgaming: FeedSyncStatus;
@@ -130,6 +132,8 @@ export function SettingsTab({
   onClearCache,
   onOpenChangelog,
   onOpenSetupWizard,
+  prototypeMode = false,
+  onTogglePrototypeMode,
   syncStatuses,
   discordRpcStatus,
   updateState,
@@ -688,6 +692,73 @@ export function SettingsTab({
           </div>
         </div>
       </section>
+
+      {/* Prototype Gear Mode (Persistent Search & Item Detail Setting) */}
+      {onTogglePrototypeMode && (
+        <section
+          className={`rounded-md border p-3 space-y-2 transition-colors ${
+            prototypeMode
+              ? 'bg-purple-950/30 border-purple-400/55'
+              : 'bg-[#13161F] border-white/10'
+          }`}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-0.5 min-w-0">
+              <div className="flex items-center gap-2">
+                <h3
+                  className={`text-xs font-semibold ${
+                    prototypeMode ? 'text-purple-200' : 'text-white'
+                  }`}
+                >
+                  Prototype Gear Mode
+                </h3>
+                <span
+                  className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase border ${
+                    prototypeMode
+                      ? 'bg-purple-500/25 border-purple-400/60 text-purple-200'
+                      : 'bg-white/[0.05] border-white/15 text-slate-400'
+                  }`}
+                >
+                  {prototypeMode ? 'On · Purple' : 'Off · Standard'}
+                </span>
+              </div>
+              <p className="text-[10.5px] text-slate-300 leading-relaxed">
+                Switches eligible items in Search and Item Details to display their{' '}
+                <span className="font-semibold text-purple-300">Prototype</span> stats and
+                highlights them in Prototype Purple. Stays enabled across restarts until you
+                turn it off here.
+              </p>
+            </div>
+            <TacticalSwitch
+              checked={prototypeMode}
+              ariaLabel="Toggle Prototype Gear Mode"
+              onChange={onTogglePrototypeMode}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1.5 border-t border-white/[0.08] text-[10px]">
+            <div className="rounded bg-black/25 border border-white/[0.07] px-2.5 py-1.5 space-y-0.5">
+              <div className="font-semibold text-slate-200">
+                Non-Prototype (Standard Lv.40)
+              </div>
+              <div className="text-slate-400 leading-snug">
+                Normal drop rolls with standard Lv.40 stat caps and default rarity colors
+                (Exotic orange, Gear Set green, Named/High-End gold).
+              </div>
+            </div>
+            <div className="rounded bg-purple-950/35 border border-purple-400/35 px-2.5 py-1.5 space-y-0.5">
+              <div className="font-semibold text-purple-300">
+                Prototype Gear (1.5× Ceiling)
+              </div>
+              <div className="text-purple-100/80 leading-snug">
+                Higher Prototype ceiling rolls (up to 1.5× max cap). Every affected item
+                turns <span className="font-semibold text-purple-200">Prototype Purple</span>{' '}
+                and shows both Prototype &amp; Standard max rolls.
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* 2. Themes & Display (Faction/Hunter/Rogue Themes, Custom Theme, Opacity, UI Zoom, Window Size Presets) */}
       <section className="space-y-2">

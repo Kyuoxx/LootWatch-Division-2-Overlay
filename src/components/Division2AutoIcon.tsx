@@ -20,6 +20,7 @@ export interface Division2AutoIconProps {
   rarity?: string;
   modColor?: ModAttributeColor;
   isPerfect?: boolean;
+  isPrototype?: boolean;
   /** Kept optional for caller compatibility; icons render 100% locally as procedural SVGs. */
   remoteUrl?: string;
   size?: 'xs' | 'sm' | 'md' | 'lg';
@@ -174,6 +175,7 @@ export function Division2AutoIcon({
   rarity,
   modColor,
   isPerfect,
+  isPrototype = false,
   size = 'md',
   className = '',
 }: Division2AutoIconProps) {
@@ -211,6 +213,10 @@ export function Division2AutoIcon({
     setImgFailed(false);
   }, [customIconUrl]);
 
+  const accentColor = isPrototype ? '#C084FC' : resolved.accentColor;
+  const tintColor = isPrototype ? 'rgba(168, 85, 247, 0.18)' : resolved.tintColor;
+  const borderColor = isPrototype ? 'rgba(192, 132, 252, 0.65)' : resolved.borderColor;
+
   return (
     <div
       className={`relative ${dims.box} rounded-md flex items-center justify-center shrink-0 overflow-hidden border ${className}`}
@@ -220,9 +226,9 @@ export function Division2AutoIcon({
         minWidth: `${dims.boxPx}px`,
         minHeight: `${dims.boxPx}px`,
         flexShrink: 0,
-        backgroundColor: resolved.tintColor,
-        borderColor: resolved.borderColor,
-        color: resolved.accentColor,
+        backgroundColor: tintColor,
+        borderColor,
+        color: accentColor,
       }}
       title={name}
     >
@@ -243,7 +249,7 @@ export function Division2AutoIcon({
       ) : (
         <Division2EmblemSvg
           kind={resolved.kind}
-          color={resolved.accentColor}
+          color={accentColor}
           isPerfect={resolved.isPerfect}
           isNamed={resolved.isNamed}
           sizePx={dims.svgPx}

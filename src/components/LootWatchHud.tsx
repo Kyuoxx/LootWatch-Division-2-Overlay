@@ -1202,7 +1202,6 @@ export function LootWatchHud({
                     detailSourceTab === 'search' ? selectedDetailItem?.id ?? null : null
                   }
                   prototypeMode={prototypeMode}
-                  onTogglePrototypeMode={handleTogglePrototypeMode}
                   onSelectItem={handleSelectSearchItem}
                   onAddToWishlist={onAddCatalogItemToWishlist}
                 />
@@ -1286,6 +1285,8 @@ export function LootWatchHud({
                   isRefreshing={isRefreshing}
                   onResetDiscordPrompt={onResetDiscordPrompt}
                   onOpenSetupWizard={onOpenSetupWizard}
+                  prototypeMode={prototypeMode}
+                  onTogglePrototypeMode={handleTogglePrototypeMode}
                   onClearCache={onClearCache}
                   onOpenChangelog={() => setChangelogOpen(true)}
                   syncStatuses={syncStatuses}
