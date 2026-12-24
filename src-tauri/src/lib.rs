@@ -3329,7 +3329,11 @@ fn open_arcade_game_window(
         .unwrap_or((580.0, 48.0));
 
     if let Some(win) = app.get_webview_window("arcade-game") {
+        let was_visible = win.is_visible().unwrap_or(false);
         let _ = win.set_size(tauri::LogicalSize::new(target_w, target_h));
+        if !was_visible {
+            let _ = win.set_position(tauri::LogicalPosition::new(win_x, win_y));
+        }
         let _ = win.unminimize();
         apply_native_rounded_corners(&win, true);
         let _ = apply_native_window_opacity(&win, 0.96);
@@ -3343,7 +3347,7 @@ fn open_arcade_game_window(
     let win = WebviewWindowBuilder::new(
         &app,
         "arcade-game",
-        WebviewUrl::App("index.html?window=arcade-game".into()),
+        WebviewUrl::App("index.html".into()),
     )
     .title("LootWatch — Queue Arcade")
     .inner_size(target_w, target_h)

@@ -1213,6 +1213,20 @@ export function loadArcadeMatchPayload(): ArcadePopoutSessionPayload | null {
 
 export const ARCADE_MATCH_LOAD_EVENT = 'arcade-match-load';
 
+export function isArcadeGameWindowRuntime(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('window') === 'arcade-game') return true;
+    if (isTauriRuntime()) {
+      return getCurrentWindow().label === 'arcade-game';
+    }
+  } catch {
+    // ignore outside Tauri
+  }
+  return false;
+}
+
 export async function openArcadeGameWindow(
   payload: ArcadePopoutSessionPayload
 ): Promise<boolean> {

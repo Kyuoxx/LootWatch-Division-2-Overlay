@@ -26,6 +26,7 @@ import {
   getOverlayClickThrough,
   getOverlayVisible,
   getStartWithWindowsEnabled,
+  isArcadeGameWindowRuntime,
   isMiniPinWindowRuntime,
   isTauriRuntime,
   loadArcadeMatchPayload,
@@ -476,11 +477,12 @@ export default function App() {
     return new URLSearchParams(window.location.search).get('window');
   }, []);
   const isMiniPin = useMemo(() => isMiniPinWindowRuntime(), []);
+  const isArcadeGame = useMemo(() => isArcadeGameWindowRuntime(), []);
 
   if (isMiniPin || popoutRoute === 'mini-pin-window') {
     return <MiniPinWindow />;
   }
-  if (popoutRoute === 'arcade-game') {
+  if (isArcadeGame || popoutRoute === 'arcade-game') {
     return <ArcadeGamePopoutApp />;
   }
   if (popoutRoute === 'arcade-invite-toast') {
