@@ -38,6 +38,35 @@ body,
   scrollbar-color: var(--accent-scroll-thumb, rgba(255, 107, 0, 0.35)) transparent;
 }
 
+/* Rich faction-tinted surfaces & optional Light Mode */
+.hud-theme-shell {
+  background: var(--theme-bg, #0D0F14) !important;
+  color: var(--theme-text, #F1F5F9);
+}
+
+.hud-theme-shell > header,
+.hud-theme-shell header {
+  background: var(--theme-header-bg, transparent);
+}
+
+.hud-light {
+  filter: invert(0.92) hue-rotate(180deg);
+}
+
+.hud-light img,
+.hud-light video,
+.hud-light canvas {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+.hud-reduced-motion *,
+.hud-reduced-motion *::before,
+.hud-reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
 .hud-scroll::-webkit-scrollbar {
   width: 5px;
   height: 5px;

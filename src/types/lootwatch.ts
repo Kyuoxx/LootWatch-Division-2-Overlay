@@ -367,6 +367,7 @@ export type GameExitAction = 'hide' | 'exit';
 export interface OverlaySettings {
   settingsVersion?: number;
   themeAccent: ThemeAccentId;
+  colorMode?: 'dark' | 'light';
   customThemeColor?: string;
   festiveTheme?: boolean;
   holidayThemeOverride?: 'auto' | 'christmas' | 'new-year' | 'valentines' | 'anniversary' | 'independence' | 'halloween' | 'thanksgiving';
@@ -376,6 +377,7 @@ export interface OverlaySettings {
   uiScale: number;
   windowPreset: WindowSizePreset;
   density: DensityMode;
+  reduceAnimations?: boolean;
   staticTimerBar: boolean;
   autoRefreshOnReset: boolean;
   showLockedGameplayStrip: boolean;

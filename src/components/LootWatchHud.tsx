@@ -668,10 +668,11 @@ export function LootWatchHud({
     settings.themeAccent,
     settings.customThemeColor,
     isFestive,
-    resolvedHolidayTheme?.colors ?? null
+    resolvedHolidayTheme?.colors ?? null,
+    settings.colorMode ?? 'dark'
   );
   const accentColor = resolvedTheme.hex;
-  const compact = false;
+  const compact = settings.density === 'compact';
   const uiScale = Math.min(1.25, Math.max(0.8, settings.uiScale ?? 1));
 
   const handleOpenFriendsDrawer = () => {
@@ -876,7 +877,11 @@ export function LootWatchHud({
 
   return (
     <div
-      className={`relative overflow-hidden border box-border shadow-2xl ${
+      className={`hud-theme-shell relative overflow-hidden border box-border shadow-2xl ${
+        settings.colorMode === 'light' ? 'hud-light' : ''
+      } ${
+        settings.reduceAnimations ? 'hud-reduced-motion' : ''
+      } ${
         fullViewport
           ? `w-screen h-screen rounded-r-2xl rounded-l-none border-l-0 ${
               !drawerSlideOpen ? 'pointer-events-none' : ''

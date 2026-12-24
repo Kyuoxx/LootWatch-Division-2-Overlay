@@ -20,7 +20,10 @@ import {
   Sparkles,
   Loader2,
   Snowflake,
+  Sun,
+  Moon,
 } from 'lucide-react';
+import { useAppAdminStatus } from '../lib/contentOverrides';
 import {
   DEFAULT_DISCORD_CLIENT_ID,
   DEFAULT_OVERLAY_TOGGLE_HOTKEY,
@@ -141,6 +144,7 @@ export function SettingsTab({
   onInstallUpdate,
 }: SettingsTabProps) {
   const [showDiagnosticsDev, setShowDiagnosticsDev] = useState(false);
+  const adminStatus = useAppAdminStatus();
   const [cacheClearedMsg, setCacheClearedMsg] = useState(false);
   const [customThemeOpen, setCustomThemeOpen] = useState(
     () => settings.themeAccent === 'custom'
@@ -1025,39 +1029,80 @@ export function SettingsTab({
             </div>
           </div>
 
-          {/* Window Size Presets & Resize */}
-          <div className="space-y-1.5 pt-2 border-t border-white/[0.07]">
-            <div className="flex items-center justify-between gap-2 text-[11px]">
-              <div className="flex items-center gap-1.5 text-slate-200 font-medium">
-                <Maximize2 className="w-3.5 h-3.5 text-[var(--accent-color)]" />
-                <span>Window Size Presets</span>
+          {/* Color Mode (Dark / Light), Compact Density & Reduce Animations */}
+          <div className="space-y-2.5 pt-2 border-t border-white/[0.07]">
+            <div className="flex items-center justify-between gap-2">
+              <div className="space-y-0.5 min-w-0">
+                <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-200">
+                  {settings.colorMode === 'light' ? (
+                    <Sun className="w-3.5 h-3.5 text-amber-300" />
+                  ) : (
+                    <Moon className="w-3.5 h-3.5 text-[var(--accent-color)]" />
+                  )}
+                  <span>Appearance Mode</span>
+                </div>
+                <p className="text-[10px] text-slate-400 leading-snug">
+                  Switch between tactical Dark Mode and high-contrast Light Mode.
+                </p>
               </div>
-              <span className="text-[9.5px] text-slate-500">Drag edges anytime</span>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onUpdateSettings({ colorMode: 'dark' })}
+                  className={`px-2 py-1 rounded text-[10px] font-semibold border transition-colors ${
+                    (settings.colorMode ?? 'dark') === 'dark'
+                      ? 'bg-[var(--accent-color)]/20 border-[var(--accent-color)] text-white'
+                      : 'bg-black/30 border-white/10 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Dark
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onUpdateSettings({ colorMode: 'light' })}
+                  className={`px-2 py-1 rounded text-[10px] font-semibold border transition-colors ${
+                    settings.colorMode === 'light'
+                      ? 'bg-[var(--accent-color)]/20 border-[var(--accent-color)] text-white'
+                      : 'bg-black/30 border-white/10 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Light
+                </button>
+              </div>
             </div>
-            <div className="grid grid-cols-3 gap-1.5">
-              {SIZE_PRESET_ORDER.map((presetId) => {
-                const preset = WINDOW_SIZE_PRESETS[presetId];
-                const active = settings.windowPreset === presetId;
-                return (
-                  <button
-                    key={presetId}
-                    type="button"
-                    onClick={() => onSelectWindowPreset(presetId)}
-                    className={`px-2 py-1.5 rounded border text-center transition-colors ${
-                      active
-                        ? 'bg-[var(--accent-color)]/18 border-[var(--accent-color)] text-white'
-                        : 'bg-black/30 border-white/10 text-slate-300 hover:border-white/25 hover:text-white'
-                    }`}
-                  >
-                    <div className="text-[11px] font-semibold leading-tight">
-                      {preset.label}
-                    </div>
-                    <div className="font-mono text-[9.5px] tabular-nums text-slate-400 mt-0.5">
-                      {formatPresetDims(presetId)}
-                    </div>
-                  </button>
-                );
-              })}
+
+            <div className="flex items-start justify-between gap-3 pt-2 border-t border-white/[0.06]">
+              <div className="space-y-0.5 min-w-0">
+                <div className="text-[11px] font-medium text-slate-200">
+                  Compact Layout Density
+                </div>
+                <p className="text-[10px] text-slate-400 leading-snug">
+                  Tightens row spacing so more loot, timers, and alerts fit on screen at once.
+                </p>
+              </div>
+              <TacticalSwitch
+                checked={settings.density === 'compact'}
+                ariaLabel="Compact Layout Density"
+                onChange={(next) =>
+                  onUpdateSettings({ density: next ? 'compact' : 'standard' })
+                }
+              />
+            </div>
+
+            <div className="flex items-start justify-between gap-3 pt-2 border-t border-white/[0.06]">
+              <div className="space-y-0.5 min-w-0">
+                <div className="text-[11px] font-medium text-slate-200">
+                  Reduce Animations (Max FPS)
+                </div>
+                <p className="text-[10px] text-slate-400 leading-snug">
+                  Minimizes transitions and particle pulses for zero-distraction gameplay.
+                </p>
+              </div>
+              <TacticalSwitch
+                checked={Boolean(settings.reduceAnimations)}
+                ariaLabel="Reduce Animations"
+                onChange={(next) => onUpdateSettings({ reduceAnimations: next })}
+              />
             </div>
           </div>
 
@@ -1187,7 +1232,8 @@ export function SettingsTab({
             </div>
           </section>
 
-          {/* Developer */}
+          {/* Developer (Strictly locked behind Discord app_admins authorization) */}
+          {adminStatus.isAdmin && (
           <section className="space-y-2">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
               <Code2 className="w-3.5 h-3.5 text-[var(--accent-color)]" />
@@ -1350,6 +1396,7 @@ export function SettingsTab({
               </button>
             </div>
           </section>
+          )}
         </div>
       )}
 
