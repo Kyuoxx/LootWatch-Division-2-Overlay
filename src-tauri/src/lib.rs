@@ -3036,14 +3036,21 @@ fn apply_right_curved_region_width(
         if full_w == 0 || full_h == 0 {
             return;
         }
+        static LAST_RGN_W: AtomicI32 = AtomicI32::new(-1);
+        static LAST_RGN_H: AtomicI32 = AtomicI32::new(-1);
         let w = visible_width_px.clamp(1, full_w);
+        if LAST_RGN_W.load(Ordering::Relaxed) == w && LAST_RGN_H.load(Ordering::Relaxed) == full_h {
+            return;
+        }
+        LAST_RGN_W.store(w, Ordering::Relaxed);
+        LAST_RGN_H.store(full_h, Ordering::Relaxed);
         let raw_r = ((radius_logical as f64) * scale).round() as i32;
         let r = raw_r.min((w / 2).max(1)).min((full_h / 2).max(1));
         let hwnd = HWND(raw_hwnd.0 as *mut core::ffi::c_void);
         unsafe {
             // Shifting left bound to -r keeps the left edge strictly flat while curving top-right & bottom-right.
             let rgn = CreateRoundRectRgn(-r, 0, w + 1, full_h + 1, r * 2, r * 2);
-            let _ = SetWindowRgn(hwnd, rgn, true);
+            let _ = SetWindowRgn(hwnd, rgn, false);
         }
     }
 
@@ -3732,14 +3739,16 @@ pub fn run() {
                             if ext <= 0.0
                                 && !state.is_animating_visibility.load(Ordering::SeqCst)
                                 && !state.restoring_bounds.load(Ordering::SeqCst)
-                                && ((lw - locked_base_w).abs() > 2.0 || lh > max_allowed_h + 1.0)
+                                && (lw > max_base_w + 2.0 || lh > max_allowed_h + 2.0)
                             {
-                                // Vertical resize only: keep width strictly locked to the saved base width.
+                                let target_w = locked_base_w.min(max_base_w);
                                 let clamped_h = lh.min(max_allowed_h).max(MIN_PERSIST_HEIGHT);
+                                state.restoring_bounds.store(true, Ordering::SeqCst);
                                 let _ = main_win.set_size(tauri::LogicalSize::new(
-                                    locked_base_w,
+                                    target_w,
                                     clamped_h,
                                 ));
+                                state.restoring_bounds.store(false, Ordering::SeqCst);
                             }
                             if lw >= MIN_PERSIST_WIDTH && lh >= MIN_PERSIST_HEIGHT {
                                 apply_right_curved_region(&main_win, 16);
