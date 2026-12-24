@@ -778,46 +778,6 @@ export function ItemDetailSidePanel({
             </div>
           )}
 
-          {/* Blatant Item Core Callout Banner */}
-          {blueprint.coreType && coreStyle && (
-            <div
-              className={`flex items-center justify-between gap-2 px-3 py-2 rounded border ${coreStyle.container}`}
-              role="status"
-              aria-label={blueprint.coreBannerText}
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                {blueprint.coreType === 'Red' && (
-                  <Flame className="w-4 h-4 text-red-400 shrink-0" aria-hidden="true" />
-                )}
-                {blueprint.coreType === 'Blue' && (
-                  <Shield className="w-4 h-4 text-blue-400 shrink-0" aria-hidden="true" />
-                )}
-                {blueprint.coreType === 'Yellow' && (
-                  <Zap className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
-                )}
-                {blueprint.coreType === 'Omni' && (
-                  <span className="flex items-center gap-0.5 shrink-0" aria-hidden="true">
-                    <span className="w-2.5 h-2.5 rounded-full bg-red-500 ring-1 ring-black/40" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-blue-500 ring-1 ring-black/40" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400 ring-1 ring-black/40" />
-                  </span>
-                )}
-                <div className="min-w-0">
-                  <div
-                    className={`text-[11.5px] font-extrabold tracking-wide uppercase truncate ${coreStyle.text}`}
-                    style={{ fontFamily: 'var(--font-display)' }}
-                  >
-                    {blueprint.coreBannerText}
-                  </div>
-                </div>
-              </div>
-              <span
-                className={`w-2.5 h-2.5 rounded-full shrink-0 ${coreStyle.dot}`}
-                aria-hidden="true"
-              />
-            </div>
-          )}
-
           {/* Collapsible "Where to Find ▾" Pull-Out Checklist */}
           <div className="rounded bg-[#111816]/85 border border-emerald-500/30 overflow-hidden">
             <button
@@ -1551,13 +1511,100 @@ export function ItemDetailSidePanel({
                       </span>
                     </div>
                   </div>
-                  <span
-                    className={`font-mono tabular-nums font-semibold shrink-0 text-right ${
-                      ATTR_COLOR_TEXT[attr.color]
-                    }`}
-                  >
-                    {attr.maxRoll}
-                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {attr.rerollable && (() => {
+                      const n = attr.name.toLowerCase();
+                      const itemCtx = `${item.name} ${item.subtype ?? ''}`.toLowerCase();
+                      const isHeadshotItem =
+                        /marksman|mmr|sniper|airaldi|habsburg|hotshot|headhunter|white death|nemesis|mantis/.test(itemCtx);
+                      const isHealerItem =
+                        /alps|future initiative|repair|healer|measured assembly/.test(itemCtx);
+                      const isStatusItem =
+                        /eclipse|golan|vile|status|electrique/.test(itemCtx);
+
+                      let grade: 'S+' | 'S' | 'A' | 'B' | 'C' = 'B';
+                      let tip = 'Solid situational roll';
+
+                      if (blueprint.kind === 'weapon') {
+                        if (n.includes('out of cover') || n.includes('dttoc')) {
+                          grade = 'S+'; tip = 'Best in Slot (BiS) multiplicative damage roll';
+                        } else if (isHeadshotItem && n.includes('headshot')) {
+                          grade = 'S+'; tip = 'Best in Slot (BiS) for headshot/sniper builds';
+                        } else if (n.includes('damage to armor')) {
+                          grade = 'S'; tip = 'Top-tier vs plated enemies & Legendaries';
+                        } else if (n.includes('crit') || n.includes('headshot')) {
+                          grade = 'A'; tip = 'Strong DPS roll';
+                        } else if (n.includes('rate of fire') || n.includes('mag') || n.includes('health damage') || n.includes('reload') || n.includes('stability') || n.includes('accuracy')) {
+                          grade = 'B'; tip = 'Solid handling/utility roll';
+                        } else {
+                          grade = 'C'; tip = 'Niche / situational roll';
+                        }
+                      } else if (blueprint.coreType === 'Yellow') {
+                        if (isHealerItem && n.includes('repair')) {
+                          grade = 'S+'; tip = 'Best in Slot (BiS) healer attribute';
+                        } else if (isStatusItem && n.includes('status')) {
+                          grade = 'S+'; tip = 'Best in Slot (BiS) status attribute';
+                        } else if (n.includes('skill damage') || n.includes('skill haste')) {
+                          grade = 'S+'; tip = 'Best in Slot (BiS) skill attribute';
+                        } else if (n.includes('status') || n.includes('repair')) {
+                          grade = 'S'; tip = 'Top-tier specialist skill roll';
+                        } else if (n.includes('duration')) {
+                          grade = 'A'; tip = 'Strong utility skill roll';
+                        } else {
+                          grade = 'B'; tip = 'Situational off-core roll';
+                        }
+                      } else if (blueprint.coreType === 'Blue') {
+                        if (n.includes('hazard') || n.includes('armor regen')) {
+                          grade = 'S+'; tip = 'Best in Slot (BiS) survivability attribute';
+                        } else if (n.includes('explosive') || n.includes('protection')) {
+                          grade = 'S'; tip = 'Top-tier defensive roll';
+                        } else if (n.includes('crit') || n.includes('handling')) {
+                          grade = 'A'; tip = 'Strong bruiser/hybrid roll';
+                        } else if (n.includes('health')) {
+                          grade = 'C'; tip = 'Low-value compared to Armor Regen/HazPro';
+                        }
+                      } else {
+                        if (isHeadshotItem && n.includes('headshot')) {
+                          grade = 'S+'; tip = 'Best in Slot (BiS) headshot roll';
+                        } else if (n.includes('crit hit damage') || n.includes('crit hit chance') || n.includes('chd') || n.includes('chc')) {
+                          grade = 'S+'; tip = 'Best in Slot (BiS) Red DPS roll';
+                        } else if (n.includes('headshot') || n.includes('weapon handling')) {
+                          grade = 'A'; tip = 'Strong precision / handling roll';
+                        } else if (n.includes('armor regen') || n.includes('hazard')) {
+                          grade = 'B'; tip = 'Good survivability splash roll';
+                        } else {
+                          grade = 'C'; tip = 'Situational roll for pure DPS';
+                        }
+                      }
+
+                      const badgeCls =
+                        grade === 'S+'
+                          ? 'bg-amber-500/25 border-amber-400/75 text-amber-200'
+                          : grade === 'S'
+                            ? 'bg-emerald-500/20 border-emerald-400/65 text-emerald-300'
+                            : grade === 'A'
+                              ? 'bg-sky-500/20 border-sky-400/60 text-sky-300'
+                              : grade === 'B'
+                                ? 'bg-slate-500/20 border-slate-400/45 text-slate-300'
+                                : 'bg-zinc-600/20 border-zinc-500/40 text-zinc-400';
+
+                      return (
+                        <span
+                          title={tip}
+                          className={`px-1 py-0.2 rounded border font-mono text-[8.5px] font-extrabold leading-tight shrink-0 ${badgeCls}`}
+                        >
+                          {grade}
+                        </span>
+                      );
+                    })()}
+                    <span
+                      className={`font-mono tabular-nums font-semibold shrink-0 text-right ${
+                        ATTR_COLOR_TEXT[attr.color]
+                      }`}
+                    >
+                      {attr.maxRoll}
+                    </span>
+                  </div>
                 </div>
               ))}
             </div>
