@@ -21,6 +21,7 @@ import {
 import { Division2AutoIcon } from './Division2AutoIcon';
 import { findCustomTalentIcon } from './icons/customDiv2Icons';
 import { findWikiItemRender } from '../data/wikiItemRenders';
+import { getSetBonusIntel } from '../data/setIntelHelper';
 import {
   overrideKey,
   useAppAdminStatus,
@@ -310,6 +311,7 @@ export function ItemDetailSidePanel({
   const itemOverride = contentOverrides.get(overrideKey('item', item.id));
 
   const blueprint = useMemo(() => getItemDetailBlueprint(item), [item]);
+  const setIntel = useMemo(() => getSetBonusIntel(item), [item]);
   const wikiRenderUrl = useMemo(() => {
     if (blueprint.kind !== 'weapon') return null;
     return itemOverride?.image_url || findWikiItemRender(item.name);
@@ -857,6 +859,89 @@ export function ItemDetailSidePanel({
             )}
           </div>
         </section>
+
+        {/* 1b. Complete Brand Set & Gear Set Bonuses, Weapon Synergy, Core & Popularity Grade */}
+        {setIntel && (
+          <section className="rounded-md border border-white/15 bg-[#0F131C] overflow-hidden">
+            <div className="px-3 py-1.5 bg-white/[0.05] border-b border-white/10 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold tracking-wide text-white">
+                {setIntel.kind === 'brand' ? 'Brand Set Bonuses' : 'Gear Set Bonuses'}
+              </span>
+              {setIntel.popularityGrade && (
+                <span
+                  title={setIntel.popularityNote}
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-mono text-[9.5px] font-bold border shrink-0 ${
+                    setIntel.popularityGrade === 'S'
+                      ? 'bg-amber-500/20 border-amber-400/60 text-amber-300'
+                      : setIntel.popularityGrade === 'A'
+                        ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300'
+                        : setIntel.popularityGrade === 'B'
+                          ? 'bg-sky-500/20 border-sky-400/60 text-sky-300'
+                          : 'bg-slate-500/20 border-slate-400/50 text-slate-300'
+                  }`}
+                >
+                  <span>Meta Grade</span>
+                  <span className="text-[11px] font-extrabold">{setIntel.popularityGrade}</span>
+                </span>
+              )}
+            </div>
+
+            <div className="p-2.5 space-y-2 text-[10.5px]">
+              {/* Piece-by-Piece Bonuses (1pc/2pc/3pc or 2pc/3pc/4pc Talent) */}
+              <div className="divide-y divide-white/[0.07] rounded border border-white/[0.08] bg-black/25">
+                {setIntel.pieceBonuses.map((bonus) => (
+                  <div key={bonus.label} className="px-2.5 py-1.5 flex items-start gap-2">
+                    <span className="font-mono font-bold text-[9.5px] text-[var(--accent-color)] whitespace-nowrap shrink-0 w-16 pt-0.5">
+                      {bonus.label}
+                    </span>
+                    <span className="text-slate-100 leading-snug flex-1 min-w-0">
+                      {bonus.text}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Weapon Type & Core Utilization */}
+              <div className="grid grid-cols-2 gap-1.5">
+                <div className="px-2 py-1.5 rounded border border-white/[0.08] bg-black/25 min-w-0">
+                  <div className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
+                    Best Weapons
+                  </div>
+                  <div className="text-[10.5px] font-semibold text-white leading-snug mt-0.5">
+                    {setIntel.weaponSynergy}
+                  </div>
+                </div>
+                <div className="px-2 py-1.5 rounded border border-white/[0.08] bg-black/25 min-w-0">
+                  <div className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
+                    Core Fit
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[10.5px] font-semibold text-white leading-snug mt-0.5">
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        setIntel.coreTone === 'red'
+                          ? 'bg-red-500'
+                          : setIntel.coreTone === 'blue'
+                            ? 'bg-blue-500'
+                            : setIntel.coreTone === 'yellow'
+                              ? 'bg-amber-400'
+                              : 'bg-cyan-400'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{setIntel.coreLabel}</span>
+                  </div>
+                </div>
+              </div>
+
+              {setIntel.popularityNote && (
+                <p className="text-[10px] text-slate-300 leading-snug pt-0.5">
+                  <span className="font-semibold text-slate-200">Popularity:</span>{' '}
+                  {setIntel.popularityNote}
+                </p>
+              )}
+            </div>
+          </section>
+        )}
 
         {/* 2. Wiki-Style Core Statistics Table (At-a-Glance + Expandable Bars + Optional Mods Pull-Out) */}
         <section className="rounded-md border border-white/15 bg-[#0B0E14] overflow-hidden">
