@@ -99,6 +99,7 @@ pub struct OverlayState {
     pub focus_blur_generation: AtomicU64,
     pub visibility_anim_gen: AtomicU64,
     pub is_animating_visibility: AtomicBool,
+    pub current_reveal_width: AtomicI32,
     pub target_opacity: Mutex<f64>,
     pub discord_rpc_enabled: AtomicBool,
     pub discord_client_id: Mutex<String>,
@@ -143,6 +144,7 @@ impl Default for OverlayState {
             focus_blur_generation: AtomicU64::new(0),
             visibility_anim_gen: AtomicU64::new(0),
             is_animating_visibility: AtomicBool::new(false),
+            current_reveal_width: AtomicI32::new(0),
             target_opacity: Mutex::new(0.88),
             discord_rpc_enabled: AtomicBool::new(true),
             discord_client_id: Mutex::new(DISCORD_RPC_CLIENT_ID.to_string()),
@@ -882,28 +884,30 @@ fn hide_main_window_on_focus_loss(app: &tauri::AppHandle, window: &WebviewWindow
     let _ = app.emit("overlay-visibility-changed", false);
 }
 
-/// Slides the main overlay smoothly off the LEFT edge of the screen (`target_x -> target_x - width`)
-/// using pure Win32 `SetWindowPos` (zero Chromium repaints, zero black screen flash), then hides it.
+/// Retracts the main overlay cleanly BACK into the left bezel using a curved-right-edge
+/// Win32 `SetWindowRgn` wipe + smooth opacity ease. The window stays stationary on the
+/// primary monitor so it NEVER bleeds onto a second monitor to the left.
 fn hide_main_window_with_fade(app: &tauri::AppHandle, window: &WebviewWindow) {
     capture_and_save_main_bounds(app, window);
     let state = app.state::<OverlayState>();
     state.focus_blur_generation.fetch_add(1, Ordering::SeqCst);
     let gen = state.visibility_anim_gen.fetch_add(1, Ordering::SeqCst) + 1;
+    let was_animating = state.is_animating_visibility.load(Ordering::SeqCst);
+    let full_w = window.outer_size().map(|s| s.width as i32).unwrap_or(540).max(1);
+    let start_w = if was_animating {
+        state.current_reveal_width.load(Ordering::SeqCst).clamp(1, full_w)
+    } else {
+        full_w
+    };
+    let target_opacity = state
+        .target_opacity
+        .lock()
+        .map(|g| *g)
+        .unwrap_or(0.88)
+        .clamp(0.4, 1.0);
     state.overlay_visible.store(false, Ordering::SeqCst);
     state.is_animating_visibility.store(true, Ordering::SeqCst);
     let _ = app.emit("overlay-visibility-changed", false);
-
-    let scale = window.scale_factor().unwrap_or(1.0).max(0.5);
-    let (wx, _wy, _ww, _wh) = primary_work_area_logical(app);
-    let target_x_px = (wx * scale).round() as i32;
-    let width_px = window.outer_size().map(|s| s.width as i32).unwrap_or(540);
-    let cur_pos = window
-        .outer_position()
-        .map(|p| (p.x, p.y))
-        .unwrap_or((target_x_px, 0));
-    let start_x_px = cur_pos.0;
-    let end_x_px = target_x_px - width_px;
-    let fixed_y_px = cur_pos.1;
 
     let app_handle = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -917,16 +921,24 @@ fn hide_main_window_with_fade(app: &tauri::AppHandle, window: &WebviewWindow) {
                 return;
             }
             let p = step as f64 / STEPS as f64;
-            // Smooth cubic ease-in retraction back into the left edge
-            let eased = p * p * p;
-            let nx = start_x_px + ((end_x_px - start_x_px) as f64 * eased).round() as i32;
+            // Smooth cubic ease-in retraction into the left seam
+            let remaining = 1.0 - (p * p * p);
+            let cur_w = ((start_w as f64) * remaining).round().max(1.0) as i32;
+            let alpha_u8 = (target_opacity * (0.25 + 0.75 * remaining) * 255.0)
+                .round()
+                .clamp(0.0, 255.0) as u8;
+            app_handle
+                .state::<OverlayState>()
+                .current_reveal_width
+                .store(cur_w, Ordering::SeqCst);
             let h = app_handle.clone();
             let _ = app_handle.run_on_main_thread(move || {
                 if let Some(main_win) = h.get_webview_window("main") {
-                    move_window_pos_physical(&main_win, nx, fixed_y_px);
+                    apply_right_curved_region_width(&main_win, cur_w, 16);
+                    let _ = set_window_alpha_raw(&main_win, alpha_u8);
                 }
             });
-            tokio::time::sleep(Duration::from_millis(11)).await;
+            tokio::time::sleep(Duration::from_millis(10)).await;
         }
         let cur_gen = app_handle
             .state::<OverlayState>()
@@ -937,25 +949,26 @@ fn hide_main_window_with_fade(app: &tauri::AppHandle, window: &WebviewWindow) {
             let _ = app_handle.run_on_main_thread(move || {
                 if let Some(main_win) = hide_handle.get_webview_window("main") {
                     let _ = main_win.hide();
-                    move_window_pos_physical(&main_win, target_x_px, fixed_y_px);
+                    apply_right_curved_region(&main_win, 16);
+                    let _ = apply_native_window_opacity(&main_win, target_opacity);
                 }
-                hide_handle
-                    .state::<OverlayState>()
-                    .is_animating_visibility
-                    .store(false, Ordering::SeqCst);
+                let st = hide_handle.state::<OverlayState>();
+                st.current_reveal_width.store(0, Ordering::SeqCst);
+                st.is_animating_visibility.store(false, Ordering::SeqCst);
                 refocus_division2_window(&hide_handle);
             });
         }
     });
 }
 
-/// Smoothly pulls the main overlay out from off-screen LEFT (`target_x - width -> target_x`)
-/// using pure Win32 `SetWindowPos` + cubic ease-out. Zero black flash, silky 60fps glide.
+/// Smoothly expands the main overlay OUT from the left edge of the primary monitor using a
+/// curved-right-edge Win32 `SetWindowRgn` wipe + subtle opacity ease. Never moves onto a
+/// second monitor, never flashes black, and reverses cleanly if toggled mid-animation.
 fn show_main_window_with_focus(app: &tauri::AppHandle, window: &WebviewWindow) {
     let state = app.state::<OverlayState>();
     state.focus_blur_generation.fetch_add(1, Ordering::SeqCst);
     let gen = state.visibility_anim_gen.fetch_add(1, Ordering::SeqCst) + 1;
-    let was_visible = window.is_visible().unwrap_or(false)
+    let was_animating = window.is_visible().unwrap_or(false)
         && state.is_animating_visibility.load(Ordering::SeqCst);
     let target_opacity = state
         .target_opacity
@@ -966,28 +979,23 @@ fn show_main_window_with_focus(app: &tauri::AppHandle, window: &WebviewWindow) {
     state.overlay_visible.store(true, Ordering::SeqCst);
     state.is_animating_visibility.store(true, Ordering::SeqCst);
 
-    if !was_visible {
+    if !was_animating {
         apply_saved_bounds_to_main(app, window);
     }
 
-    let scale = window.scale_factor().unwrap_or(1.0).max(0.5);
-    let (wx, _wy, _ww, _wh) = primary_work_area_logical(app);
-    let target_x_px = (wx * scale).round() as i32;
-    let width_px = window.outer_size().map(|s| s.width as i32).unwrap_or(540);
-    let cur_pos = window
-        .outer_position()
-        .map(|p| (p.x, p.y))
-        .unwrap_or((target_x_px, 0));
-    let fixed_y_px = cur_pos.1;
-    let start_x_px = if was_visible {
-        cur_pos.0
+    let full_w = window.outer_size().map(|s| s.width as i32).unwrap_or(540).max(1);
+    let start_w = if was_animating {
+        state.current_reveal_width.load(Ordering::SeqCst).clamp(1, full_w)
     } else {
-        target_x_px - width_px
+        1
     };
+    state.current_reveal_width.store(start_w, Ordering::SeqCst);
 
-    let _ = apply_native_window_opacity(window, target_opacity);
-    apply_right_curved_region(window, 16);
-    move_window_pos_physical(window, start_x_px, fixed_y_px);
+    let start_alpha = (target_opacity * (if was_animating { 0.85 } else { 0.25 }) * 255.0)
+        .round()
+        .clamp(0.0, 255.0) as u8;
+    apply_right_curved_region_width(window, start_w, 16);
+    let _ = set_window_alpha_raw(window, start_alpha);
     let _ = window.unminimize();
     let _ = window.show();
     let _ = window.set_always_on_top(true);
@@ -1008,17 +1016,25 @@ fn show_main_window_with_focus(app: &tauri::AppHandle, window: &WebviewWindow) {
                 return;
             }
             let p = step as f64 / STEPS as f64;
-            // Smooth cubic ease-out pull-out from the left edge
-            let eased = 1.0 - (1.0 - p).powi(3);
-            let nx = start_x_px + ((target_x_px - start_x_px) as f64 * eased).round() as i32;
+            // Smooth quintic ease-out pull-out from the left seam
+            let eased = 1.0 - (1.0 - p).powi(4);
+            let cur_w = start_w + ((full_w - start_w) as f64 * eased).round() as i32;
+            let alpha_u8 = (target_opacity * (0.25 + 0.75 * eased) * 255.0)
+                .round()
+                .clamp(0.0, 255.0) as u8;
+            app_handle
+                .state::<OverlayState>()
+                .current_reveal_width
+                .store(cur_w, Ordering::SeqCst);
             let h = app_handle.clone();
             let _ = app_handle.run_on_main_thread(move || {
                 if let Some(main_win) = h.get_webview_window("main") {
-                    move_window_pos_physical(&main_win, nx, fixed_y_px);
+                    apply_right_curved_region_width(&main_win, cur_w, 16);
+                    let _ = set_window_alpha_raw(&main_win, alpha_u8);
                 }
             });
             if step < STEPS {
-                tokio::time::sleep(Duration::from_millis(12)).await;
+                tokio::time::sleep(Duration::from_millis(11)).await;
             }
         }
         let cur_gen = app_handle
@@ -1029,12 +1045,12 @@ fn show_main_window_with_focus(app: &tauri::AppHandle, window: &WebviewWindow) {
             let end_handle = app_handle.clone();
             let _ = app_handle.run_on_main_thread(move || {
                 if let Some(main_win) = end_handle.get_webview_window("main") {
-                    move_window_pos_physical(&main_win, target_x_px, fixed_y_px);
+                    apply_right_curved_region(&main_win, 16);
+                    let _ = apply_native_window_opacity(&main_win, target_opacity);
                 }
-                end_handle
-                    .state::<OverlayState>()
-                    .is_animating_visibility
-                    .store(false, Ordering::SeqCst);
+                let st = end_handle.state::<OverlayState>();
+                st.current_reveal_width.store(full_w, Ordering::SeqCst);
+                st.is_animating_visibility.store(false, Ordering::SeqCst);
             });
         }
     });
@@ -2996,9 +3012,13 @@ fn move_window_pos_physical(window: &WebviewWindow, x: i32, y: i32) {
     }
 }
 
-/// Clips the main left-docked window so ONLY the RIGHT side (top-right & bottom-right corners)
-/// is smoothly curved while the LEFT edge stays completely flat against `x = 0`.
-fn apply_right_curved_region(window: &WebviewWindow, radius_logical: i32) {
+/// Clips the main left-docked window to a custom physical width (`visible_width_px`) with
+/// ONLY the RIGHT side smoothly curved while keeping the LEFT edge flush against `x = 0`.
+fn apply_right_curved_region_width(
+    window: &WebviewWindow,
+    visible_width_px: i32,
+    radius_logical: i32,
+) {
     #[cfg(target_os = "windows")]
     {
         use windows::Win32::Foundation::HWND;
@@ -3011,28 +3031,32 @@ fn apply_right_curved_region(window: &WebviewWindow, radius_logical: i32) {
             return;
         };
         let scale = window.scale_factor().unwrap_or(1.0).max(0.5);
-        let r = ((radius_logical as f64) * scale).round() as i32;
-        if r <= 0 || size.width == 0 || size.height == 0 {
+        let full_w = size.width as i32;
+        let full_h = size.height as i32;
+        if full_w == 0 || full_h == 0 {
             return;
         }
+        let w = visible_width_px.clamp(1, full_w);
+        let raw_r = ((radius_logical as f64) * scale).round() as i32;
+        let r = raw_r.min((w / 2).max(1)).min((full_h / 2).max(1));
         let hwnd = HWND(raw_hwnd.0 as *mut core::ffi::c_void);
         unsafe {
             // Shifting left bound to -r keeps the left edge strictly flat while curving top-right & bottom-right.
-            let rgn = CreateRoundRectRgn(
-                -r,
-                0,
-                size.width as i32 + 1,
-                size.height as i32 + 1,
-                r * 2,
-                r * 2,
-            );
+            let rgn = CreateRoundRectRgn(-r, 0, w + 1, full_h + 1, r * 2, r * 2);
             let _ = SetWindowRgn(hwnd, rgn, true);
         }
     }
 
     #[cfg(not(target_os = "windows"))]
     {
-        let _ = (window, radius_logical);
+        let _ = (window, visible_width_px, radius_logical);
+    }
+}
+
+/// Clips the main left-docked window at its full outer width with curved right corners.
+fn apply_right_curved_region(window: &WebviewWindow, radius_logical: i32) {
+    if let Ok(size) = window.outer_size() {
+        apply_right_curved_region_width(window, size.width as i32, radius_logical);
     }
 }
 
