@@ -23,6 +23,7 @@ import {
 } from '../data/itemDetailEnricher';
 import { computeStatDelta } from './ItemDetailSidePanel';
 import { Division2AutoIcon } from './Division2AutoIcon';
+import { startWindowDragging } from '../lib/tauriOverlay';
 import type { DivisionCatalogItem } from '../types/lootwatch';
 
 interface ItemCompareSidePanelProps {
@@ -30,6 +31,7 @@ interface ItemCompareSidePanelProps {
   compareItem: DivisionCatalogItem | null;
   overlapStats: boolean;
   wishlistedNames: Set<string>;
+  fullViewport?: boolean;
   onSelectCompareItem: (item: DivisionCatalogItem | null) => void;
   onToggleOverlapStats: () => void;
   onAddToWishlist: (item: DivisionCatalogItem) => void;
@@ -62,6 +64,7 @@ export function ItemCompareSidePanel({
   compareItem,
   overlapStats,
   wishlistedNames,
+  fullViewport = false,
   onSelectCompareItem,
   onToggleOverlapStats,
   onAddToWishlist,
@@ -128,12 +131,24 @@ export function ItemCompareSidePanel({
     <aside
       aria-label={`Compare ${isWeaponComparison ? 'Weapons' : 'Armor'}`}
       className={`${
-        widthPx ? 'shrink-0' : 'flex-1'
-      } min-w-0 h-full border-l border-[#00E5FF]/25 bg-[#0B0F17]/95 flex flex-col overflow-hidden animate-slide-in-right`}
-      style={widthPx ? { width: `${widthPx}px` } : undefined}
+        fullViewport
+          ? 'w-screen h-screen rounded-[8px] border border-[#00E5FF]/50 box-border'
+          : `${widthPx ? 'shrink-0' : 'flex-1'} h-full border-l border-[#00E5FF]/25`
+      } min-w-0 bg-[#0B0F17]/95 flex flex-col overflow-hidden animate-slide-in-right`}
+      style={!fullViewport && widthPx ? { width: `${widthPx}px` } : undefined}
     >
       {/* Compare Pane Header */}
-      <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-white/10 shrink-0 bg-[#080B11]/90">
+      <div
+        data-tauri-drag-region={fullViewport ? '' : undefined}
+        onMouseDown={(e) => {
+          if (!fullViewport) return;
+          if ((e.target as HTMLElement).closest('button')) return;
+          void startWindowDragging();
+        }}
+        className={`flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-white/10 shrink-0 bg-[#080B11]/90 select-none ${
+          fullViewport ? 'cursor-grab active:cursor-grabbing' : ''
+        }`}
+      >
         <div className="flex items-center gap-2 min-w-0">
           <GitCompareArrows
             className="w-3.5 h-3.5 text-[#00E5FF] shrink-0"

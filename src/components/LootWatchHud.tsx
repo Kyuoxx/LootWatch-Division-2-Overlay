@@ -52,8 +52,10 @@ import {
   type HolidayThemeDefinition,
 } from '../data/holidayThemes';
 import {
+  closeCompareWindow,
   getSavedWindowBounds,
   loadLocalWindowBounds,
+  openCompareWindow,
   saveLocalWindowBounds,
   saveWindowBoundsToRust,
   setOverlayExtension,
@@ -371,6 +373,7 @@ export function LootWatchHud({
     selectedDetailItem !== null &&
     (isWeaponItem(selectedDetailItem) || isArmorItem(selectedDetailItem));
   const isCompareOpen = isDetailOpen && canCompareSelected && compareOpen;
+  const isCompareInlineOpen = !fullViewport && isCompareOpen;
 
   // Drive GPU-only left-edge slide-out/in animation strictly via transform: translate3d(...)
   // When showing (false -> true), paint one frame at -100% then slide smoothly to 0% over 200ms.
@@ -428,7 +431,7 @@ export function LootWatchHud({
   const sidePanelExtensionWidth =
     (isBuildBreakdownOpen ? BUILD_BREAKDOWN_PANEL_WIDTH : 0) +
     (isDetailOpen ? DETAIL_PANEL_WIDTH : 0) +
-    (isCompareOpen ? COMPARE_PANEL_WIDTH : 0);
+    (isCompareInlineOpen ? COMPARE_PANEL_WIDTH : 0);
 
   const extensionWidth =
     isExpandedPanelView || isMapsWide
@@ -1407,7 +1410,15 @@ export function LootWatchHud({
             prototypeMode={prototypeMode}
             widthPx={Math.round(DETAIL_PANEL_WIDTH / uiScale)}
             onToggleCompare={() => {
-              if (!canCompareSelected) return;
+              if (!canCompareSelected || !selectedDetailItem) return;
+              if (fullViewport) {
+                void openCompareWindow({
+                  baseItem: selectedDetailItem,
+                  compareItem: compareItem ?? null,
+                  overlapStats,
+                });
+                return;
+              }
               if (compareOpen) {
                 handleCloseCompare();
               } else {
@@ -1416,12 +1427,17 @@ export function LootWatchHud({
             }}
             onToggleOverlapStats={() => setOverlapStats((prev) => !prev)}
             onAddToWishlist={onAddCatalogItemToWishlist}
-            onClose={handleCloseDetail}
+            onClose={() => {
+              if (fullViewport) {
+                void closeCompareWindow();
+              }
+              handleCloseDetail();
+            }}
           />
         )}
 
-        {/* Second Side-by-Side Comparison Extension (+340px right) */}
-        {isCompareOpen && selectedDetailItem && (
+        {/* Second Side-by-Side Comparison Extension (+340px right, inline browser preview only) */}
+        {isCompareInlineOpen && selectedDetailItem && (
           <ItemCompareSidePanel
             baseItem={selectedDetailItem}
             compareItem={compareItem}

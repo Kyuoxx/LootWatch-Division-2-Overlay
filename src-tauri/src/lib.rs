@@ -3405,6 +3405,79 @@ fn close_arcade_game_window(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Opens (or reveals & focuses) the compact always-on-top `compare-window` so comparing two
+/// items NEVER resizes or jars the main HUD window.
+#[tauri::command]
+fn open_compare_window(
+    app: tauri::AppHandle,
+    width: Option<f64>,
+    height: Option<f64>,
+) -> Result<(), String> {
+    let target_w = width.unwrap_or(380.0).clamp(320.0, 760.0);
+    let target_h = height.unwrap_or(580.0).clamp(400.0, 960.0);
+    let (win_x, win_y) = app
+        .get_webview_window("main")
+        .and_then(|main| {
+            let scale = main.scale_factor().unwrap_or(1.0).max(0.5);
+            let pos = main.outer_position().ok()?;
+            let size = main.outer_size().ok()?;
+            Some((((pos.x + size.width as i32) as f64) / scale + 12.0, (pos.y as f64) / scale + 36.0))
+        })
+        .unwrap_or((900.0, 48.0));
+
+    if let Some(win) = app.get_webview_window("compare-window") {
+        let was_visible = win.is_visible().unwrap_or(false);
+        let _ = win.set_size(tauri::LogicalSize::new(target_w, target_h));
+        if !was_visible {
+            let _ = win.set_position(tauri::LogicalPosition::new(win_x, win_y));
+        }
+        let _ = win.unminimize();
+        apply_native_rounded_corners(&win, true);
+        let _ = apply_native_window_opacity(&win, 0.96);
+        win.show()
+            .map_err(|e| format!("Failed to show compare window: {e}"))?;
+        let _ = win.set_always_on_top(true);
+        let _ = win.set_focus();
+        return Ok(());
+    }
+
+    let win = WebviewWindowBuilder::new(
+        &app,
+        "compare-window",
+        WebviewUrl::App("index.html".into()),
+    )
+    .title("LootWatch — Compare Items")
+    .inner_size(target_w, target_h)
+    .min_inner_size(320.0, 400.0)
+    .position(win_x, win_y)
+    .resizable(true)
+    .transparent(false)
+    .background_color(Color(13, 15, 20, 255))
+    .decorations(false)
+    .always_on_top(true)
+    .skip_taskbar(false)
+    .shadow(false)
+    .focused(true)
+    .build()
+    .map_err(|e| format!("Failed to create compare window: {e}"))?;
+
+    apply_native_rounded_corners(&win, true);
+    let _ = apply_native_window_opacity(&win, 0.96);
+    let _ = win.show();
+    let _ = win.set_always_on_top(true);
+    let _ = win.set_focus();
+    Ok(())
+}
+
+/// Closes/hides the standalone `compare-window` cleanly.
+#[tauri::command]
+fn close_compare_window(app: tauri::AppHandle) -> Result<(), String> {
+    if let Some(win) = app.get_webview_window("compare-window") {
+        let _ = win.hide();
+    }
+    Ok(())
+}
+
 /// Spawns a sleek 340x64 borderless, always-on-top, click-through ReShade-style top-left
 /// notification banner (`label: "reshade-banner"`) at primary monitor (x: 16, y: 16) once
 /// The Division 2's main game window reaches the interactive menu phase.
@@ -3727,6 +3800,7 @@ pub fn run() {
             } else if window.label() == "arcade-invite-toast"
                 || window.label() == "mini-pin-window"
                 || window.label() == "arcade-game"
+                || window.label() == "compare-window"
             {
                 if let WindowEvent::CloseRequested { api, .. } = event {
                     api.prevent_close();
@@ -4152,7 +4226,9 @@ pub fn run() {
             open_mini_pin_window,
             close_mini_pin_window,
             open_arcade_game_window,
-            close_arcade_game_window
+            close_arcade_game_window,
+            open_compare_window,
+            close_compare_window
         ])
         .run(tauri::generate_context!())
         .expect("Error while running LootWatch Tauri overlay");

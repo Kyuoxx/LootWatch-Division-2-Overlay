@@ -2,7 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Default capabilities for LootWatch Division 2 Windows Overlay",
-  "windows": ["main", "build-breakdown", "walkthrough-guide", "arcade-game", "arcade-invite-toast", "boot-status-toast", "standalone-map", "mini-pin-window"],
+  "windows": ["main", "build-breakdown", "walkthrough-guide", "arcade-game", "arcade-invite-toast", "boot-status-toast", "standalone-map", "mini-pin-window", "compare-window"],
   "permissions": [
     "core:default",
     "core:event:default",

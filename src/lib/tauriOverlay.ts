@@ -1279,6 +1279,101 @@ export function subscribeArcadeMatchLoad(
   };
 }
 
+// =========================================================================
+// STANDALONE COMPARE WINDOW POP-OUT
+// =========================================================================
+
+const COMPARE_PAYLOAD_STORAGE_KEY = 'lootwatch_compare_payload_v1';
+export const COMPARE_LOAD_EVENT = 'compare-window-load';
+
+export interface CompareWindowPayload {
+  baseItem: unknown;
+  compareItem: unknown | null;
+  overlapStats: boolean;
+}
+
+export function isCompareWindowRuntime(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('window') === 'compare-window') return true;
+    if (isTauriRuntime()) {
+      return getCurrentWindow().label === 'compare-window';
+    }
+  } catch {
+    // ignore outside Tauri
+  }
+  return false;
+}
+
+export function saveComparePayload(payload: CompareWindowPayload): void {
+  try {
+    localStorage.setItem(COMPARE_PAYLOAD_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function loadComparePayload(): CompareWindowPayload | null {
+  try {
+    const raw = localStorage.getItem(COMPARE_PAYLOAD_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as CompareWindowPayload;
+  } catch {
+    return null;
+  }
+}
+
+export async function openCompareWindow(payload: CompareWindowPayload): Promise<boolean> {
+  saveComparePayload(payload);
+  if (!isTauriRuntime()) return false;
+  try {
+    await emit(COMPARE_LOAD_EVENT, payload);
+  } catch {
+    // ignore if window not yet ready
+  }
+  try {
+    await invoke('open_compare_window', { width: 380, height: 580 });
+    window.setTimeout(() => {
+      void emit(COMPARE_LOAD_EVENT, payload).catch(() => {});
+    }, 80);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function closeCompareWindow(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await invoke('close_compare_window');
+  } catch {
+    // ignore
+  }
+}
+
+export function subscribeCompareLoad(
+  onLoad: (payload: CompareWindowPayload) => void
+): () => void {
+  if (!isTauriRuntime()) return () => {};
+  let unlisten: UnlistenFn | undefined;
+  let disposed = false;
+  void listen<CompareWindowPayload>(COMPARE_LOAD_EVENT, (event) => {
+    const p = event.payload;
+    if (p && p.baseItem) {
+      saveComparePayload(p);
+      onLoad(p);
+    }
+  }).then((fn) => {
+    if (disposed) fn();
+    else unlisten = fn;
+  });
+  return () => {
+    disposed = true;
+    unlisten?.();
+  };
+}
+
 export async function emitArcadeRecordsSync(record: ArcadeRecord): Promise<void> {
   if (!isTauriRuntime()) return;
   try {

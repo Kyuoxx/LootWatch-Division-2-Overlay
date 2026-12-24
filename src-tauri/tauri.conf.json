@@ -87,6 +87,25 @@
                                     "shadow":  false,
                                     "visible":  false,
                                     "focus":  true
+                                },
+                                {
+                                    "label":  "compare-window",
+                                    "title":  "LootWatch — Compare Items",
+                                    "url":  "index.html",
+                                    "width":  380,
+                                    "height":  580,
+                                    "minWidth":  320,
+                                    "minHeight":  400,
+                                    "resizable":  true,
+                                    "transparent":  false,
+                                    "backgroundColor":  "#0D0F14",
+                                    "additionalBrowserArgs":  "--disable-gpu --disable-gpu-compositing --disable-gpu-vsync --disable-features=CalculateNativeWinOcclusion",
+                                    "decorations":  false,
+                                    "alwaysOnTop":  true,
+                                    "skipTaskbar":  false,
+                                    "shadow":  false,
+                                    "visible":  false,
+                                    "focus":  true
                                 }
                             ],
                 "security":  {

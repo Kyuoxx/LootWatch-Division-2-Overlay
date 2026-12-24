@@ -9,6 +9,7 @@ import { ArcadeInviteToastWindow } from './components/ArcadeInviteToastWindow';
 import { BootStatusToastWindow } from './components/BootStatusToastWindow';
 import { MiniPinWindow } from './components/MiniPinWindow';
 import { ArcadeGamePopoutWindow } from './components/ArcadeGamePopoutWindow';
+import { ItemCompareSidePanel } from './components/ItemCompareSidePanel';
 import { PixelGamepadIcon } from './components/ArcadePixelSprites';
 import type { ActiveArcadeMatchConfig } from './components/QueueArcadeModal';
 import { WindowsSetupModal } from './components/WindowsSetupModal';
@@ -16,6 +17,7 @@ import type { WalkthroughGuide } from './data/walkthroughsCatalog';
 import {
   acceptArcadeInviteFromToast,
   closeArcadeGameWindow,
+  closeCompareWindow,
   closeOverlayWindow,
   DEFAULT_DISCORD_CLIENT_ID,
   DEFAULT_OVERLAY_TOGGLE_HOTKEY,
@@ -27,9 +29,11 @@ import {
   getOverlayVisible,
   getStartWithWindowsEnabled,
   isArcadeGameWindowRuntime,
+  isCompareWindowRuntime,
   isMiniPinWindowRuntime,
   isTauriRuntime,
   loadArcadeMatchPayload,
+  loadComparePayload,
   loadPendingArcadeInvite,
   matchesShortcutEvent,
   minimizeOverlayWindow,
@@ -51,6 +55,7 @@ import {
   subscribeArcadeInviteDecisions,
   subscribeArcadeMatchLoad,
   subscribeArcadeRecordsSync,
+  subscribeCompareLoad,
   subscribeArcadeToastPayload,
   subscribeAutoActivityChanged,
   subscribeDeepLinkAuth,
@@ -471,6 +476,54 @@ function ArcadeGamePopoutApp() {
   );
 }
 
+function ComparePopoutApp() {
+  const [payload, setPayload] = useState(() => loadComparePayload());
+  const [wishlistNames] = useState<Set<string>>(() => {
+    try {
+      const local = loadLocalWishlist();
+      return new Set(local.map((w) => w.item_name.toLowerCase()));
+    } catch {
+      return new Set();
+    }
+  });
+
+  useEffect(() => {
+    return subscribeCompareLoad((next) => {
+      setPayload(next);
+    });
+  }, []);
+
+  if (!payload?.baseItem) {
+    return (
+      <div className="w-screen h-screen bg-[#0D0F14] text-slate-300 flex items-center justify-center p-6 text-xs rounded-[8px] border border-white/15">
+        No item selected to compare. Click Compare in LootWatch Item Details.
+      </div>
+    );
+  }
+
+  return (
+    <ItemCompareSidePanel
+      fullViewport
+      baseItem={payload.baseItem as DivisionCatalogItem}
+      compareItem={(payload.compareItem as DivisionCatalogItem | null) ?? null}
+      overlapStats={payload.overlapStats}
+      wishlistedNames={wishlistNames}
+      onSelectCompareItem={(nextItem) =>
+        setPayload((prev) =>
+          prev
+            ? { ...prev, compareItem: nextItem, overlapStats: nextItem ? prev.overlapStats : false }
+            : prev
+        )
+      }
+      onToggleOverlapStats={() =>
+        setPayload((prev) => (prev ? { ...prev, overlapStats: !prev.overlapStats } : prev))
+      }
+      onAddToWishlist={() => {}}
+      onClose={() => void closeCompareWindow()}
+    />
+  );
+}
+
 export default function App() {
   const popoutRoute = useMemo(() => {
     if (typeof window === 'undefined') return null;
@@ -478,12 +531,16 @@ export default function App() {
   }, []);
   const isMiniPin = useMemo(() => isMiniPinWindowRuntime(), []);
   const isArcadeGame = useMemo(() => isArcadeGameWindowRuntime(), []);
+  const isCompareWin = useMemo(() => isCompareWindowRuntime(), []);
 
   if (isMiniPin || popoutRoute === 'mini-pin-window') {
     return <MiniPinWindow />;
   }
   if (isArcadeGame || popoutRoute === 'arcade-game') {
     return <ArcadeGamePopoutApp />;
+  }
+  if (isCompareWin || popoutRoute === 'compare-window') {
+    return <ComparePopoutApp />;
   }
   if (popoutRoute === 'arcade-invite-toast') {
     return <ArcadeInviteToastPopoutApp />;
