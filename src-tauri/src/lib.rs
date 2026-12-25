@@ -148,7 +148,7 @@ impl Default for OverlayState {
             target_opacity: Mutex::new(0.88),
             discord_rpc_enabled: AtomicBool::new(true),
             discord_client_id: Mutex::new(DISCORD_RPC_CLIENT_ID.to_string()),
-            discord_activity_state: Mutex::new("In Free Roam — Washington D.C.".to_string()),
+            discord_activity_state: Mutex::new("Playing The Division 2".to_string()),
             discord_activity_detail: Mutex::new("Using LootWatch Overlay".to_string()),
             active_game_map_override: Mutex::new(None),
             last_log_detected_map: Mutex::new(None),
@@ -162,7 +162,7 @@ impl Default for OverlayState {
                 message: "Waiting for Discord".to_string(),
                 client_id: DISCORD_RPC_CLIENT_ID.to_string(),
                 game_running: false,
-                activity: "In Free Roam".to_string(),
+                activity: "Playing The Division 2".to_string(),
             }),
             #[cfg(desktop)]
             discord_rpc_client: Mutex::new(None),
@@ -2119,19 +2119,19 @@ fn detect_division2_presence(
     }
 
     // Strictly game-only Discord Rich Presence: NEVER override with LootWatch app tabs,
-    // walkthroughs, maps, or arcade states. Use only The Division 2's own signals.
-    let resolved_map: String = if let Some(log_map) = detected_map {
+    // walkthroughs, maps, or arcade states. Also NEVER fabricate "Washington D.C." when
+    // The Division 2 does not write a real map/zone signal to local logs.
+    let resolved_map: Option<String> = if let Some(log_map) = detected_map {
         if let Ok(mut guard) = state.last_log_detected_map.lock() {
             *guard = Some(log_map.to_string());
         }
-        log_map.to_string()
+        Some(log_map.to_string())
     } else {
         state
             .last_log_detected_map
             .lock()
             .ok()
             .and_then(|g| g.clone())
-            .unwrap_or_else(|| "Washington D.C.".to_string())
     };
 
     let has_any_map_signal = detected_map.is_some();
@@ -2151,24 +2151,31 @@ fn detect_division2_presence(
         );
     }
 
+    let Some(map_name) = resolved_map else {
+        let activity = detected_activity
+            .map(|a| a.to_string())
+            .unwrap_or_else(|| "Playing The Division 2".to_string());
+        return (activity.clone(), String::new(), activity);
+    };
+
     let activity = if let Some(act) = detected_activity {
         act.to_string()
-    } else if resolved_map.starts_with("Dark Zone ") {
+    } else if map_name.starts_with("Dark Zone ") {
         "In the Dark Zone".to_string()
-    } else if resolved_map.contains("Dark Hours")
-        || resolved_map.contains("Iron Horse")
-        || resolved_map.contains("Paradise Lost")
-        || resolved_map.contains("Countdown")
-        || resolved_map == "The Summit"
-        || resolved_map == "Descent Simulation"
+    } else if map_name.contains("Dark Hours")
+        || map_name.contains("Iron Horse")
+        || map_name.contains("Paradise Lost")
+        || map_name.contains("Countdown")
+        || map_name == "The Summit"
+        || map_name == "Descent Simulation"
     {
         "In a Mission".to_string()
     } else {
         "In Free Roam".to_string()
     };
 
-    let label = format!("{activity} — {resolved_map}");
-    (activity, resolved_map, label)
+    let label = format!("{activity} — {map_name}");
+    (activity, map_name, label)
 }
 
 #[cfg(desktop)]
@@ -2263,7 +2270,7 @@ fn sync_discord_rich_presence(app: &tauri::AppHandle, probe_if_game_stopped: boo
                 .discord_activity_state
                 .lock()
                 .map(|g| g.clone())
-                .unwrap_or_else(|_| "In Free Roam — Washington D.C.".to_string());
+                .unwrap_or_else(|_| "Playing The Division 2".to_string());
             let activity_detail = AUTO_PRESENCE_DISCORD_STATE.to_string();
 
             let Ok(mut client_guard) = state.discord_rpc_client.lock() else {
@@ -3841,7 +3848,7 @@ pub fn run() {
                                 *guard = None;
                             }
                             if let Ok(mut guard) = state.discord_activity_state.lock() {
-                                *guard = "In Free Roam — Washington D.C.".to_string();
+                                *guard = "Playing The Division 2".to_string();
                             }
                             if let Ok(mut guard) = state.discord_activity_detail.lock() {
                                 *guard = AUTO_PRESENCE_DISCORD_STATE.to_string();
