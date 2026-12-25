@@ -3407,10 +3407,12 @@ pub fn run() {
     {
         builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
 
-        // Initialize autostart plugin WITHOUT auto-enabling it so "Start with Windows" defaults to OFF.
+        // Pass --wait-for-game so "Start with Windows" waits silently in the system tray
+        // and pops the overlay open automatically the moment TheDivision2.exe launches
+        // (zero VBS/WMI scripts, zero Defender false positives during updates).
         builder = builder.plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
-            None,
+            Some(vec!["--wait-for-game"]),
         ));
 
         let toggle_click_through_shortcut = Shortcut::new(Some(Modifiers::ALT), Code::KeyK);
