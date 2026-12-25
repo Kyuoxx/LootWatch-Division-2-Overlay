@@ -6,28 +6,28 @@ import {
   Flame,
   Sparkles,
   Wrench,
+  Zap,
 } from 'lucide-react';
-import {
-  getPolarLightEventCountdown,
-  POLAR_LIGHT_END_UTC_MS,
-} from '../lib/resetTimers';
+import { POLAR_LIGHT_END_UTC_MS } from '../lib/resetTimers';
 
 type TimelineFilter = 'all' | 'ongoing' | 'upcoming' | 'updates';
 
-interface SeasonTimelineEntry {
+interface SeasonTimelineEvent {
   id: string;
-  kind: 'ongoing' | 'upcoming' | 'updates';
   title: string;
-  windowLabel: string;
+  startUtcMs: number;
+  endUtcMs: number;
   summary: string;
-  tag?: string;
+  tag: string;
+  isUpdate?: boolean;
+  shortLabel?: string;
 }
 
 /**
- * Year 8 Season 4 end timestamp — anchored to the live in-game timer
+ * Year 8 Season 4 (Spearfall) end timestamp — anchored to the live in-game timer
  * ("Ends in 11w 3d 16h" observed on 2026-12-25 07:17 AM PST -> Tue 2027-03-16 08:00 UTC reset).
  */
-export const CURRENT_SEASON_NAME = 'Year 8 Season 4';
+export const CURRENT_SEASON_NAME = 'Year 8 Season 4 · Spearfall';
 export const CURRENT_SEASON_END_UTC_MS = Date.UTC(2027, 2, 16, 8, 0, 0);
 
 function formatDurationCompact(ms: number): string {
@@ -43,6 +43,13 @@ function formatDurationCompact(ms: number): string {
   return `${days}d ${hours}h ${mins}m`;
 }
 
+function formatShortDate(ms: number): string {
+  return new Date(ms).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
 function formatLocalDateTime(ms: number): string {
   return new Date(ms).toLocaleString(undefined, {
     month: 'short',
@@ -53,60 +60,89 @@ function formatLocalDateTime(ms: number): string {
   });
 }
 
-const SEASON_TIMELINE_ENTRIES: SeasonTimelineEntry[] = [
+const SEASON_EVENTS: SeasonTimelineEvent[] = [
+  {
+    id: '3x-shd-xp',
+    title: '3× SHD XP Boost Event',
+    shortLabel: '3× SHD XP',
+    startUtcMs: Date.UTC(2026, 11, 22, 8, 0, 0),
+    endUtcMs: Date.UTC(2026, 11, 29, 8, 0, 0),
+    summary:
+      'Earn triple SHD XP across open-world activities, missions, Classified Assignments, and Dark Zone landmarks to level your SHD Watch fast.',
+    tag: '3× XP',
+  },
   {
     id: 'polar-light-event',
-    kind: 'ongoing',
     title: 'Polar Light Event',
-    windowLabel: `Ends ${formatLocalDateTime(POLAR_LIGHT_END_UTC_MS)}`,
+    shortLabel: 'Polar Light',
+    startUtcMs: Date.UTC(2026, 11, 17, 8, 0, 0),
+    endUtcMs: POLAR_LIGHT_END_UTC_MS,
     summary:
-      'Active seasonal event in Lower Manhattan — locate all 20 Polarizers (tracked on the NYC Map) for event caches & rewards.',
+      'Winter Global Event in Lower Manhattan — hunt down all 20 Polarizers (tracked on the NYC Map) for seasonal caches and rewards.',
     tag: 'LIVE EVENT',
   },
   {
-    id: 'y8s4-season-track',
-    kind: 'ongoing',
-    title: 'Year 8 Season 4 Reward Track & Escalation',
-    windowLabel: `Ends ${formatLocalDateTime(CURRENT_SEASON_END_UTC_MS)}`,
+    id: 'holiday-projects',
+    title: 'Holiday Projects',
+    shortLabel: 'Holiday Projects',
+    startUtcMs: Date.UTC(2026, 11, 24, 8, 0, 0),
+    endUtcMs: Date.UTC(2027, 0, 7, 8, 0, 0),
     summary:
-      'Weekly Escalation targeted loot rotations, Priority Objectives, and Season Pass tiers active all season.',
-    tag: 'SEASON',
+      'Limited-time holiday project chains awarding seasonal gear, apparel caches, and festive rewards.',
+    tag: 'PROJECTS',
+  },
+  {
+    id: 'tech-overdrive',
+    title: 'Tech Overdrive',
+    startUtcMs: Date.UTC(2026, 11, 29, 8, 0, 0),
+    endUtcMs: Date.UTC(2027, 0, 5, 8, 0, 0),
+    summary:
+      '+3 Skill Tiers, +50% Skill Damage, +50% Skill Duration, +25% Skill Health, and +25% Skill Haste active globally.',
+    tag: 'MODIFIER',
+  },
+  {
+    id: 'prototype-surge',
+    title: 'Prototype Surge',
+    startUtcMs: Date.UTC(2027, 0, 5, 8, 0, 0),
+    endUtcMs: Date.UTC(2027, 0, 12, 8, 0, 0),
+    summary: 'Double Prototype Credits and Prototype Core drops all week.',
+    tag: '2× PROTO',
+  },
+  {
+    id: 'expertise-surge',
+    title: 'Expertise Surge',
+    startUtcMs: Date.UTC(2027, 0, 12, 8, 0, 0),
+    endUtcMs: Date.UTC(2027, 0, 19, 8, 0, 0),
+    summary: 'Double materials earned for Expertise and Proficiency upgrades.',
+    tag: '2× MATS',
+  },
+  {
+    id: 'season-pass-xp-boost',
+    title: '3× Season Pass XP Boost',
+    startUtcMs: Date.UTC(2027, 0, 19, 8, 0, 0),
+    endUtcMs: Date.UTC(2027, 0, 26, 8, 0, 0),
+    summary: 'Triple Season Pass XP to fast-track your remaining Year 8 Season 4 track tiers.',
+    tag: '3× PASS XP',
   },
   {
     id: 'tuy8s4-1-update',
-    kind: 'updates',
     title: 'Title Update TUY8S4.1',
-    windowLabel: 'Live · Dec 2026',
+    startUtcMs: Date.UTC(2026, 11, 17, 8, 0, 0),
+    endUtcMs: CURRENT_SEASON_END_UTC_MS,
     summary:
-      'Current live client build with seasonal balance adjustments, event support, and stability fixes.',
+      'Current live client build with Year 8 Season 4 Spearfall content, seasonal event support, and stability updates.',
     tag: 'PATCH',
-  },
-  {
-    id: 'mid-season-global-event',
-    kind: 'upcoming',
-    title: 'Mid-Season Global Event Rotation',
-    windowLabel: 'Jan 2027 (Expected)',
-    summary:
-      'Rotating weekly modifier events and league speedrun challenges ahead of the mid-season Manhunt milestone.',
-    tag: 'EVENT',
+    isUpdate: true,
   },
   {
     id: 'mid-season-update',
-    kind: 'updates',
     title: 'Year 8 Season 4 Mid-Season Patch',
-    windowLabel: 'Late Jan – Early Feb 2027',
+    startUtcMs: Date.UTC(2027, 0, 26, 8, 0, 0),
+    endUtcMs: CURRENT_SEASON_END_UTC_MS,
     summary:
-      'Mid-season tuning pass, bug fixes, and next wave of Manhunt targets leading into the finale.',
+      'Expected mid-season balance pass, bug fixes, and final wave of Manhunt targets leading into the finale.',
     tag: 'UPDATE',
-  },
-  {
-    id: 'y8s4-finale',
-    kind: 'upcoming',
-    title: 'Manhunt Finale & Season Wrap-Up',
-    windowLabel: `Before ${formatLocalDateTime(CURRENT_SEASON_END_UTC_MS)}`,
-    summary:
-      'Complete final Manhunt clues and claim any remaining Year 8 Season 4 reward track tiers before the Tuesday reset.',
-    tag: 'FINALE',
+    isUpdate: true,
   },
 ];
 
@@ -130,29 +166,43 @@ export function SeasonTrackBanner({
     return () => window.clearInterval(id);
   }, [isOverlayVisible]);
 
+  const classified = useMemo(() => {
+    return SEASON_EVENTS.map((ev) => {
+      const status: 'ongoing' | 'upcoming' | 'updates' = ev.isUpdate
+        ? 'updates'
+        : nowMs >= ev.startUtcMs && nowMs < ev.endUtcMs
+          ? 'ongoing'
+          : 'upcoming';
+      const isLive = nowMs >= ev.startUtcMs && nowMs < ev.endUtcMs;
+      const isEnded = nowMs >= ev.endUtcMs;
+      return { ...ev, status, isLive, isEnded };
+    }).filter((ev) => !ev.isEnded);
+  }, [nowMs]);
+
+  const ongoingEvents = useMemo(
+    () => classified.filter((ev) => ev.status === 'ongoing'),
+    [classified]
+  );
+
   const seasonRemaining = formatDurationCompact(CURRENT_SEASON_END_UTC_MS - nowMs);
   const seasonEndDateStr = useMemo(
     () => formatLocalDateTime(CURRENT_SEASON_END_UTC_MS),
     []
   );
-  const polarCountdown = useMemo(
-    () => getPolarLightEventCountdown(new Date(nowMs)),
-    [nowMs]
-  );
-
-  const visibleEntries = useMemo(() => {
-    if (filter === 'all') return SEASON_TIMELINE_ENTRIES;
-    return SEASON_TIMELINE_ENTRIES.filter((e) => e.kind === filter);
-  }, [filter]);
 
   const counts = useMemo(
     () => ({
-      ongoing: SEASON_TIMELINE_ENTRIES.filter((e) => e.kind === 'ongoing').length,
-      upcoming: SEASON_TIMELINE_ENTRIES.filter((e) => e.kind === 'upcoming').length,
-      updates: SEASON_TIMELINE_ENTRIES.filter((e) => e.kind === 'updates').length,
+      ongoing: classified.filter((e) => e.status === 'ongoing').length,
+      upcoming: classified.filter((e) => e.status === 'upcoming').length,
+      updates: classified.filter((e) => e.status === 'updates').length,
     }),
-    []
+    [classified]
   );
+
+  const visibleEntries = useMemo(() => {
+    if (filter === 'all') return classified;
+    return classified.filter((e) => e.status === filter);
+  }, [classified, filter]);
 
   return (
     <section
@@ -168,58 +218,64 @@ export function SeasonTrackBanner({
           compact ? 'px-2.5 py-2' : 'px-3 py-2.5'
         }`}
       >
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-xs font-bold text-white tracking-tight truncate">
-              {CURRENT_SEASON_NAME}
-            </span>
-            <span className="px-1.5 py-0.5 rounded bg-[var(--accent-color)]/20 border border-[var(--accent-color)]/50 text-[8.5px] font-bold uppercase tracking-wider text-[var(--accent-color)] shrink-0">
-              Ongoing
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-xs font-bold text-white tracking-tight truncate">
+                {CURRENT_SEASON_NAME}
+              </span>
+              <span className="px-1.5 py-0.5 rounded bg-[var(--accent-color)]/20 border border-[var(--accent-color)]/50 text-[8.5px] font-bold uppercase tracking-wider text-[var(--accent-color)] shrink-0">
+                Ongoing
+              </span>
+            </div>
+            <span className="inline-flex items-center gap-1 text-[9.5px] font-mono tabular-nums text-amber-200 shrink-0">
+              <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
+              <span>{seasonRemaining}</span>
             </span>
           </div>
 
-          <div className="flex items-center gap-2 text-[10px] text-slate-300 flex-wrap">
-            <span className="inline-flex items-center gap-1 text-cyan-300 font-medium">
-              <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
-              <span>
-                {polarCountdown.ended
-                  ? 'No Active Event'
-                  : `Polar Light · ${polarCountdown.formatted}`}
+          {/* Live Ongoing Event Badges (e.g. 3× SHD XP, Polar Light, Holiday Projects) */}
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {ongoingEvents.map((ev) => (
+              <span
+                key={ev.id}
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9px] font-semibold ${
+                  ev.id === '3x-shd-xp'
+                    ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
+                    : 'bg-cyan-500/15 border-cyan-400/40 text-cyan-200'
+                }`}
+              >
+                {ev.id === '3x-shd-xp' ? (
+                  <Zap className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Sparkles className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                )}
+                <span>{ev.shortLabel || ev.title}</span>
               </span>
-            </span>
-            <span className="text-slate-600" aria-hidden="true">
-              •
-            </span>
-            <span className="inline-flex items-center gap-1 font-mono tabular-nums text-amber-200">
-              <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
-              <span>Ends in {seasonRemaining}</span>
-            </span>
+            ))}
           </div>
 
           <div className="text-[9.5px] text-slate-400">
-            Season End: <span className="text-slate-300">{seasonEndDateStr}</span>
+            Season Ends: <span className="text-slate-300">{seasonEndDateStr}</span>
+            <span className="text-slate-500 ml-1.5">· Click for full timeline</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-1 text-[9.5px] font-semibold text-slate-300 shrink-0">
-          <span className="hidden sm:inline">{expanded ? 'Hide' : 'Timeline'}</span>
-          <ChevronDown
-            className={`w-4 h-4 text-[var(--accent-color)] transition-transform duration-150 ${
-              expanded ? 'rotate-180' : ''
-            }`}
-            aria-hidden="true"
-          />
-        </div>
+        <ChevronDown
+          className={`w-4 h-4 text-[var(--accent-color)] shrink-0 transition-transform duration-150 ${
+            expanded ? 'rotate-180' : ''
+          }`}
+          aria-hidden="true"
+        />
       </button>
 
       {/* Expandable Update & Event Timeline Pullout */}
       {expanded && (
         <div className="border-t border-white/10 bg-[#0C1018] p-2.5 space-y-2.5">
-          {/* Filter Pills */}
           <div className="flex items-center gap-1 flex-wrap">
             {(
               [
-                { id: 'all', label: `All (${SEASON_TIMELINE_ENTRIES.length})` },
+                { id: 'all', label: `All (${classified.length})` },
                 { id: 'ongoing', label: `Ongoing (${counts.ongoing})` },
                 { id: 'upcoming', label: `Upcoming (${counts.upcoming})` },
                 { id: 'updates', label: `Updates (${counts.updates})` },
@@ -240,27 +296,32 @@ export function SeasonTrackBanner({
             ))}
           </div>
 
-          {/* Vertical Timeline */}
-          <ol className="relative space-y-2 pl-4 border-l border-white/15 ml-1.5">
+          <ol className="relative space-y-2 pl-4 border-l border-white/15 ml-1.5 max-h-80 overflow-y-auto hud-scroll pr-1">
             {visibleEntries.map((entry) => {
               const dotClass =
-                entry.kind === 'ongoing'
+                entry.status === 'ongoing'
                   ? 'bg-emerald-400 border-emerald-200/80'
-                  : entry.kind === 'upcoming'
+                  : entry.status === 'upcoming'
                     ? 'bg-amber-400 border-amber-200/80'
                     : 'bg-sky-400 border-sky-200/80';
               const badgeClass =
-                entry.kind === 'ongoing'
+                entry.status === 'ongoing'
                   ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35'
-                  : entry.kind === 'upcoming'
+                  : entry.status === 'upcoming'
                     ? 'bg-amber-500/15 text-amber-300 border-amber-400/35'
                     : 'bg-sky-500/15 text-sky-300 border-sky-400/35';
               const Icon =
-                entry.kind === 'ongoing'
+                entry.status === 'ongoing'
                   ? Flame
-                  : entry.kind === 'upcoming'
+                  : entry.status === 'upcoming'
                     ? Calendar
                     : Wrench;
+
+              const dateLine = entry.isUpdate
+                ? `${entry.isLive ? 'Live since' : 'Expected'} ${formatShortDate(entry.startUtcMs)}`
+                : entry.isLive
+                  ? `Live now · Ends in ${formatDurationCompact(entry.endUtcMs - nowMs)} (${formatShortDate(entry.endUtcMs)})`
+                  : `${formatShortDate(entry.startUtcMs)} – ${formatShortDate(entry.endUtcMs)} · Starts in ${formatDurationCompact(entry.startUtcMs - nowMs)}`;
 
               return (
                 <li key={entry.id} className="relative">
@@ -276,16 +337,14 @@ export function SeasonTrackBanner({
                           {entry.title}
                         </span>
                       </div>
-                      {entry.tag && (
-                        <span
-                          className={`px-1.5 py-0.5 rounded border text-[8px] font-bold uppercase tracking-wider shrink-0 ${badgeClass}`}
-                        >
-                          {entry.tag}
-                        </span>
-                      )}
+                      <span
+                        className={`px-1.5 py-0.5 rounded border text-[8px] font-bold uppercase tracking-wider shrink-0 ${badgeClass}`}
+                      >
+                        {entry.tag}
+                      </span>
                     </div>
                     <div className="text-[9.5px] font-mono text-slate-400">
-                      {entry.windowLabel}
+                      {dateLine}
                     </div>
                     <p className="text-[10px] text-slate-300 leading-snug">
                       {entry.summary}

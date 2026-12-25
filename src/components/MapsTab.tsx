@@ -285,31 +285,64 @@ function isPointInAnyRegion(lng: number, lat: number, regions: MapRegionPolygon[
   return regions.some((r) => r.polygons.some((ring) => isPointInRing(lng, lat, ring)));
 }
 
+function cleanMapDescription(raw?: string): string {
+  if (!raw) return '';
+  return raw
+    .replace(/\*\*(Location|Requirements|Items|Reward|Note)s?:\*\*\s*/gi, '')
+    .replace(/\*\*/g, '')
+    .replace(/_/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function classifyOffMapBucket(mapId: 'dc' | 'nyc', loc: OfflineMapLocation): string {
+  const t = `${loc.title} ${loc.description ?? ''}`.toLowerCase();
   if (mapId === 'dc') {
-    const t = `${loc.title} ${loc.description ?? ''}`.toLowerCase();
-    if (
-      t.includes('pentagon') ||
-      t.includes('darpa') ||
-      (loc.latitude < 38.882 && loc.longitude < -77.04)
-    ) {
+    if (t.includes('pentagon') || t.includes('darpa') || (loc.latitude < 38.882 && loc.longitude < -77.04)) {
       return 'Pentagon & DARPA Labs';
     }
-    if (
-      t.includes('zoo') ||
-      t.includes('white oak') ||
-      t.includes('outcast') ||
-      (loc.latitude > 38.903 && loc.longitude > -77.052)
-    ) {
-      return 'Manning National Zoo & Camp White Oak';
+    if (t.includes('national zoo') || t.includes('manning') || t.includes('emeline')) {
+      return 'Manning National Zoo';
+    }
+    if (t.includes('white oak') || t.includes('ellis') || (loc.latitude > 38.903 && loc.longitude > -77.052)) {
+      return 'Camp White Oak';
     }
     if (t.includes('kenly') || t.includes('college')) {
       return 'Kenly College';
     }
-    return 'Border & Misc Locations';
+    if (t.includes('detention center') || t.includes('fries')) {
+      return 'Detention Center Rescue (Assignment)';
+    }
+    if (t.includes('potomac event center')) {
+      return 'Potomac Event Center (Mission)';
+    }
+    if (t.includes('roosevelt island')) {
+      return 'Roosevelt Island Edge';
+    }
+    if (t.includes('underground') || t.includes('sewer')) {
+      return 'Underground & Sewers';
+    }
+    if (t.includes('dz ') || t.includes('dark zone')) {
+      return 'Dark Zone Edge';
+    }
+    if (t.includes('airdrop') || t.includes('orange crate')) {
+      return 'Airdrop Crates (Edge)';
+    }
+    if (t.includes('bank headquarters')) {
+      return 'Bank Headquarters (Mission)';
+    }
+    if (t.includes('district union')) {
+      return 'District Union Arena (Mission)';
+    }
+    if (t.includes('capitol')) {
+      return 'Capitol Building (Mission)';
+    }
+    return 'Other Off-Map & Misc';
   }
-  if (loc.latitude < 40.65) return 'Coney Island';
-  return 'Off-Map & Misc Locations';
+  if (t.includes('coney island') || loc.latitude < 40.65) return 'Coney Island';
+  if (t.includes('underground') || t.includes('sewer')) return 'Underground & Sewers';
+  if (t.includes('brooklyn')) return 'Brooklyn';
+  return 'Other Off-Map & Misc';
 }
 
 const GROUP_LABELS: Record<number, string> = {
@@ -1046,6 +1079,9 @@ export function MapsTab({
   const [hoveredPinId, setHoveredPinId] = useState<number | null>(null);
   const [miscDrawerOpen, setMiscDrawerOpen] = useState(false);
   const [showOffMapOnCanvas, setShowOffMapOnCanvas] = useState(false);
+  const [expandedMiscBuckets, setExpandedMiscBuckets] = useState<Set<string>>(
+    () => new Set()
+  );
 
   // Reset pan/zoom/selection when switching maps
   useEffect(() => {
@@ -2116,16 +2152,6 @@ export function MapsTab({
             </span>
 
             <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={handleResetProgress}
-                disabled={totalCollected === 0}
-                title="Reset checkmarks for this map"
-                className="inline-flex items-center gap-1 px-1.5 py-1 rounded bg-white/5 border border-white/10 text-[9.5px] font-semibold text-slate-300 hover:text-white hover:border-rose-400/45 disabled:opacity-35 transition-colors"
-              >
-                <RotateCcw className="w-2.5 h-2.5" aria-hidden="true" />
-                <span>Reset</span>
-              </button>
               {onPullOutMiniMap && (
                 <button
                   type="button"
@@ -2137,23 +2163,6 @@ export function MapsTab({
                   <span>Pull Out Mini Window</span>
                 </button>
               )}
-              <button
-                type="button"
-                onClick={onToggleWide}
-                aria-pressed={isWide}
-                className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[9.5px] font-semibold border whitespace-nowrap transition-colors ${
-                  isWide
-                    ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-100'
-                    : 'bg-white/5 border-white/15 text-slate-200 hover:text-white'
-                }`}
-              >
-                {isWide ? (
-                  <Minimize2 className="w-2.5 h-2.5" aria-hidden="true" />
-                ) : (
-                  <Maximize2 className="w-2.5 h-2.5" aria-hidden="true" />
-                )}
-                <span>{isWide ? 'Standard' : 'Wider'}</span>
-              </button>
             </div>
           </div>
 
@@ -2269,70 +2278,103 @@ export function MapsTab({
               </button>
             </div>
 
-            <div className="max-h-72 overflow-y-auto hud-scroll space-y-2.5 pr-1">
+            <div className="max-h-72 overflow-y-auto hud-scroll space-y-1.5 pr-1">
               {offMapGroups.length === 0 ? (
                 <div className="text-[10px] text-slate-500 py-2">
                   No off-map entries match your current filter.
                 </div>
               ) : (
-                offMapGroups.map(({ bucket, items }) => (
-                  <div key={bucket} className="space-y-1">
-                    <div className="sticky top-0 z-10 flex items-center justify-between px-2 py-1 rounded bg-[#181D2B] border border-white/10">
-                      <span className="text-[10px] font-bold text-amber-200 truncate">
-                        {bucket}
-                      </span>
-                      <span className="text-[9px] font-mono text-slate-400 shrink-0">
-                        {items.length}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-1 gap-1">
-                      {items.map(({ loc, catTitle, color }) => {
-                        const isDone = checkedSet.has(loc.id);
-                        return (
-                          <button
-                            key={loc.id}
-                            type="button"
-                            onClick={() => toggleCollected(loc.id)}
-                            className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded border text-left transition-colors ${
-                              isDone
-                                ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-200'
-                                : 'bg-[#0C1017] border-white/10 hover:border-white/25 text-slate-200'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span
-                                className="w-2 h-2 rounded-full shrink-0"
-                                style={{ backgroundColor: isDone ? '#10B981' : color }}
-                              />
-                              <div className="min-w-0">
-                                <div
-                                  className={`text-[10px] font-semibold truncate ${
-                                    isDone ? 'line-through opacity-75' : ''
+                offMapGroups
+                  .sort((a, b) => a.bucket.localeCompare(b.bucket))
+                  .map(({ bucket, items }) => {
+                    const isBucketOpen =
+                      searchQuery.trim().length > 0 || expandedMiscBuckets.has(bucket);
+                    const doneInBucket = items.filter((it) => checkedSet.has(it.loc.id)).length;
+                    return (
+                      <div
+                        key={bucket}
+                        className="rounded border border-white/10 bg-[#0C1017] overflow-hidden"
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedMiscBuckets((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(bucket)) next.delete(bucket);
+                              else next.add(bucket);
+                              return next;
+                            })
+                          }
+                          aria-expanded={isBucketOpen}
+                          className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 bg-[#181D2B] hover:bg-[#1F2638] transition-colors text-left"
+                        >
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <ChevronDown
+                              className={`w-3 h-3 text-amber-300 shrink-0 transition-transform ${
+                                isBucketOpen ? 'rotate-180' : '-rotate-90'
+                              }`}
+                              aria-hidden="true"
+                            />
+                            <span className="text-[10px] font-bold text-amber-200 truncate">
+                              {bucket}
+                            </span>
+                          </div>
+                          <span className="text-[9px] font-mono text-slate-400 shrink-0">
+                            {doneInBucket}/{items.length}
+                          </span>
+                        </button>
+                        {isBucketOpen && (
+                          <div className="p-1.5 space-y-1">
+                            {items.map(({ loc, catTitle, color }) => {
+                              const isDone = checkedSet.has(loc.id);
+                              const cleanDesc = cleanMapDescription(loc.description);
+                              return (
+                                <button
+                                  key={loc.id}
+                                  type="button"
+                                  onClick={() => toggleCollected(loc.id)}
+                                  className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded border text-left transition-colors ${
+                                    isDone
+                                      ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-200'
+                                      : 'bg-[#10141E] border-white/10 hover:border-white/25 text-slate-200'
                                   }`}
                                 >
-                                  {loc.title}
-                                </div>
-                                <div className="text-[8.5px] text-slate-400 truncate">
-                                  {catTitle}
-                                  {loc.description ? ` · ${loc.description}` : ''}
-                                </div>
-                              </div>
-                            </div>
-                            <span
-                              className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
-                                isDone
-                                  ? 'bg-emerald-500 border-emerald-400 text-[#090B0F]'
-                                  : 'border-white/25 text-transparent'
-                              }`}
-                            >
-                              <Check className="w-2.5 h-2.5" aria-hidden="true" />
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <span
+                                      className="w-2 h-2 rounded-full shrink-0"
+                                      style={{ backgroundColor: isDone ? '#10B981' : color }}
+                                    />
+                                    <div className="min-w-0">
+                                      <div
+                                        className={`text-[10px] font-semibold truncate ${
+                                          isDone ? 'line-through opacity-75' : ''
+                                        }`}
+                                      >
+                                        {loc.title}
+                                      </div>
+                                      <div className="text-[8.5px] text-slate-400 truncate">
+                                        {catTitle}
+                                        {cleanDesc ? ` · ${cleanDesc}` : ''}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <span
+                                    className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
+                                      isDone
+                                        ? 'bg-emerald-500 border-emerald-400 text-[#090B0F]'
+                                        : 'border-white/25 text-transparent'
+                                    }`}
+                                  >
+                                    <Check className="w-2.5 h-2.5" aria-hidden="true" />
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
               )}
             </div>
           </section>
