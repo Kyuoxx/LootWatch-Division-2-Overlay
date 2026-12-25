@@ -132,66 +132,259 @@ export function HudTitleBar({
           data-tauri-drag-region
           className="relative leading-none shrink-0 pt-1.5"
         >
-          {festiveTheme && (
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 150 18"
-              className="pointer-events-none absolute -top-1 -left-1 w-[calc(100%+8px)] h-[16px] overflow-visible"
-            >
-              {/* Delicate draped wire matching active holiday theme */}
-              <path
-                d="M 2 4 Q 38 12, 75 5 T 148 4"
-                fill="none"
-                stroke={holidayTheme?.wireColor || 'rgba(21, 128, 61, 0.72)'}
-                strokeWidth="1.2"
-                strokeLinecap="round"
-              />
-              {(() => {
-                const c1 = holidayTheme?.colors.primary || '#DC2626';
-                const c2 = holidayTheme?.colors.secondary || '#15803D';
-                const c3 = holidayTheme?.colors.accent || '#F59E0B';
-                const palette = [c1, c3, c2, c1, c3, c2, c1];
-                const bulbs = [
-                  { x: 14, y: 7 },
-                  { x: 34, y: 9.5 },
-                  { x: 56, y: 8 },
-                  { x: 76, y: 5.5 },
-                  { x: 96, y: 3.5 },
-                  { x: 118, y: 3 },
-                  { x: 138, y: 4.5 },
-                ];
-                return bulbs.map((b, i) => {
-                  const color = palette[i % palette.length];
-                  return (
-                    <g key={i}>
-                      <circle
-                        cx={b.x}
-                        cy={b.y + 1.8}
-                        r={4.2}
-                        fill={color}
-                        opacity={0.28}
-                        style={{
-                          animation: `lwFestiveTwinkle ${1.9 + (i % 3) * 0.45}s ease-in-out ${i * 0.22}s infinite`,
-                        }}
+          {festiveTheme && (() => {
+            const themeId = holidayTheme?.id || 'christmas';
+            const c1 = holidayTheme?.colors.primary || '#DC2626';
+            const c2 = holidayTheme?.colors.secondary || '#15803D';
+            const c3 = holidayTheme?.colors.accent || '#F59E0B';
+
+            if (themeId === 'christmas') {
+              const palette = [c1, c3, c2, c1, c3, c2, c1];
+              const bulbs = [
+                { x: 14, y: 7 },
+                { x: 34, y: 9.5 },
+                { x: 56, y: 8 },
+                { x: 76, y: 5.5 },
+                { x: 96, y: 3.5 },
+                { x: 118, y: 3 },
+                { x: 138, y: 4.5 },
+              ];
+              return (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 150 18"
+                  className="pointer-events-none absolute -top-1 -left-1 w-[calc(100%+8px)] h-[16px] overflow-visible"
+                >
+                  <path
+                    d="M 2 4 Q 38 12, 75 5 T 148 4"
+                    fill="none"
+                    stroke={holidayTheme?.wireColor || 'rgba(21, 128, 61, 0.72)'}
+                    strokeWidth="1.2"
+                    strokeLinecap="round"
+                  />
+                  {bulbs.map((b, i) => {
+                    const color = palette[i % palette.length];
+                    return (
+                      <g key={i}>
+                        <circle
+                          cx={b.x}
+                          cy={b.y + 1.8}
+                          r={4.2}
+                          fill={color}
+                          opacity={0.28}
+                          style={{
+                            animation: `lwFestiveTwinkle ${1.9 + (i % 3) * 0.45}s ease-in-out ${i * 0.22}s infinite`,
+                          }}
+                        />
+                        <ellipse
+                          cx={b.x}
+                          cy={b.y + 1.8}
+                          rx={1.9}
+                          ry={2.5}
+                          fill={color}
+                          stroke="rgba(255,255,255,0.4)"
+                          strokeWidth="0.4"
+                          style={{
+                            animation: `lwFestiveTwinkle ${1.9 + (i % 3) * 0.45}s ease-in-out ${i * 0.22}s infinite`,
+                          }}
+                        />
+                      </g>
+                    );
+                  })}
+                </svg>
+              );
+            }
+
+            if (themeId === 'halloween') {
+              return (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 150 18"
+                  className="pointer-events-none absolute -top-2 -left-1 w-[calc(100%+8px)] h-[18px] overflow-visible"
+                >
+                  {[
+                    { x: 10, y: 10, s: 0.9 },
+                    { x: 138, y: 9.5, s: 1.0 },
+                    { x: 76, y: 6.5, s: 0.72 },
+                  ].map((p, i) => (
+                    <g key={i} transform={`translate(${p.x}, ${p.y}) scale(${p.s})`}>
+                      {/* Stem */}
+                      <rect x="-1" y="-7.5" width="2" height="3" rx="0.6" fill="#3F6212" />
+                      {/* Pumpkin body */}
+                      <ellipse cx="-2.4" cy="-1.5" rx="3.4" ry="4" fill="#EA580C" />
+                      <ellipse cx="2.4" cy="-1.5" rx="3.4" ry="4" fill="#EA580C" />
+                      <ellipse cx="0" cy="-1.5" rx="3.2" ry="4.3" fill="#F97316" />
+                      {/* Glowing jack-o'-lantern eyes & grin */}
+                      <polygon
+                        points="-2.6,-2.8 -1.2,-2.8 -1.9,-1.3"
+                        fill="#FEF08A"
+                        style={{ animation: `lwFestiveTwinkle ${1.8 + i * 0.35}s ease-in-out infinite` }}
                       />
-                      <ellipse
-                        cx={b.x}
-                        cy={b.y + 1.8}
-                        rx={1.9}
-                        ry={2.5}
-                        fill={color}
-                        stroke="rgba(255,255,255,0.4)"
-                        strokeWidth="0.4"
-                        style={{
-                          animation: `lwFestiveTwinkle ${1.9 + (i % 3) * 0.45}s ease-in-out ${i * 0.22}s infinite`,
-                        }}
+                      <polygon
+                        points="1.2,-2.8 2.6,-2.8 1.9,-1.3"
+                        fill="#FEF08A"
+                        style={{ animation: `lwFestiveTwinkle ${1.8 + i * 0.35}s ease-in-out infinite` }}
+                      />
+                      <path
+                        d="M -2.5 0.6 Q 0 2.1, 2.5 0.6"
+                        fill="none"
+                        stroke="#FEF08A"
+                        strokeWidth="0.9"
+                        strokeLinecap="round"
                       />
                     </g>
-                  );
-                });
-              })()}
-            </svg>
-          )}
+                  ))}
+                </svg>
+              );
+            }
+
+            if (themeId === 'independence') {
+              const bursts = [
+                { x: 18, y: 4, col: '#EF4444', r: 5.5, d: '0s' },
+                { x: 132, y: 3, col: '#3B82F6', r: 6.2, d: '0.45s' },
+                { x: 78, y: 2.5, col: '#F8FAFC', r: 4.8, d: '0.9s' },
+              ];
+              return (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 150 18"
+                  className="pointer-events-none absolute -top-2 -left-1 w-[calc(100%+8px)] h-[18px] overflow-visible"
+                >
+                  {bursts.map((b, bi) => (
+                    <g
+                      key={bi}
+                      transform={`translate(${b.x}, ${b.y})`}
+                      style={{ animation: `lwFestiveTwinkle 1.6s ease-in-out ${b.d} infinite` }}
+                    >
+                      {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
+                        const rad = (deg * Math.PI) / 180;
+                        const x2 = Math.cos(rad) * b.r;
+                        const y2 = Math.sin(rad) * b.r;
+                        return (
+                          <line
+                            key={deg}
+                            x1={Math.cos(rad) * 1.4}
+                            y1={Math.sin(rad) * 1.4}
+                            x2={x2}
+                            y2={y2}
+                            stroke={b.col}
+                            strokeWidth="1"
+                            strokeLinecap="round"
+                          />
+                        );
+                      })}
+                      <circle cx="0" cy="0" r="1.2" fill="#FFFFFF" />
+                    </g>
+                  ))}
+                </svg>
+              );
+            }
+
+            if (themeId === 'valentines') {
+              const hearts = [
+                { x: 12, y: 6, s: 0.75, col: c1, d: '0s' },
+                { x: 76, y: 3, s: 0.6, col: c3, d: '0.35s' },
+                { x: 138, y: 5.5, s: 0.8, col: c2, d: '0.7s' },
+              ];
+              return (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 150 18"
+                  className="pointer-events-none absolute -top-2 -left-1 w-[calc(100%+8px)] h-[18px] overflow-visible"
+                >
+                  {hearts.map((h, i) => (
+                    <path
+                      key={i}
+                      transform={`translate(${h.x}, ${h.y}) scale(${h.s})`}
+                      d="M0 3 C -4 -0.5, -6 -4.5, -3 -6 C -1.2 -6.8, 0 -5.2, 0 -4 C 0 -5.2, 1.2 -6.8, 3 -6 C 6 -4.5, 4 -0.5, 0 3 Z"
+                      fill={h.col}
+                      style={{ animation: `lwFestiveTwinkle ${1.9 + i * 0.3}s ease-in-out ${h.d} infinite` }}
+                    />
+                  ))}
+                </svg>
+              );
+            }
+
+            if (themeId === 'new-year') {
+              const stars = [
+                { x: 10, y: 6, r: 4.5, col: c1, d: '0s' },
+                { x: 46, y: 3, r: 3.2, col: c3, d: '0.3s' },
+                { x: 96, y: 3.5, r: 3.8, col: c2, d: '0.55s' },
+                { x: 136, y: 5, r: 4.8, col: c1, d: '0.2s' },
+              ];
+              return (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 150 18"
+                  className="pointer-events-none absolute -top-2 -left-1 w-[calc(100%+8px)] h-[18px] overflow-visible"
+                >
+                  {stars.map((s, i) => (
+                    <path
+                      key={i}
+                      transform={`translate(${s.x}, ${s.y})`}
+                      d={`M0 ${-s.r} L${s.r * 0.28} ${-s.r * 0.28} L${s.r} 0 L${s.r * 0.28} ${s.r * 0.28} L0 ${s.r} L${-s.r * 0.28} ${s.r * 0.28} L${-s.r} 0 L${-s.r * 0.28} ${-s.r * 0.28} Z`}
+                      fill={s.col}
+                      style={{ animation: `lwFestiveTwinkle ${1.6 + i * 0.3}s ease-in-out ${s.d} infinite` }}
+                    />
+                  ))}
+                </svg>
+              );
+            }
+
+            if (themeId === 'thanksgiving') {
+              const leaves = [
+                { x: 12, y: 6, rot: -22, col: '#D97706' },
+                { x: 76, y: 3, rot: 14, col: '#B45309' },
+                { x: 136, y: 5.5, rot: 28, col: '#F59E0B' },
+              ];
+              return (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 150 18"
+                  className="pointer-events-none absolute -top-2 -left-1 w-[calc(100%+8px)] h-[18px] overflow-visible"
+                >
+                  {leaves.map((l, i) => (
+                    <path
+                      key={i}
+                      transform={`translate(${l.x}, ${l.y}) rotate(${l.rot})`}
+                      d="M0 -4.5 L1.5 -1.5 L4.5 -2 L2.2 0.8 L3.2 3.5 L0 2 L-3.2 3.5 L-2.2 0.8 L-4.5 -2 L-1.5 -1.5 Z"
+                      fill={l.col}
+                      stroke="#78350F"
+                      strokeWidth="0.4"
+                    />
+                  ))}
+                </svg>
+              );
+            }
+
+            // Div 2 Anniversary: SHD tactical amber diamond beacons
+            return (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 150 18"
+                className="pointer-events-none absolute -top-1.5 -left-1 w-[calc(100%+8px)] h-[16px] overflow-visible"
+              >
+                <line
+                  x1="6"
+                  y1="4"
+                  x2="144"
+                  y2="4"
+                  stroke="#FF6B00"
+                  strokeOpacity="0.45"
+                  strokeWidth="1"
+                  strokeDasharray="4 4"
+                />
+                {[14, 75, 136].map((x, i) => (
+                  <polygon
+                    key={i}
+                    points={`${x},0.5 ${x + 3},4 ${x},7.5 ${x - 3},4`}
+                    fill="#FF6B00"
+                    style={{ animation: `lwFestiveTwinkle ${1.8 + i * 0.25}s ease-in-out infinite` }}
+                  />
+                ))}
+              </svg>
+            );
+          })()}
           <div
             data-tauri-drag-region
             className={`text-[22px] tracking-[0.06em] text-white whitespace-nowrap leading-none ${
