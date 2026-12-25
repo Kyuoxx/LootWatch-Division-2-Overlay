@@ -265,6 +265,53 @@ interface MapRegionPolygon {
 
 const MAP_REGIONS = mapRegionsRaw as Record<'dc' | 'nyc', MapRegionPolygon[]>;
 
+function isPointInRing(lng: number, lat: number, ring: Array<[number, number]>): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0];
+    const yi = ring[i][1];
+    const xj = ring[j][0];
+    const yj = ring[j][1];
+    const intersect =
+      yi > lat !== yj > lat &&
+      lng < ((xj - xi) * (lat - yi)) / (yj - yi + 1e-12) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function isPointInAnyRegion(lng: number, lat: number, regions: MapRegionPolygon[]): boolean {
+  if (regions.length === 0) return true;
+  return regions.some((r) => r.polygons.some((ring) => isPointInRing(lng, lat, ring)));
+}
+
+function classifyOffMapBucket(mapId: 'dc' | 'nyc', loc: OfflineMapLocation): string {
+  if (mapId === 'dc') {
+    const t = `${loc.title} ${loc.description ?? ''}`.toLowerCase();
+    if (
+      t.includes('pentagon') ||
+      t.includes('darpa') ||
+      (loc.latitude < 38.882 && loc.longitude < -77.04)
+    ) {
+      return 'Pentagon & DARPA Labs';
+    }
+    if (
+      t.includes('zoo') ||
+      t.includes('white oak') ||
+      t.includes('outcast') ||
+      (loc.latitude > 38.903 && loc.longitude > -77.052)
+    ) {
+      return 'Manning National Zoo & Camp White Oak';
+    }
+    if (t.includes('kenly') || t.includes('college')) {
+      return 'Kenly College';
+    }
+    return 'Border & Misc Locations';
+  }
+  if (loc.latitude < 40.65) return 'Coney Island';
+  return 'Off-Map & Misc Locations';
+}
+
 const GROUP_LABELS: Record<number, string> = {
   39: 'Polar Light Event',
   40: 'Locations & Fast Travel',
@@ -997,6 +1044,8 @@ export function MapsTab({
   } | null>(null);
 
   const [hoveredPinId, setHoveredPinId] = useState<number | null>(null);
+  const [miscDrawerOpen, setMiscDrawerOpen] = useState(false);
+  const [showOffMapOnCanvas, setShowOffMapOnCanvas] = useState(false);
 
   // Reset pan/zoom/selection when switching maps
   useEffect(() => {
@@ -1060,6 +1109,49 @@ export function MapsTab({
     [polarizerChecked]
   );
 
+  const offMapLocations = useMemo(() => {
+    const regions = MAP_REGIONS[activeMap.cloudMapId] ?? [];
+    if (regions.length === 0) return [] as OfflineMapLocation[];
+    return activeMap.dataset.locations.filter(
+      (loc) => !isPointInAnyRegion(loc.longitude, loc.latitude, regions)
+    );
+  }, [activeMap]);
+
+  const offMapIdSet = useMemo(
+    () => new Set(offMapLocations.map((l) => l.id)),
+    [offMapLocations]
+  );
+
+  const offMapGroups = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const groups = new Map<
+      string,
+      Array<{ loc: OfflineMapLocation; catTitle: string; color: string }>
+    >();
+    for (const loc of offMapLocations) {
+      const cat = categoryById.get(loc.category_id);
+      const catTitle = cat?.title ?? 'Location';
+      if (hideCollected && checkedSet.has(loc.id)) continue;
+      if (q) {
+        const hay = `${loc.title} ${catTitle} ${loc.description ?? ''}`.toLowerCase();
+        if (!hay.includes(q)) continue;
+      }
+      const bucket = classifyOffMapBucket(activeMap.cloudMapId, loc);
+      const { color } = getCategoryStyle(cat);
+      const list = groups.get(bucket) ?? [];
+      list.push({ loc, catTitle, color });
+      groups.set(bucket, list);
+    }
+    return Array.from(groups.entries()).map(([bucket, items]) => ({
+      bucket,
+      items: items.sort(
+        (a, b) =>
+          a.catTitle.localeCompare(b.catTitle) ||
+          a.loc.title.localeCompare(b.loc.title)
+      ),
+    }));
+  }, [activeMap.cloudMapId, categoryById, checkedSet, hideCollected, offMapLocations, searchQuery]);
+
   // Project every pin directly onto locked native image pixel coordinates (worldX, worldY).
   // Draft drag edits override live Supabase `map_pin_overrides` (map_id='nyc'|'dc'),
   // which override default coordinates for BOTH standard pins AND all 20 Polarizers.
@@ -1071,6 +1163,7 @@ export function MapsTab({
     // 1. Standard NYC or D.C. markers projected with exact Web Mercator tile math
     const tb = activeMap.tileBounds;
     for (const loc of activeMap.dataset.locations) {
+      if (!showOffMapOnCanvas && offMapIdSet.has(loc.id)) continue;
       const overridePinId = String(loc.id);
       const overrideKey = `${activeMap.cloudMapId}:${overridePinId}`;
       const draft = draftOverrides[overrideKey];
@@ -1130,7 +1223,7 @@ export function MapsTab({
     }
 
     return out;
-  }, [activeMap, categoryById, draftOverrides, imgLoadedSize, pinOverrides, polarLightEnabled]);
+  }, [activeMap, categoryById, draftOverrides, imgLoadedSize, offMapIdSet, pinOverrides, polarLightEnabled, showOffMapOnCanvas]);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -2126,9 +2219,124 @@ export function MapsTab({
               )}
               <span>{hideCollected ? 'Hiding Done' : 'Hide Done'}</span>
             </button>
+
+            {offMapLocations.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setMiscDrawerOpen((v) => !v)}
+                aria-expanded={miscDrawerOpen}
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[9.5px] font-semibold transition-colors ${
+                  miscDrawerOpen
+                    ? 'bg-amber-500/20 border-amber-400/55 text-amber-100'
+                    : 'bg-white/5 border-white/15 text-slate-200 hover:text-white'
+                }`}
+              >
+                <MapPin className="w-2.5 h-2.5 text-amber-300" aria-hidden="true" />
+                <span>Misc / Off-Map ({offMapLocations.length})</span>
+                <ChevronDown
+                  className={`w-2.5 h-2.5 transition-transform ${miscDrawerOpen ? 'rotate-180' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
+            )}
           </div>
         </section>
       )}
+
+      {/* Collapsible Off-Map / Misc Pullout List */}
+      {!miniMode && miscDrawerOpen && offMapLocations.length > 0 && (
+          <section className="rounded-md border border-amber-400/30 bg-[#11151F] p-2.5 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="text-[11px] font-bold text-white">
+                  Off-Map &amp; Misc Locations ({offMapLocations.length})
+                </div>
+                <div className="text-[9.5px] text-slate-400">
+                  Collectibles &amp; sites outside the main city zones (Zoo, White Oak, Pentagon, border misc).
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowOffMapOnCanvas((v) => !v)}
+                aria-pressed={showOffMapOnCanvas}
+                className={`px-2 py-1 rounded border text-[9.5px] font-semibold transition-colors shrink-0 ${
+                  showOffMapOnCanvas
+                    ? 'bg-amber-500/20 border-amber-400/55 text-amber-200'
+                    : 'bg-white/5 border-white/15 text-slate-300 hover:text-white'
+                }`}
+              >
+                {showOffMapOnCanvas ? 'Showing on Map' : 'Show on Map'}
+              </button>
+            </div>
+
+            <div className="max-h-72 overflow-y-auto hud-scroll space-y-2.5 pr-1">
+              {offMapGroups.length === 0 ? (
+                <div className="text-[10px] text-slate-500 py-2">
+                  No off-map entries match your current filter.
+                </div>
+              ) : (
+                offMapGroups.map(({ bucket, items }) => (
+                  <div key={bucket} className="space-y-1">
+                    <div className="sticky top-0 z-10 flex items-center justify-between px-2 py-1 rounded bg-[#181D2B] border border-white/10">
+                      <span className="text-[10px] font-bold text-amber-200 truncate">
+                        {bucket}
+                      </span>
+                      <span className="text-[9px] font-mono text-slate-400 shrink-0">
+                        {items.length}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 gap-1">
+                      {items.map(({ loc, catTitle, color }) => {
+                        const isDone = checkedSet.has(loc.id);
+                        return (
+                          <button
+                            key={loc.id}
+                            type="button"
+                            onClick={() => toggleCollected(loc.id)}
+                            className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded border text-left transition-colors ${
+                              isDone
+                                ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-200'
+                                : 'bg-[#0C1017] border-white/10 hover:border-white/25 text-slate-200'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className="w-2 h-2 rounded-full shrink-0"
+                                style={{ backgroundColor: isDone ? '#10B981' : color }}
+                              />
+                              <div className="min-w-0">
+                                <div
+                                  className={`text-[10px] font-semibold truncate ${
+                                    isDone ? 'line-through opacity-75' : ''
+                                  }`}
+                                >
+                                  {loc.title}
+                                </div>
+                                <div className="text-[8.5px] text-slate-400 truncate">
+                                  {catTitle}
+                                  {loc.description ? ` · ${loc.description}` : ''}
+                                </div>
+                              </div>
+                            </div>
+                            <span
+                              className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
+                                isDone
+                                  ? 'bg-emerald-500 border-emerald-400 text-[#090B0F]'
+                                  : 'border-white/25 text-transparent'
+                              }`}
+                            >
+                              <Check className="w-2.5 h-2.5" aria-hidden="true" />
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+        )}
 
       {/* Owner-Only Developer Drag-Editor Bar (Hidden from Regular Users) */}
       {dragEditorActive && (
