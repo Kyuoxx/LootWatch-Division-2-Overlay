@@ -835,5 +835,19 @@ body,
   will-change: auto !important;
 }
 
+@keyframes lwFestiveTwinkle {
+  0%, 100% {
+    opacity: 0.95;
+  }
+  50% {
+    opacity: 0.42;
+  }
+}
+
+.hud-suspended svg g circle,
+.hud-suspended svg g ellipse {
+  animation-play-state: paused !important;
+}
+
 
 

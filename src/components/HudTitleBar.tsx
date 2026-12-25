@@ -127,12 +127,82 @@ export function HudTitleBar({
         data-tauri-drag-region
         className="flex items-center justify-between gap-2.5 min-w-0"
       >
-        {/* Left Brand Block */}
-        <div data-tauri-drag-region className="leading-none shrink-0">
+        {/* Left Brand Block with subtle Festive / Holiday lights & accents */}
+        <div
+          data-tauri-drag-region
+          className="relative leading-none shrink-0 pt-1.5"
+        >
+          {festiveTheme && (
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 150 18"
+              className="pointer-events-none absolute -top-1 -left-1 w-[calc(100%+8px)] h-[16px] overflow-visible"
+            >
+              {/* Delicate draped wire matching active holiday theme */}
+              <path
+                d="M 2 4 Q 38 12, 75 5 T 148 4"
+                fill="none"
+                stroke={holidayTheme?.wireColor || 'rgba(21, 128, 61, 0.72)'}
+                strokeWidth="1.2"
+                strokeLinecap="round"
+              />
+              {(() => {
+                const c1 = holidayTheme?.colors.primary || '#DC2626';
+                const c2 = holidayTheme?.colors.secondary || '#15803D';
+                const c3 = holidayTheme?.colors.accent || '#F59E0B';
+                const palette = [c1, c3, c2, c1, c3, c2, c1];
+                const bulbs = [
+                  { x: 14, y: 7 },
+                  { x: 34, y: 9.5 },
+                  { x: 56, y: 8 },
+                  { x: 76, y: 5.5 },
+                  { x: 96, y: 3.5 },
+                  { x: 118, y: 3 },
+                  { x: 138, y: 4.5 },
+                ];
+                return bulbs.map((b, i) => {
+                  const color = palette[i % palette.length];
+                  return (
+                    <g key={i}>
+                      <circle
+                        cx={b.x}
+                        cy={b.y + 1.8}
+                        r={4.2}
+                        fill={color}
+                        opacity={0.28}
+                        style={{
+                          animation: `lwFestiveTwinkle ${1.9 + (i % 3) * 0.45}s ease-in-out ${i * 0.22}s infinite`,
+                        }}
+                      />
+                      <ellipse
+                        cx={b.x}
+                        cy={b.y + 1.8}
+                        rx={1.9}
+                        ry={2.5}
+                        fill={color}
+                        stroke="rgba(255,255,255,0.4)"
+                        strokeWidth="0.4"
+                        style={{
+                          animation: `lwFestiveTwinkle ${1.9 + (i % 3) * 0.45}s ease-in-out ${i * 0.22}s infinite`,
+                        }}
+                      />
+                    </g>
+                  );
+                });
+              })()}
+            </svg>
+          )}
           <div
             data-tauri-drag-region
-            className="text-[22px] tracking-[0.06em] text-white whitespace-nowrap leading-none"
-            style={{ fontFamily: '"Scenesa", var(--font-display), sans-serif' }}
+            className={`text-[22px] tracking-[0.06em] text-white whitespace-nowrap leading-none ${
+              festiveTheme ? 'drop-shadow-[0_0_8px_rgba(255,255,255,0.18)]' : ''
+            }`}
+            style={{
+              fontFamily: '"Scenesa", var(--font-display), sans-serif',
+              textShadow: festiveTheme
+                ? `0 0 10px ${holidayTheme?.colors.primary || '#DC2626'}55`
+                : undefined,
+            }}
           >
             LOOTWATCH
           </div>
