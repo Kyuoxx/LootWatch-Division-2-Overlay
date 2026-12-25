@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { Division2AutoIcon } from './Division2AutoIcon';
 import { SecretVendorsBanner } from './SecretVendorsBanner';
+import { SeasonTrackBanner } from './SeasonTrackBanner';
 import type {
   FeedSyncStatus,
   ProtoTrackCache,
@@ -149,6 +150,12 @@ export function HappeningNowTab({
 
   return (
     <div className="space-y-3.5">
+      {/* 0. Season Track Banner & Expandable Events/Updates Timeline */}
+      <SeasonTrackBanner
+        compact={compact}
+        isOverlayVisible={isOverlayVisible}
+      />
+
       {/* 1. Collapsible Secret Vendors (Cassie Mendoza & Danny Weaver) */}
       <SecretVendorsBanner
         vendors={vendors}
