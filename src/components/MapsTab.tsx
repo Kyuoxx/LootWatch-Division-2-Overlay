@@ -2304,24 +2304,47 @@ export function MapsTab({
                   );
                   const canvas = canvasRef.current;
                   const img = imgRef.current;
-                  if (region && canvas && img && Number.isFinite(region.centerLat) && Number.isFinite(region.centerLng)) {
+                  if (region && canvas && img && region.polygons.length > 0) {
                     const tb = activeMap.tileBounds;
-                    const worldX =
-                      ((lngToTileX(region.centerLng, tb.z) - tb.xMin) / (tb.xMax - tb.xMin)) *
-                      img.naturalWidth;
-                    const worldY =
-                      ((latToTileY(region.centerLat, tb.z) - tb.yMin) / (tb.yMax - tb.yMin)) *
-                      img.naturalHeight;
-                    const targetZoom = 2.15;
-                    const scale = getBaseScale() * targetZoom;
-                    zoomRef.current = targetZoom;
-                    panRef.current = clampPan(
-                      canvas.width / 2 - worldX * scale,
-                      canvas.height / 2 - worldY * scale,
-                      targetZoom
-                    );
-                    setZoomUi(targetZoom);
-                    scheduleDraw();
+                    let minX = Infinity;
+                    let maxX = -Infinity;
+                    let minY = Infinity;
+                    let maxY = -Infinity;
+                    for (const ring of region.polygons) {
+                      for (const [lng, lat] of ring) {
+                        const px =
+                          ((lngToTileX(lng, tb.z) - tb.xMin) / (tb.xMax - tb.xMin)) *
+                          img.naturalWidth;
+                        const py =
+                          ((latToTileY(lat, tb.z) - tb.yMin) / (tb.yMax - tb.yMin)) *
+                          img.naturalHeight;
+                        if (px < minX) minX = px;
+                        if (px > maxX) maxX = px;
+                        if (py < minY) minY = py;
+                        if (py > maxY) maxY = py;
+                      }
+                    }
+                    if (Number.isFinite(minX) && Number.isFinite(minY)) {
+                      const cx = (minX + maxX) / 2;
+                      const cy = (minY + maxY) / 2;
+                      const polyW = Math.max(1, maxX - minX);
+                      const polyH = Math.max(1, maxY - minY);
+                      const base = getBaseScale();
+                      const fitZoom = Math.min(
+                        (canvas.width * 0.72) / (polyW * base),
+                        (canvas.height * 0.72) / (polyH * base)
+                      );
+                      const targetZoom = Math.min(MAX_ZOOM, Math.max(1.5, fitZoom));
+                      const scale = base * targetZoom;
+                      zoomRef.current = targetZoom;
+                      panRef.current = clampPan(
+                        canvas.width / 2 - cx * scale,
+                        canvas.height / 2 - cy * scale,
+                        targetZoom
+                      );
+                      setZoomUi(targetZoom);
+                      window.requestAnimationFrame(() => scheduleDraw());
+                    }
                   }
                 }}
                 aria-label="Filter and focus map by zone"
