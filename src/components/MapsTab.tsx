@@ -1079,6 +1079,7 @@ export function MapsTab({
   const [hoveredPinId, setHoveredPinId] = useState<number | null>(null);
   const [miscDrawerOpen, setMiscDrawerOpen] = useState(false);
   const [showOffMapOnCanvas, setShowOffMapOnCanvas] = useState(false);
+  const [selectedZone, setSelectedZone] = useState<string>('all');
   const [expandedMiscBuckets, setExpandedMiscBuckets] = useState<Set<string>>(
     () => new Set()
   );
@@ -1090,6 +1091,7 @@ export function MapsTab({
     setZoomUi(1);
     setSelectedPinId(null);
     setHoveredPinId(null);
+    setSelectedZone('all');
     setImgLoadedSize(null);
     setSearchQuery('');
 
@@ -1264,8 +1266,17 @@ export function MapsTab({
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
   const visiblePins = useMemo(() => {
+    const zoneRegion =
+      selectedZone !== 'all'
+        ? (MAP_REGIONS[activeMap.cloudMapId] ?? []).find(
+            (r) => r.title === selectedZone
+          ) ?? null
+        : null;
     return allWorldPins.filter((pin) => {
       if (!pin.isPolarizer && !activeCategorySet.has(pin.loc.category_id)) return false;
+      if (zoneRegion && !zoneRegion.polygons.some((ring) => isPointInRing(pin.loc.longitude, pin.loc.latitude, ring))) {
+        return false;
+      }
       const isDone = pin.isPolarizer
         ? polarizerCheckedSet.has(pin.loc.id)
         : checkedSet.has(pin.loc.id);
@@ -1276,7 +1287,19 @@ export function MapsTab({
       }
       return true;
     });
-  }, [activeCategorySet, allWorldPins, checkedSet, hideCollected, normalizedQuery, polarizerCheckedSet]);
+  }, [activeCategorySet, activeMap.cloudMapId, allWorldPins, checkedSet, hideCollected, normalizedQuery, polarizerCheckedSet, selectedZone]);
+
+  const zoneOptions = useMemo(() => {
+    const regions = MAP_REGIONS[activeMap.cloudMapId] ?? [];
+    return regions
+      .map((r) => {
+        const count = activeMap.dataset.locations.filter((loc) =>
+          r.polygons.some((ring) => isPointInRing(loc.longitude, loc.latitude, ring))
+        ).length;
+        return { title: r.title, count };
+      })
+      .sort((a, b) => a.title.localeCompare(b.title));
+  }, [activeMap]);
 
   const visiblePinsRef = useRef(visiblePins);
   visiblePinsRef.current = visiblePins;
@@ -1296,6 +1319,8 @@ export function MapsTab({
   cloudMapIdRef.current = activeMap.cloudMapId;
   const activeTileBoundsRef = useRef(activeMap.tileBounds);
   activeTileBoundsRef.current = activeMap.tileBounds;
+  const selectedZoneRef = useRef(selectedZone);
+  selectedZoneRef.current = selectedZone;
 
   const getBaseScale = useCallback(() => {
     const canvas = canvasRef.current;
@@ -1362,12 +1387,15 @@ export function MapsTab({
       const borderWidth = Math.max(0.9, 1.35 / overlayScale);
       const fontSize = Math.max(7.5, (miniMode ? 9 : 10) / overlayScale);
 
-      // 1. Zone fills & crisp border lines
+      // 1. Zone fills & crisp border lines (highlight focused zone if selected)
+      const focusedZone = selectedZoneRef.current;
       ctx.save();
       ctx.lineJoin = 'round';
-      ctx.lineWidth = borderWidth;
       for (const region of regions) {
         const isDz = region.title.startsWith('DZ ');
+        const isFocused = focusedZone !== 'all' && region.title === focusedZone;
+        const isDimmed = focusedZone !== 'all' && !isFocused;
+        ctx.lineWidth = isFocused ? borderWidth * 2.1 : borderWidth;
         for (const ring of region.polygons) {
           if (ring.length < 3) continue;
           ctx.beginPath();
@@ -1381,48 +1409,27 @@ export function MapsTab({
             else ctx.lineTo(px, py);
           }
           ctx.closePath();
-          if (region.fillColor || isDz) {
+          if (isFocused) {
+            ctx.fillStyle = isDz
+              ? 'rgba(255, 90, 31, 0.22)'
+              : 'rgba(255, 107, 0, 0.10)';
+            ctx.fill();
+            ctx.strokeStyle = isDz ? '#FF7847' : '#FF6B00';
+          } else if (isDimmed) {
+            ctx.fillStyle = 'rgba(9, 11, 15, 0.42)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+          } else {
             ctx.fillStyle = isDz
               ? 'rgba(255, 90, 31, 0.14)'
-              : 'rgba(255, 255, 255, 0.04)';
+              : 'rgba(255, 255, 255, 0.03)';
             ctx.fill();
-          } else {
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
-            ctx.fill();
+            ctx.strokeStyle = isDz
+              ? 'rgba(255, 107, 43, 0.85)'
+              : 'rgba(255, 255, 255, 0.55)';
           }
-          ctx.strokeStyle = isDz
-            ? 'rgba(255, 107, 43, 0.85)'
-            : 'rgba(255, 255, 255, 0.55)';
           ctx.stroke();
         }
-      }
-      ctx.restore();
-
-      // 2. Centered district labels
-      ctx.save();
-      ctx.font = `700 ${fontSize}px Inter, system-ui, -apple-system, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = Math.max(2, 3 / overlayScale);
-      for (const region of regions) {
-        if (!Number.isFinite(region.centerLat) || !Number.isFinite(region.centerLng)) {
-          continue;
-        }
-        const nx =
-          (lngToTileX(region.centerLng, tb.z) - tb.xMin) / (tb.xMax - tb.xMin);
-        const ny =
-          (latToTileY(region.centerLat, tb.z) - tb.yMin) / (tb.yMax - tb.yMin);
-        if (nx < 0 || nx > 1 || ny < 0 || ny > 1) continue;
-        const zx = nx * worldW;
-        const zy = ny * worldH;
-        const isDz = region.title.startsWith('DZ ');
-        ctx.strokeStyle = 'rgba(5, 7, 11, 0.9)';
-        ctx.strokeText(region.title, zx, zy);
-        ctx.fillStyle = isDz
-          ? 'rgba(255, 140, 90, 0.92)'
-          : 'rgba(241, 245, 249, 0.78)';
-        ctx.fillText(region.title, zx, zy);
       }
       ctx.restore();
     }
@@ -1532,6 +1539,56 @@ export function MapsTab({
       }
       drawPin(pin, false, false);
     }
+    // Draw crisp zone name pills ON TOP of regular pins so zone names are always legible
+    if (regions.length > 0) {
+      const overlayScale = Math.max(0.05, displayPerCanvas * scale);
+      const focusedZone = selectedZoneRef.current;
+      const fontSize = Math.max(8, (miniMode ? 9.5 : 10.5) / overlayScale);
+      const padX = 4.5 / overlayScale;
+      const padY = 2.2 / overlayScale;
+      ctx.save();
+      ctx.font = `700 ${fontSize}px Inter, system-ui, -apple-system, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const region of regions) {
+        if (!Number.isFinite(region.centerLat) || !Number.isFinite(region.centerLng)) {
+          continue;
+        }
+        const isFocused = focusedZone !== 'all' && region.title === focusedZone;
+        if (focusedZone !== 'all' && !isFocused) continue;
+        const nx =
+          (lngToTileX(region.centerLng, tb.z) - tb.xMin) / (tb.xMax - tb.xMin);
+        const ny =
+          (latToTileY(region.centerLat, tb.z) - tb.yMin) / (tb.yMax - tb.yMin);
+        if (nx < 0 || nx > 1 || ny < 0 || ny > 1) continue;
+        const zx = nx * worldW;
+        const zy = ny * worldH;
+        const isDz = region.title.startsWith('DZ ');
+        const label = region.title.toUpperCase();
+        const tw = ctx.measureText(label).width;
+        const boxW = tw + padX * 2;
+        const boxH = fontSize + padY * 2;
+        ctx.fillStyle = isFocused
+          ? 'rgba(15, 20, 32, 0.94)'
+          : 'rgba(9, 11, 15, 0.78)';
+        ctx.fillRect(zx - boxW / 2, zy - boxH / 2, boxW, boxH);
+        ctx.strokeStyle = isFocused
+          ? '#FF6B00'
+          : isDz
+            ? 'rgba(255, 107, 43, 0.65)'
+            : 'rgba(255, 255, 255, 0.25)';
+        ctx.lineWidth = Math.max(0.6, (isFocused ? 1.2 : 0.7) / overlayScale);
+        ctx.strokeRect(zx - boxW / 2, zy - boxH / 2, boxW, boxH);
+        ctx.fillStyle = isDz
+          ? '#FF9B6B'
+          : isFocused
+            ? '#FFFFFF'
+            : 'rgba(241, 245, 249, 0.95)';
+        ctx.fillText(label, zx, zy + fontSize * 0.04);
+      }
+      ctx.restore();
+    }
+
     if (hoveredPin) drawPin(hoveredPin, false, true);
     if (selectedPinItem) drawPin(selectedPinItem, true, false);
   }, [getBaseScale, miniMode]);
@@ -2228,6 +2285,62 @@ export function MapsTab({
               )}
               <span>{hideCollected ? 'Hiding Done' : 'Hide Done'}</span>
             </button>
+
+            {zoneOptions.length > 0 && (
+              <select
+                value={selectedZone}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSelectedZone(val);
+                  if (val === 'all') {
+                    zoomRef.current = 1;
+                    panRef.current = { x: 0, y: 0 };
+                    setZoomUi(1);
+                    scheduleDraw();
+                    return;
+                  }
+                  const region = (MAP_REGIONS[activeMap.cloudMapId] ?? []).find(
+                    (r) => r.title === val
+                  );
+                  const canvas = canvasRef.current;
+                  const img = imgRef.current;
+                  if (region && canvas && img && Number.isFinite(region.centerLat) && Number.isFinite(region.centerLng)) {
+                    const tb = activeMap.tileBounds;
+                    const worldX =
+                      ((lngToTileX(region.centerLng, tb.z) - tb.xMin) / (tb.xMax - tb.xMin)) *
+                      img.naturalWidth;
+                    const worldY =
+                      ((latToTileY(region.centerLat, tb.z) - tb.yMin) / (tb.yMax - tb.yMin)) *
+                      img.naturalHeight;
+                    const targetZoom = 2.15;
+                    const scale = getBaseScale() * targetZoom;
+                    zoomRef.current = targetZoom;
+                    panRef.current = clampPan(
+                      canvas.width / 2 - worldX * scale,
+                      canvas.height / 2 - worldY * scale,
+                      targetZoom
+                    );
+                    setZoomUi(targetZoom);
+                    scheduleDraw();
+                  }
+                }}
+                aria-label="Filter and focus map by zone"
+                className={`px-2 py-1 rounded border text-[9.5px] font-semibold focus:outline-none focus:border-[var(--accent-color)] ${
+                  selectedZone !== 'all'
+                    ? 'bg-[var(--accent-color)]/20 border-[var(--accent-color)]/60 text-white'
+                    : 'bg-[#0D0F14] border-white/15 text-slate-200'
+                }`}
+              >
+                <option value="all" className="bg-[#0D0F14]">
+                  All Zones ({zoneOptions.length})
+                </option>
+                {zoneOptions.map((z) => (
+                  <option key={z.title} value={z.title} className="bg-[#0D0F14]">
+                    {z.title} ({z.count})
+                  </option>
+                ))}
+              </select>
+            )}
 
             {offMapLocations.length > 0 && (
               <button
