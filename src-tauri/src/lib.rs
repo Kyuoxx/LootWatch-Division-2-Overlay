@@ -2049,13 +2049,7 @@ fn detect_division2_presence(
     game_started_at: Option<Instant>,
     has_visible_window: bool,
 ) -> (String, String, String) {
-    if get_system_idle_secs() >= AUTO_PRESENCE_AFK_SECS {
-        return (
-            "AFK".to_string(),
-            String::new(),
-            "AFK — Away From Keyboard".to_string(),
-        );
-    }
+    let is_afk = get_system_idle_secs() >= AUTO_PRESENCE_AFK_SECS;
 
     let mut detected_map: Option<&'static str> = None;
     let mut detected_activity: Option<&'static str> = None;
@@ -2144,6 +2138,13 @@ fn detect_division2_presence(
                 .unwrap_or(false));
 
     if detected_menu || in_initial_boot {
+        if is_afk {
+            return (
+                "AFK".to_string(),
+                "Main Menu".to_string(),
+                "AFK — Main Menu".to_string(),
+            );
+        }
         return (
             "In Main Menu".to_string(),
             String::new(),
@@ -2152,11 +2153,23 @@ fn detect_division2_presence(
     }
 
     let Some(map_name) = resolved_map else {
+        if is_afk {
+            return (
+                "AFK".to_string(),
+                "In Game".to_string(),
+                "AFK — In Game".to_string(),
+            );
+        }
         let activity = detected_activity
             .map(|a| a.to_string())
             .unwrap_or_else(|| "Playing The Division 2".to_string());
         return (activity.clone(), String::new(), activity);
     };
+
+    if is_afk {
+        let label = format!("AFK — {map_name}");
+        return ("AFK".to_string(), map_name, label);
+    }
 
     let activity = if let Some(act) = detected_activity {
         act.to_string()

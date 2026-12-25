@@ -557,10 +557,11 @@ export function SettingsTab({
                 Auto-Launch When The Division 2 Starts
               </div>
               <p className="text-[10px] text-slate-400 leading-snug">
-                Default: ON. Uses zero RAM/CPU on Windows startup, automatically launches via{' '}
-                <span className="font-mono text-slate-300">LootWatchWatcher.vbs</span>{' '}
-                when Steam or Ubisoft Connect starts{' '}
-                <span className="font-mono text-slate-300">TheDivision2.exe</span>, surfaces the top-left{' '}
+                Starts LootWatch quietly in the system tray when Windows boots (using{' '}
+                <span className="font-mono text-slate-300">--wait-for-game</span>, zero VBS scripts),
+                automatically opens when{' '}
+                <span className="font-mono text-slate-300">TheDivision2.exe</span> starts,
+                surfaces the top-left{' '}
                 <span className="text-slate-200 font-medium">LootWatch is Online</span>{' '}
                 banner, and keeps <span className="font-mono text-slate-200">{settings.toggleHotkey}</span> ready.
               </p>

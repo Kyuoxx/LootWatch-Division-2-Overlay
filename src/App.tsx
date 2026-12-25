@@ -1438,7 +1438,7 @@ function MainOverlayApp() {
       const act = payload.activity?.trim() ?? '';
       const map = payload.map?.trim() ?? '';
       if (act === 'AFK') {
-        setAutoActivityLabel('AFK • Away From Keyboard');
+        setAutoActivityLabel(map ? `AFK • ${map}` : 'AFK • In Game');
       } else if (act === 'In Main Menu') {
         setAutoActivityLabel('In Main Menu');
       } else if (act && map) {
