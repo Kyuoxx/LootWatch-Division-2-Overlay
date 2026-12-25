@@ -1,4 +1,6 @@
-export type WalkthroughCategory = 'incursion' | 'raid' | 'hunter';
+import { EXOTIC_WALKTHROUGH_GUIDES } from './exoticWalkthroughs';
+
+export type WalkthroughCategory = 'incursion' | 'raid' | 'hunter' | 'exotic';
 export type HunterRegionId = 'dc' | 'nyc' | 'brooklyn' | 'central_park';
 
 export interface WalkthroughStep {
@@ -2273,6 +2275,7 @@ export const WALKTHROUGH_GUIDES: WalkthroughGuide[] = [
       },
     ],
   },
+  ...EXOTIC_WALKTHROUGH_GUIDES,
 ];
 
 export function getWalkthroughById(id: string): WalkthroughGuide | undefined {

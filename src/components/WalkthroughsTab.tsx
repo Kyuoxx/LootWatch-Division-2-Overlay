@@ -18,6 +18,7 @@ import {
   ExternalLink,
   Layers,
   Pencil,
+  Sparkles,
 } from 'lucide-react';
 import {
   overrideKey,
@@ -51,12 +52,13 @@ interface WalkthroughsTabProps {
 }
 
 const CATEGORY_TABS: Array<{
-  id: 'endgame' | 'hunter';
+  id: 'endgame' | 'hunter' | 'exotic';
   label: string;
   icon: typeof Swords;
 }> = [
   { id: 'endgame', label: 'Incursions & Raids', icon: Swords },
   { id: 'hunter', label: 'Secret Hunters', icon: Skull },
+  { id: 'exotic', label: 'Exotics', icon: Sparkles },
 ];
 
 const HUNTER_REGIONS: Array<{ id: 'all' | HunterRegionId; label: string }> = [
@@ -76,7 +78,7 @@ export function WalkthroughsTab({
   isLoggedIn,
   devEditEnabled = false,
 }: WalkthroughsTabProps) {
-  const [category, setCategory] = useState<'endgame' | 'hunter'>('endgame');
+  const [category, setCategory] = useState<'endgame' | 'hunter' | 'exotic'>('endgame');
   const [zoomedHunterImg, setZoomedHunterImg] = useState<{ url: string; title: string } | null>(null);
 
   // Temporarily widen the overlay when zooming a Hunter screenshot, then restore on close.
@@ -162,6 +164,9 @@ export function WalkthroughsTab({
     return WALKTHROUGH_GUIDES.filter((g) => {
       if (category === 'endgame') {
         return g.category === 'incursion' || g.category === 'raid';
+      }
+      if (category === 'exotic') {
+        return g.category === 'exotic';
       }
       if (g.category !== 'hunter') return false;
       if (hunterRegion !== 'all' && g.region !== hunterRegion) {
@@ -984,7 +989,7 @@ export function WalkthroughsTab({
         </span>
       </div>
 
-      {/* 3 Primary Category Tabs: Incursions | Raids (8P) | Secret Hunters */}
+      {/* 3 Primary Category Tabs: Incursions & Raids | Secret Hunters | Exotics */}
       <div
         role="tablist"
         aria-label="Walkthrough categories"
