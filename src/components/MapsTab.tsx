@@ -1543,9 +1543,25 @@ export function MapsTab({
     if (regions.length > 0) {
       const overlayScale = Math.max(0.05, displayPerCanvas * scale);
       const focusedZone = selectedZoneRef.current;
-      const fontSize = Math.max(8, (miniMode ? 9.5 : 10.5) / overlayScale);
-      const padX = 4.5 / overlayScale;
-      const padY = 2.2 / overlayScale;
+      const baseFontPx =
+        focusedZone !== 'all'
+          ? miniMode
+            ? 10
+            : 11
+          : z < 1.45
+            ? miniMode
+              ? 6.8
+              : 7.5
+            : z < 2.2
+              ? miniMode
+                ? 8
+                : 8.8
+              : miniMode
+                ? 9
+                : 9.8;
+      const fontSize = Math.max(6.2, baseFontPx / overlayScale);
+      const padX = (focusedZone !== 'all' ? 5 : 3.2) / overlayScale;
+      const padY = (focusedZone !== 'all' ? 2.4 : 1.5) / overlayScale;
       ctx.save();
       ctx.font = `700 ${fontSize}px Inter, system-ui, -apple-system, sans-serif`;
       ctx.textAlign = 'center';
