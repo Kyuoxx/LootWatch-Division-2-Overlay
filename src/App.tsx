@@ -1075,19 +1075,7 @@ function MainOverlayApp() {
         friends,
       };
       saveArcadeMatchPayload(payload);
-      const currentStatus = settingsRef.current.discordActivityStatus;
-      if (!currentStatus.startsWith('Matchmaking Queue — Playing ')) {
-        preArcadeStatusRef.current = {
-          status: currentStatus,
-          detail: settingsRef.current.discordActivityDetail ?? '',
-        };
-      }
-      handleUpdateSettings({
-        discordActivityStatus: `Matchmaking Queue — Playing ${formatArcadeGameLabel(
-          matchConfig.gameType
-        )}`,
-        discordActivityDetail: '',
-      });
+      // Do NOT override Discord Rich Presence with LootWatch Arcade activity.
       if (inTauri) {
         const opened = await openArcadeGameWindow(payload);
         if (opened) {

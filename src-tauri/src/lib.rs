@@ -2383,37 +2383,13 @@ fn detect_division2_presence(
         }
     }
 
-    // Reconcile Signal A (logs) with Signal B (LootWatch active map/walkthrough context):
-    // If the game logs report a NEW map transition, clear any stale Signal B override.
-    let override_map = state
-        .active_game_map_override
-        .lock()
-        .ok()
-        .and_then(|g| g.clone());
-
+    // Strictly game-only Discord Rich Presence: NEVER override with LootWatch app tabs,
+    // walkthroughs, maps, or arcade states. Use only The Division 2's own signals.
     let resolved_map: String = if let Some(log_map) = detected_map {
-        let log_map_changed = state
-            .last_log_detected_map
-            .lock()
-            .ok()
-            .map(|mut guard| {
-                let changed = guard.as_deref() != Some(log_map);
-                if changed {
-                    *guard = Some(log_map.to_string());
-                }
-                changed
-            })
-            .unwrap_or(false);
-        if log_map_changed {
-            if let Ok(mut ov) = state.active_game_map_override.lock() {
-                *ov = None;
-            }
-            log_map.to_string()
-        } else {
-            override_map.unwrap_or_else(|| log_map.to_string())
+        if let Ok(mut guard) = state.last_log_detected_map.lock() {
+            *guard = Some(log_map.to_string());
         }
-    } else if let Some(ov) = override_map {
-        ov
+        log_map.to_string()
     } else {
         state
             .last_log_detected_map
@@ -2423,13 +2399,7 @@ fn detect_division2_presence(
             .unwrap_or_else(|| "Washington D.C.".to_string())
     };
 
-    let has_any_map_signal = detected_map.is_some()
-        || state
-            .active_game_map_override
-            .lock()
-            .ok()
-            .map(|g| g.is_some())
-            .unwrap_or(false);
+    let has_any_map_signal = detected_map.is_some();
 
     let in_initial_boot = !has_visible_window
         || (!has_any_map_signal

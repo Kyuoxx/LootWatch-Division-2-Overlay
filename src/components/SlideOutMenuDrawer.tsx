@@ -164,6 +164,69 @@ export function SlideOutMenuDrawer({
   const [gearQuery, setGearQuery] = useState('');
   const [weaponPickerOpen, setWeaponPickerOpen] = useState(false);
   const [gearPickerOpen, setGearPickerOpen] = useState(false);
+  const [showcaseOpen, setShowcaseOpen] = useState(false);
+
+  const profileStorageKey = `lootwatch_agent_showcase_v1_${profile.id || 'guest'}`;
+  const [agentShowcase, setAgentShowcase] = useState<{
+    border: string;
+    favoriteActivity: string;
+    favoriteBuild: string;
+    recentActivities: Array<{ activity: string; at: string }>;
+  }>(() => {
+    try {
+      const raw = localStorage.getItem(profileStorageKey);
+      if (raw) return JSON.parse(raw);
+    } catch {
+      // ignore
+    }
+    return {
+      border: 'accent',
+      favoriteActivity: 'Countdown',
+      favoriteBuild: '',
+      recentActivities: [],
+    };
+  });
+
+  const updateShowcase = (
+    patch: Partial<{
+      border: string;
+      favoriteActivity: string;
+      favoriteBuild: string;
+      recentActivities: Array<{ activity: string; at: string }>;
+    }>
+  ) => {
+    setAgentShowcase((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        localStorage.setItem(profileStorageKey, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const PROFILE_BORDERS: Array<{ id: string; label: string; ring: string; swatch: string }> = [
+    { id: 'accent', label: 'Theme', ring: 'border-[var(--accent-color)]/70', swatch: 'var(--accent-color)' },
+    { id: 'exotic', label: 'Exotic', ring: 'border-[#FF6B00]', swatch: '#FF6B00' },
+    { id: 'crimson', label: 'Rogue', ring: 'border-red-500', swatch: '#EF4444' },
+    { id: 'cyan', label: 'Hunter', ring: 'border-cyan-400', swatch: '#22D3EE' },
+    { id: 'emerald', label: 'Set', ring: 'border-emerald-400', swatch: '#34D399' },
+    { id: 'purple', label: 'Proto', ring: 'border-purple-400', swatch: '#C084FC' },
+    { id: 'gold', label: 'Gold', ring: 'border-amber-400', swatch: '#FBBF24' },
+  ];
+  const ACTIVITY_OPTIONS = [
+    'Countdown',
+    'The Summit',
+    'Raids (Dark Hours / Iron Horse)',
+    'Incursions (Paradise Lost)',
+    'Dark Zone',
+    'Open World / Control Points',
+    'Legendary Missions',
+    'Descent',
+  ];
+  const activeBorderMeta =
+    PROFILE_BORDERS.find((b) => b.id === agentShowcase.border) ?? PROFILE_BORDERS[0];
 
   const catalogByName = useMemo(() => {
     const map = new Map<string, DivisionCatalogItem>();
@@ -350,8 +413,13 @@ export function SlideOutMenuDrawer({
         </div>
 
         {/* Discord Profile Strip or Unlinked Perks Card */}
-        <div className="p-3 border-b border-white/10 shrink-0">
+        <div
+          className={`p-3 border-b border-white/10 shrink-0 ${
+            isLoggedIn ? `bg-black/20 border-l-2 ${activeBorderMeta.ring}` : ''
+          }`}
+        >
           {isLoggedIn ? (
+            <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 {profile.avatar_url ? (
@@ -359,10 +427,12 @@ export function SlideOutMenuDrawer({
                     src={profile.avatar_url}
                     alt={profile.display_name}
                     referrerPolicy="no-referrer"
-                    className="w-9 h-9 rounded object-cover border border-white/15 shrink-0"
+                    className={`w-10 h-10 rounded-md object-cover border-2 shrink-0 ${activeBorderMeta.ring}`}
                   />
                 ) : (
-                  <div className="w-9 h-9 rounded bg-[#5865F2]/25 border border-[#5865F2]/50 flex items-center justify-center text-sm font-bold text-indigo-200 shrink-0">
+                  <div
+                    className={`w-10 h-10 rounded-md bg-[#5865F2]/25 border-2 flex items-center justify-center text-sm font-bold text-indigo-200 shrink-0 ${activeBorderMeta.ring}`}
+                  >
                     {profile.display_name.slice(0, 1).toUpperCase()}
                   </div>
                 )}
@@ -398,6 +468,159 @@ export function SlideOutMenuDrawer({
                 <LogOut className="w-3 h-3" />
                 <span>Sign Out</span>
               </button>
+            </div>
+
+            {/* Logged-in Agent Showcase Strip: Border, Favorite Activity, Favorite Build & Recent Activities */}
+            <div className="space-y-1.5 pt-1 border-t border-white/[0.07]">
+              <div className="flex items-center justify-between gap-2 text-[10px]">
+                <div className="flex flex-wrap items-center gap-1.5 min-w-0 text-slate-300">
+                  <span className="px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/10 truncate max-w-[140px]">
+                    Fav: <strong className="text-white">{agentShowcase.favoriteActivity}</strong>
+                  </span>
+                  {agentShowcase.favoriteBuild && (
+                    <span className="px-1.5 py-0.5 rounded bg-[var(--accent-color)]/15 border border-[var(--accent-color)]/35 text-[var(--accent-color)] truncate max-w-[130px]">
+                      {agentShowcase.favoriteBuild}
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowcaseOpen((v) => !v)}
+                  className="text-[9.5px] font-semibold text-slate-400 hover:text-white shrink-0"
+                >
+                  {showcaseOpen ? 'Hide' : 'Edit Card'}
+                </button>
+              </div>
+
+              {showcaseOpen && (
+                <div className="p-2 rounded bg-[#111520] border border-white/10 space-y-2 text-[10px]">
+                  <div className="space-y-1">
+                    <div className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
+                      Profile Border
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {PROFILE_BORDERS.map((b) => (
+                        <button
+                          key={b.id}
+                          type="button"
+                          onClick={() => updateShowcase({ border: b.id })}
+                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9.5px] ${
+                            agentShowcase.border === b.id
+                              ? 'bg-white/15 border-white/40 text-white font-semibold'
+                              : 'bg-black/25 border-white/10 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: b.swatch }}
+                          />
+                          {b.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <label className="block space-y-0.5">
+                      <span className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
+                        Favorite Activity
+                      </span>
+                      <select
+                        value={agentShowcase.favoriteActivity}
+                        onChange={(e) =>
+                          updateShowcase({ favoriteActivity: e.target.value })
+                        }
+                        className="w-full px-1.5 py-1 rounded bg-black/40 border border-white/15 text-white text-[10px]"
+                      >
+                        {ACTIVITY_OPTIONS.map((act) => (
+                          <option key={act} value={act} className="bg-[#111520]">
+                            {act}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block space-y-0.5">
+                      <span className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
+                        Favorite Build
+                      </span>
+                      <select
+                        value={agentShowcase.favoriteBuild}
+                        onChange={(e) =>
+                          updateShowcase({ favoriteBuild: e.target.value })
+                        }
+                        className="w-full px-1.5 py-1 rounded bg-black/40 border border-white/15 text-white text-[10px]"
+                      >
+                        <option value="" className="bg-[#111520]">
+                          None selected
+                        </option>
+                        {builds.map((b) => (
+                          <option key={b.id} value={b.name} className="bg-[#111520]">
+                            {b.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
+                        Recent Activities Done
+                      </span>
+                      {agentShowcase.recentActivities.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => updateShowcase({ recentActivities: [] })}
+                          className="text-[9px] text-slate-500 hover:text-rose-300"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {ACTIVITY_OPTIONS.slice(0, 5).map((act) => (
+                        <button
+                          key={`log-${act}`}
+                          type="button"
+                          onClick={() =>
+                            updateShowcase({
+                              recentActivities: [
+                                {
+                                  activity: act,
+                                  at: new Date().toLocaleTimeString([], {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  }),
+                                },
+                                ...agentShowcase.recentActivities.slice(0, 5),
+                              ],
+                            })
+                          }
+                          className="px-1.5 py-0.5 rounded bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/30 text-[9px] text-emerald-300"
+                        >
+                          + {act.split(' ')[0]}
+                        </button>
+                      ))}
+                    </div>
+                    {agentShowcase.recentActivities.length > 0 && (
+                      <ul className="space-y-0.5 pt-0.5 max-h-20 overflow-y-auto">
+                        {agentShowcase.recentActivities.map((r, i) => (
+                          <li
+                            key={`${r.activity}-${r.at}-${i}`}
+                            className="flex items-center justify-between gap-2 text-[9.5px] text-slate-300 bg-black/25 px-1.5 py-0.5 rounded"
+                          >
+                            <span className="truncate">{r.activity}</span>
+                            <span className="font-mono text-[8.5px] text-slate-500 shrink-0">
+                              {r.at}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
             </div>
           ) : (
             <DiscordUnlinkedCard
