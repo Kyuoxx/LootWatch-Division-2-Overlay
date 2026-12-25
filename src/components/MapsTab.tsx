@@ -91,6 +91,37 @@ export type MapGlyphKind =
   | 'mission'
   | 'skull';
 
+export interface TileBounds {
+  z: number;
+  xMin: number;
+  /** Exclusive upper X tile index (e.g. xMaxInclusive + 1). */
+  xMax: number;
+  yMin: number;
+  /** Exclusive upper Y tile index (e.g. yMaxInclusive + 1). */
+  yMax: number;
+}
+
+function lngToTileX(lng: number, z: number): number {
+  return ((lng + 180) / 360) * Math.pow(2, z);
+}
+
+function latToTileY(lat: number, z: number): number {
+  const rad = (lat * Math.PI) / 180;
+  return (
+    ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) *
+    Math.pow(2, z)
+  );
+}
+
+function tileXToLng(x: number, z: number): number {
+  return (x / Math.pow(2, z)) * 360 - 180;
+}
+
+function tileYToLat(y: number, z: number): number {
+  const n = Math.PI - (2 * Math.PI * y) / Math.pow(2, z);
+  return (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+}
+
 interface TacticalMapDef {
   id: TacticalMapId;
   /** Canonical Supabase `map_pin_overrides.map_id` ('nyc' | 'dc'). */
@@ -101,6 +132,7 @@ interface TacticalMapDef {
   imageAlt: string;
   storageKey: string;
   bounds: GeoBounds;
+  tileBounds: TileBounds;
   defaultCategories: number[];
   dataset: OfflineMapDataset;
   hasPolarLight: boolean;
@@ -187,11 +219,12 @@ export const TACTICAL_MAPS: TacticalMapDef[] = [
     imageSrc: '/maps/nyc-base-map.jpg',
     imageAlt: 'New York City Tactical Map',
     storageKey: 'lootwatch_map_collected_nyc',
+    tileBounds: { z: 15, xMin: 9644, xMax: 9651, yMin: 12319, yMax: 12324 },
     bounds: {
-      minLng: -74.03093,
-      maxLng: -73.96943,
-      minLat: 40.69188,
-      maxLat: 40.72296,
+      minLng: tileXToLng(9644, 15),
+      maxLng: tileXToLng(9651, 15),
+      minLat: tileYToLat(12324, 15),
+      maxLat: tileYToLat(12319, 15),
     },
     defaultCategories: [292, 296, 308, 331],
     dataset: NYC_BASE,
@@ -205,11 +238,12 @@ export const TACTICAL_MAPS: TacticalMapDef[] = [
     imageSrc: '/maps/dc-base-map.jpg',
     imageAlt: 'Washington D.C. Tactical Map',
     storageKey: 'lootwatch_map_collected_dc',
+    tileBounds: { z: 15, xMin: 9368, xMax: 9376, yMin: 12533, yMax: 12539 },
     bounds: {
-      minLng: -77.07598,
-      maxLng: -76.99448,
-      minLat: 38.87654,
-      maxLat: 38.90865,
+      minLng: tileXToLng(9368, 15),
+      maxLng: tileXToLng(9376, 15),
+      minLat: tileYToLat(12539, 15),
+      maxLat: tileYToLat(12533, 15),
     },
     defaultCategories: [292, 296, 308, 331],
     dataset: DC_BASE,
@@ -1020,8 +1054,8 @@ export function MapsTab({
     const { w, h } = imgLoadedSize;
     const out: WorldPin[] = [];
 
-    // 1. Standard NYC or D.C. markers
-    const b = activeMap.bounds;
+    // 1. Standard NYC or D.C. markers projected with exact Web Mercator tile math
+    const tb = activeMap.tileBounds;
     for (const loc of activeMap.dataset.locations) {
       const overridePinId = String(loc.id);
       const overrideKey = `${activeMap.cloudMapId}:${overridePinId}`;
@@ -1037,10 +1071,9 @@ export function MapsTab({
         worldX = (cloud.x / 100) * w;
         worldY = (cloud.y / 100) * h;
       } else {
-        const normX = (loc.longitude - b.minLng) / (b.maxLng - b.minLng);
-        // Linear affine Y inverted because higher latitude is further north (top)
-        const normY = (b.maxLat - loc.latitude) / (b.maxLat - b.minLat);
-        if (normX < -0.02 || normX > 1.02 || normY < -0.02 || normY > 1.02) continue;
+        const normX = (lngToTileX(loc.longitude, tb.z) - tb.xMin) / (tb.xMax - tb.xMin);
+        const normY = (latToTileY(loc.latitude, tb.z) - tb.yMin) / (tb.yMax - tb.yMin);
+        if (normX < 0 || normX > 1 || normY < 0 || normY > 1) continue;
         worldX = normX * w;
         worldY = normY * h;
       }
