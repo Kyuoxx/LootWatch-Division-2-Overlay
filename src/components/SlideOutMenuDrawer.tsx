@@ -73,11 +73,53 @@ function RoleIcon({ role, className = 'w-3 h-3' }: { role: string; className?: s
   }
 }
 
+function formatTimeAgo(iso?: string): string | null {
+  if (!iso) return null;
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return null;
+  const diffMin = Math.max(0, Math.floor((Date.now() - ms) / 60_000));
+  if (diffMin < 2) return 'just now';
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  return `${diffDay}d ago`;
+}
+
+function getFriendPresence(friend: FriendRecord): {
+  isTrulyOnline: boolean;
+  label: string;
+  dotClass: string;
+} {
+  const act = friend.current_activity?.trim() ?? '';
+  const actLower = act.toLowerCase();
+  const lastMs = friend.last_played_at ? Date.parse(friend.last_played_at) : NaN;
+  const isFresh = Number.isFinite(lastMs) ? Date.now() - lastMs <= 15 * 60_000 : false;
+  const ago = formatTimeAgo(friend.last_played_at);
+
+  if (isFresh && (actLower.includes('mobile') || actLower.includes('android'))) {
+    return { isTrulyOnline: true, label: 'On Mobile App', dotClass: 'bg-sky-400' };
+  }
+  if (friend.is_playing_division_2 && isFresh) {
+    return {
+      isTrulyOnline: true,
+      label: act ? `Playing · ${act}` : 'Playing The Division 2',
+      dotClass: 'bg-emerald-400',
+    };
+  }
+  if (isFresh && act) {
+    return { isTrulyOnline: true, label: `In App · ${act}`, dotClass: 'bg-amber-400' };
+  }
+  return {
+    isTrulyOnline: false,
+    label: ago ? `Last seen ${ago}` : 'Offline',
+    dotClass: 'bg-slate-600',
+  };
+}
+
 function formatFriendLiveActivity(friend: FriendRecord): string | null {
-  if (!friend.is_playing_division_2) return null;
-  const raw = friend.current_activity?.trim();
-  if (!raw) return 'Playing The Division 2';
-  return `Playing The Division 2 • ${raw}`;
+  const p = getFriendPresence(friend);
+  return p.label;
 }
 
 import type {
@@ -164,8 +206,6 @@ export function SlideOutMenuDrawer({
   const [gearQuery, setGearQuery] = useState('');
   const [weaponPickerOpen, setWeaponPickerOpen] = useState(false);
   const [gearPickerOpen, setGearPickerOpen] = useState(false);
-  const [showcaseOpen, setShowcaseOpen] = useState(false);
-
   const profileStorageKey = `lootwatch_agent_showcase_v1_${profile.id || 'guest'}`;
   const [agentShowcase, setAgentShowcase] = useState<{
     border: string;
@@ -186,6 +226,43 @@ export function SlideOutMenuDrawer({
       recentActivities: [],
     };
   });
+
+  // Automatically log real detected in-game activities into Recent Activities (never manual buttons).
+  React.useEffect(() => {
+    if (!isLoggedIn) return;
+    const raw = (discordActivityStatus || '').trim();
+    if (
+      !raw ||
+      /^(offline|paused|in main menu|idle|waiting|in app|matchmaking queue)/i.test(raw)
+    ) {
+      return;
+    }
+    const label = discordActivityDetail?.trim()
+      ? `${raw} — ${discordActivityDetail.trim()}`
+      : raw;
+    setAgentShowcase((prev) => {
+      if (prev.recentActivities[0]?.activity === label) return prev;
+      const next = {
+        ...prev,
+        recentActivities: [
+          {
+            activity: label,
+            at: new Date().toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+            }),
+          },
+          ...prev.recentActivities.slice(0, 9),
+        ],
+      };
+      try {
+        localStorage.setItem(profileStorageKey, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, [isLoggedIn, discordActivityStatus, discordActivityDetail, profileStorageKey]);
 
   const updateShowcase = (
     patch: Partial<{
@@ -441,7 +518,16 @@ export function SlideOutMenuDrawer({
                     {profile.display_name}
                   </div>
                   <div className="text-[10px] text-emerald-400 truncate flex items-center gap-1.5">
-                    <span>Discord Linked</span>
+                    <span className="truncate">
+                      {discordActivityStatus &&
+                      !/^(offline|paused|in main menu|idle|waiting|matchmaking queue)/i.test(
+                        discordActivityStatus.trim()
+                      )
+                        ? discordActivityDetail?.trim()
+                          ? `${discordActivityStatus} — ${discordActivityDetail.trim()}`
+                          : discordActivityStatus
+                        : 'In App · Online'}
+                    </span>
                     {profile.friend_code && (
                       <button
                         type="button"
@@ -470,157 +556,19 @@ export function SlideOutMenuDrawer({
               </button>
             </div>
 
-            {/* Logged-in Agent Showcase Strip: Border, Favorite Activity, Favorite Build & Recent Activities */}
-            <div className="space-y-1.5 pt-1 border-t border-white/[0.07]">
-              <div className="flex items-center justify-between gap-2 text-[10px]">
-                <div className="flex flex-wrap items-center gap-1.5 min-w-0 text-slate-300">
-                  <span className="px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/10 truncate max-w-[140px]">
-                    Fav: <strong className="text-white">{agentShowcase.favoriteActivity}</strong>
+            {/* Compact read-only Favorites badge (editable inside Customize Profile tab) */}
+            {(agentShowcase.favoriteActivity || agentShowcase.favoriteBuild) && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-white/[0.07] text-[9.5px] text-slate-300">
+                <span className="px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/10 truncate max-w-[160px]">
+                  Fav: <strong className="text-white">{agentShowcase.favoriteActivity}</strong>
+                </span>
+                {agentShowcase.favoriteBuild && (
+                  <span className="px-1.5 py-0.5 rounded bg-[var(--accent-color)]/15 border border-[var(--accent-color)]/35 text-[var(--accent-color)] truncate max-w-[150px]">
+                    {agentShowcase.favoriteBuild}
                   </span>
-                  {agentShowcase.favoriteBuild && (
-                    <span className="px-1.5 py-0.5 rounded bg-[var(--accent-color)]/15 border border-[var(--accent-color)]/35 text-[var(--accent-color)] truncate max-w-[130px]">
-                      {agentShowcase.favoriteBuild}
-                    </span>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowcaseOpen((v) => !v)}
-                  className="text-[9.5px] font-semibold text-slate-400 hover:text-white shrink-0"
-                >
-                  {showcaseOpen ? 'Hide' : 'Edit Card'}
-                </button>
+                )}
               </div>
-
-              {showcaseOpen && (
-                <div className="p-2 rounded bg-[#111520] border border-white/10 space-y-2 text-[10px]">
-                  <div className="space-y-1">
-                    <div className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
-                      Profile Border
-                    </div>
-                    <div className="flex flex-wrap gap-1">
-                      {PROFILE_BORDERS.map((b) => (
-                        <button
-                          key={b.id}
-                          type="button"
-                          onClick={() => updateShowcase({ border: b.id })}
-                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9.5px] ${
-                            agentShowcase.border === b.id
-                              ? 'bg-white/15 border-white/40 text-white font-semibold'
-                              : 'bg-black/25 border-white/10 text-slate-400 hover:text-white'
-                          }`}
-                        >
-                          <span
-                            className="w-2 h-2 rounded-full shrink-0"
-                            style={{ backgroundColor: b.swatch }}
-                          />
-                          {b.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <label className="block space-y-0.5">
-                      <span className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
-                        Favorite Activity
-                      </span>
-                      <select
-                        value={agentShowcase.favoriteActivity}
-                        onChange={(e) =>
-                          updateShowcase({ favoriteActivity: e.target.value })
-                        }
-                        className="w-full px-1.5 py-1 rounded bg-black/40 border border-white/15 text-white text-[10px]"
-                      >
-                        {ACTIVITY_OPTIONS.map((act) => (
-                          <option key={act} value={act} className="bg-[#111520]">
-                            {act}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="block space-y-0.5">
-                      <span className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
-                        Favorite Build
-                      </span>
-                      <select
-                        value={agentShowcase.favoriteBuild}
-                        onChange={(e) =>
-                          updateShowcase({ favoriteBuild: e.target.value })
-                        }
-                        className="w-full px-1.5 py-1 rounded bg-black/40 border border-white/15 text-white text-[10px]"
-                      >
-                        <option value="" className="bg-[#111520]">
-                          None selected
-                        </option>
-                        {builds.map((b) => (
-                          <option key={b.id} value={b.name} className="bg-[#111520]">
-                            {b.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
-                        Recent Activities Done
-                      </span>
-                      {agentShowcase.recentActivities.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => updateShowcase({ recentActivities: [] })}
-                          className="text-[9px] text-slate-500 hover:text-rose-300"
-                        >
-                          Clear
-                        </button>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap gap-1">
-                      {ACTIVITY_OPTIONS.slice(0, 5).map((act) => (
-                        <button
-                          key={`log-${act}`}
-                          type="button"
-                          onClick={() =>
-                            updateShowcase({
-                              recentActivities: [
-                                {
-                                  activity: act,
-                                  at: new Date().toLocaleTimeString([], {
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                  }),
-                                },
-                                ...agentShowcase.recentActivities.slice(0, 5),
-                              ],
-                            })
-                          }
-                          className="px-1.5 py-0.5 rounded bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/30 text-[9px] text-emerald-300"
-                        >
-                          + {act.split(' ')[0]}
-                        </button>
-                      ))}
-                    </div>
-                    {agentShowcase.recentActivities.length > 0 && (
-                      <ul className="space-y-0.5 pt-0.5 max-h-20 overflow-y-auto">
-                        {agentShowcase.recentActivities.map((r, i) => (
-                          <li
-                            key={`${r.activity}-${r.at}-${i}`}
-                            className="flex items-center justify-between gap-2 text-[9.5px] text-slate-300 bg-black/25 px-1.5 py-0.5 rounded"
-                          >
-                            <span className="truncate">{r.activity}</span>
-                            <span className="font-mono text-[8.5px] text-slate-500 shrink-0">
-                              {r.at}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
+            )}
             </div>
           ) : (
             <DiscordUnlinkedCard
@@ -1132,16 +1080,8 @@ export function SlideOutMenuDrawer({
                                 </div>
                               )}
                               <span
-                                className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#141720] ${
-                                  friend.is_playing_division_2
-                                    ? 'bg-emerald-400'
-                                    : 'bg-slate-600'
-                                }`}
-                                title={
-                                  friend.is_playing_division_2
-                                    ? 'Playing The Division 2'
-                                    : 'Offline'
-                                }
+                                className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#141720] ${getFriendPresence(friend).dotClass}`}
+                                title={getFriendPresence(friend).label}
                               />
                             </div>
 
@@ -1270,6 +1210,116 @@ export function SlideOutMenuDrawer({
             </>
           ) : (
             <div className="space-y-4">
+              {/* Agent Showcase Customization (Border, Favorites & Auto-Logged Recent Activities) */}
+              <section className="p-2.5 rounded bg-[#111520] border border-white/10 space-y-2.5 text-[10px]">
+                <div className="text-[11px] font-bold text-white">
+                  Profile Card Customization
+                </div>
+                <div className="space-y-1">
+                  <div className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
+                    Profile Border
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {PROFILE_BORDERS.map((b) => (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onClick={() => updateShowcase({ border: b.id })}
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9.5px] ${
+                          agentShowcase.border === b.id
+                            ? 'bg-white/15 border-white/40 text-white font-semibold'
+                            : 'bg-black/25 border-white/10 text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: b.swatch }}
+                        />
+                        {b.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1.5">
+                  <label className="block space-y-0.5">
+                    <span className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
+                      Favorite Activity
+                    </span>
+                    <select
+                      value={agentShowcase.favoriteActivity}
+                      onChange={(e) =>
+                        updateShowcase({ favoriteActivity: e.target.value })
+                      }
+                      className="w-full px-1.5 py-1 rounded bg-black/40 border border-white/15 text-white text-[10px]"
+                    >
+                      {ACTIVITY_OPTIONS.map((act) => (
+                        <option key={act} value={act} className="bg-[#111520]">
+                          {act}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block space-y-0.5">
+                    <span className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
+                      Favorite Build
+                    </span>
+                    <select
+                      value={agentShowcase.favoriteBuild}
+                      onChange={(e) =>
+                        updateShowcase({ favoriteBuild: e.target.value })
+                      }
+                      className="w-full px-1.5 py-1 rounded bg-black/40 border border-white/15 text-white text-[10px]"
+                    >
+                      <option value="" className="bg-[#111520]">
+                        None selected
+                      </option>
+                      {builds.map((b) => (
+                        <option key={b.id} value={b.name} className="bg-[#111520]">
+                          {b.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <div className="space-y-1 pt-1 border-t border-white/[0.06]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
+                      Recent Activities (Auto-Logged)
+                    </span>
+                    {agentShowcase.recentActivities.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => updateShowcase({ recentActivities: [] })}
+                        className="text-[9px] text-slate-500 hover:text-rose-300"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                  {agentShowcase.recentActivities.length === 0 ? (
+                    <p className="text-[9.5px] text-slate-500 italic">
+                      Activities are logged automatically as you play The Division 2.
+                    </p>
+                  ) : (
+                    <ul className="space-y-0.5 max-h-24 overflow-y-auto">
+                      {agentShowcase.recentActivities.map((r, i) => (
+                        <li
+                          key={`${r.activity}-${r.at}-${i}`}
+                          className="flex items-center justify-between gap-2 text-[9.5px] text-slate-300 bg-black/25 px-1.5 py-0.5 rounded"
+                        >
+                          <span className="truncate">{r.activity}</span>
+                          <span className="font-mono text-[8.5px] text-slate-500 shrink-0">
+                            {r.at}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </section>
+
               {/* Automatic Live Discord Rich Presence & Friend Activity Readout */}
               <section className="p-2.5 rounded bg-[#121622] border border-indigo-400/35 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
