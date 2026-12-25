@@ -433,6 +433,21 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: 'v1.0.6 — Aligned Maps, Zone Borders, Festive Logo & Cleaner Friends',
+    date: '2026-12-25',
+    highlights: [
+      'Exact D.C. & NYC Interactive Maps: Refreshed both tactical maps with official high-clarity Web Mercator tiles from division2map.com so every landmark, Control Point, Safe House, Hunter, and Dark Zone lines up accurately on its exact street.',
+      'Crisp District & Dark Zone Borders: Added real vector zone boundary outlines, subtle Dark Zone orange shading, and centered district names underneath your blips at every zoom level.',
+      'Organized Misc / Off-Map Pullout List: Collectibles outside the main city zones (Manning National Zoo, Camp White Oak, Pentagon & DARPA Labs, Kenly College, and border misc) are now tucked into a clean collapsible Misc / Off-Map list with search, check-off sync, and an optional Show on Map toggle.',
+      'Smarter Map Pin Sizing & Colors: Pins now scale down cleanly when zoomed out with hundreds of markers active, reveal icons automatically as you zoom in or hover, draw selected/hovered markers on top, and use distinct tactical colors for every category.',
+      'Holiday-Specific Logo Decorations: Turning on Festive Theme now decorates the LOOTWATCH logo with unique seasonal art for every holiday — twinkling string lights for Christmas, glowing pumpkins for Halloween, fireworks for 4th of July, hearts for Valentine’s Day, sparkles for New Year’s, autumn leaves for Thanksgiving, and SHD beacons for Div 2 Anniversary.',
+      'Cleaner Friends List & New Shared Builds Tab: Moved build sharing and exchanged builds out of the Friends list into a dedicated Shared Builds tab at the bottom of the drawer, expanded profile borders around your name, and added a compact showcase when clicking a friend.',
+      'Accurate In-Game Presence & Recent Activities: Live status and auto-logged Recent Activities now strictly reflect when The Division 2 is actually running (muted grey when offline or just browsing the app, green only when in game).',
+      'Set-Bonus Search & Walkthrough Upgrades: Searching for brand or gear set perks (like Explosive Damage) now finds every matching set and item, Raids & Incursions are combined into one tab, and Secret Hunter guides include inline step screenshots with expandable zoom.',
+      'Windows Defender & Installer Hygiene: Removed the legacy background VBScript/WMI watcher and installer script hooks to eliminate Windows Defender false-positive warnings while keeping zero-FPS-impact performance.',
+    ],
+  },
+  {
     version: 'v1.0.5 — New LW Identity, 3D Weapon Views, Set Synergy & Community Builds',
     date: '2026-12-24',
     highlights: [
