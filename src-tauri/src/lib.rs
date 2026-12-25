@@ -1203,6 +1203,7 @@ fn set_overlay_extension(
     window: WebviewWindow,
     state: State<'_, OverlayState>,
     extension_width: f64,
+    base_width: Option<f64>,
 ) -> Result<f64, String> {
     let scale = window.scale_factor().unwrap_or(1.0).max(0.5);
     let current_size = window
@@ -1210,6 +1211,18 @@ fn set_overlay_extension(
         .map(|s| ((s.width as f64) / scale, (s.height as f64) / scale))
         .unwrap_or((DEFAULT_DRAWER_WIDTH, 1040.0));
     let saved_outer_pos = window.outer_position().ok();
+
+    let monitor_logical_w = window
+        .current_monitor()
+        .ok()
+        .flatten()
+        .map(|m| (m.size().width as f64) / m.scale_factor().max(0.5))
+        .unwrap_or(1920.0);
+    let max_expanded_base = (monitor_logical_w * 0.30).max(440.0).min(MAX_BASE_WIDTH);
+    let max_total_screen_w = (monitor_logical_w * 0.72)
+        .round()
+        .min(MAX_WINDOW_WIDTH)
+        .max(960.0);
 
     let clamped_ext = extension_width.clamp(0.0, 1100.0);
     let prev_ext = state
@@ -1249,7 +1262,20 @@ fn set_overlay_extension(
         *ext_guard = clamped_ext;
     }
 
-    let target_width = (locked_base + clamped_ext).clamp(360.0, MAX_WINDOW_WIDTH);
+    let effective_base = if clamped_ext > 0.5 {
+        base_width
+            .unwrap_or(locked_base)
+            .clamp(360.0, max_expanded_base)
+            .round()
+    } else {
+        locked_base
+    };
+
+    let target_width = if clamped_ext > 0.5 {
+        (effective_base + clamped_ext).clamp(360.0, max_total_screen_w)
+    } else {
+        locked_base.clamp(360.0, MAX_WINDOW_WIDTH)
+    };
     let anchor_x = saved_bounds
         .map(|b| b.x)
         .or_else(|| saved_outer_pos.map(|p| (p.x as f64) / scale))
@@ -3736,16 +3762,20 @@ pub fn run() {
                                 .map(|b| b.width)
                                 .unwrap_or(DEFAULT_DRAWER_WIDTH)
                                 .clamp(MIN_PERSIST_WIDTH, max_base_w);
-                            if ext <= 0.0
-                                && !state.is_animating_visibility.load(Ordering::SeqCst)
+                            let exact_target_w = if ext > 0.0 {
+                                (locked_base_w + ext).min(ww)
+                            } else {
+                                locked_base_w
+                            };
+                            if !state.is_animating_visibility.load(Ordering::SeqCst)
                                 && !state.restoring_bounds.load(Ordering::SeqCst)
-                                && (lw > max_base_w + 2.0 || lh > max_allowed_h + 2.0)
+                                && ((lw - exact_target_w).abs() > 1.5 || lh > max_allowed_h + 2.0)
                             {
-                                let target_w = locked_base_w.min(max_base_w);
+                                // Strict vertical-only manual resize: lock width to exact_target_w always.
                                 let clamped_h = lh.min(max_allowed_h).max(MIN_PERSIST_HEIGHT);
                                 state.restoring_bounds.store(true, Ordering::SeqCst);
                                 let _ = main_win.set_size(tauri::LogicalSize::new(
-                                    target_w,
+                                    exact_target_w,
                                     clamped_h,
                                 ));
                                 state.restoring_bounds.store(false, Ordering::SeqCst);
