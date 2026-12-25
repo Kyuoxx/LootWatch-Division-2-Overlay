@@ -459,11 +459,23 @@ export function LootWatchHud({
       : sidePanelExtensionWidth;
   const maxTotalScreenWidth =
     typeof window !== 'undefined' && window.screen?.availWidth
-      ? Math.round(window.screen.availWidth * 0.86)
-      : 1480;
+      ? Math.min(1680, Math.round(window.screen.availWidth * 0.92))
+      : 1680;
   const extensionWidth = Math.max(
     0,
     Math.min(rawExtensionWidth, Math.max(0, maxTotalScreenWidth - lockedBaseWidth))
+  );
+
+  // When stacked (Guide + Build + Detail), distribute extensionWidth exactly so there is zero empty gap on the right.
+  const stackBaseTotal = 440 + DETAIL_PANEL_WIDTH + (isCompareInlineOpen ? COMPARE_PANEL_WIDTH : 0);
+  const stackFitRatio =
+    stackGuideAndBuild && sidePanelExtensionWidth > 0
+      ? Math.min(1, extensionWidth / stackBaseTotal)
+      : 1;
+  const stackedColWidth = Math.round(440 * stackFitRatio);
+  const stackedDetailWidth = Math.max(
+    260,
+    extensionWidth - stackedColWidth - (isCompareInlineOpen ? Math.round(COMPARE_PANEL_WIDTH * stackFitRatio) : 0)
   );
 
   const extensionWidthRef = React.useRef(extensionWidth);
@@ -598,7 +610,12 @@ export function LootWatchHud({
       fallbackHeightRef.current
     )
       .then((returnedBase) => {
-        if (active && typeof returnedBase === 'number' && returnedBase >= 360) {
+        if (
+          active &&
+          extensionWidth === 0 &&
+          typeof returnedBase === 'number' &&
+          returnedBase >= 360
+        ) {
           setBaseOverlayWidth(Math.round(returnedBase));
         }
       })
@@ -1382,7 +1399,7 @@ export function LootWatchHud({
         {stackGuideAndBuild && expandedWalkthrough && selectedBreakdownBuild ? (
           <div
             className="relative h-full shrink-0 border-l border-white/12 overflow-hidden flex flex-col divide-y divide-white/12"
-            style={{ width: `${Math.round(440 / uiScale)}px` }}
+            style={{ width: `${Math.round(stackedColWidth / uiScale)}px` }}
           >
             <div className="h-1/2 min-h-0 overflow-hidden flex flex-col">
               <WalkthroughPopoutWindow
@@ -1410,7 +1427,7 @@ export function LootWatchHud({
                 customThemeColor={settings.customThemeColor}
                 festiveTheme={isFestive}
                 holidayPalette={resolvedHolidayTheme?.colors ?? null}
-                widthPx={Math.round(440 / uiScale)}
+                widthPx={Math.round(stackedColWidth / uiScale)}
                 onInspectSideDetail={handleInspectBuildItemSideDetail}
                 onClose={handleCloseBuildBreakdown}
               />
@@ -1470,7 +1487,7 @@ export function LootWatchHud({
             overlapStats={overlapStats}
             prototypeMode={prototypeMode}
             devEditEnabled={Boolean(settings.mapPinDragEditorEnabled)}
-            widthPx={Math.round(DETAIL_PANEL_WIDTH / uiScale)}
+            widthPx={Math.round((stackGuideAndBuild ? stackedDetailWidth : DETAIL_PANEL_WIDTH) / uiScale)}
             onToggleCompare={() => {
               if (!canCompareSelected || !selectedDetailItem) return;
               if (fullViewport) {

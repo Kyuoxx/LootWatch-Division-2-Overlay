@@ -661,13 +661,6 @@ export function WalkthroughPopoutWindow({
                   </p>
 
                   {(() => {
-                    const hunterSet = isHunterGuide
-                      ? findHunterGuideImages(
-                          section.maskReward,
-                          section.title,
-                          guide.title
-                        )
-                      : null;
                     const heroUrl =
                       section.heroImageUrl ||
                       findWalkthroughHeroImage(
@@ -676,51 +669,20 @@ export function WalkthroughPopoutWindow({
                         section.maskReward
                       ) ||
                       findWalkthroughHeroImage(guide.id, guide.title);
-                    const gallery = hunterSet?.images ?? [];
-                    if (!heroUrl && gallery.length === 0) return null;
+                    if (!heroUrl) return null;
                     return (
-                      <div className="space-y-1.5">
-                        {heroUrl && (
-                          <div className="rounded border border-white/12 bg-black/45 overflow-hidden">
-                            <img
-                              src={heroUrl}
-                              alt={section.title}
-                              loading="lazy"
-                              decoding="async"
-                              referrerPolicy="no-referrer"
-                              onError={(e) => {
-                                e.currentTarget.style.display = 'none';
-                              }}
-                              className="w-full max-h-40 object-contain"
-                            />
-                          </div>
-                        )}
-                        {gallery.length > 0 && (
-                          <div className="grid grid-cols-3 gap-1">
-                            {gallery.map((imgUrl, gIdx) => (
-                              <a
-                                key={`${section.id}-pop-himg-${gIdx}`}
-                                href={imgUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="rounded border border-white/12 bg-black/50 overflow-hidden aspect-video hover:border-amber-400/70 transition-colors block"
-                                title={`Open full screenshot ${gIdx + 1}`}
-                              >
-                                <img
-                                  src={imgUrl}
-                                  alt={`${section.title} screenshot ${gIdx + 1}`}
-                                  loading="lazy"
-                                  decoding="async"
-                                  referrerPolicy="no-referrer"
-                                  onError={(e) => {
-                                    e.currentTarget.style.display = 'none';
-                                  }}
-                                  className="w-full h-full object-cover"
-                                />
-                              </a>
-                            ))}
-                          </div>
-                        )}
+                      <div className="rounded border border-white/12 bg-black/45 overflow-hidden">
+                        <img
+                          src={heroUrl}
+                          alt={section.title}
+                          loading="lazy"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                          className="w-full max-h-40 object-contain"
+                        />
                       </div>
                     );
                   })()}
@@ -731,6 +693,14 @@ export function WalkthroughPopoutWindow({
                       {section.steps.map((step, sIdx) => {
                         const checked = completedIds.has(step.id);
                         const isStepFocused = focusedStepId === step.id;
+                        const autoStepImg = isHunterGuide
+                          ? findHunterGuideImages(
+                              section.maskReward,
+                              section.title,
+                              guide.title
+                            )?.images?.[sIdx]
+                          : undefined;
+                        const effectiveImg = step.imageUrl || autoStepImg;
                         return (
                           <div
                             key={step.id}
@@ -780,10 +750,17 @@ export function WalkthroughPopoutWindow({
                                   {step.detail}
                                 </span>
                               )}
-                              {step.imageUrl && (
-                                <span className="block mt-1.5 rounded border border-white/10 bg-black/40 overflow-hidden">
+                              {effectiveImg && (
+                                <a
+                                  href={effectiveImg}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  title="Click to open full screenshot"
+                                  className="block mt-1.5 rounded border border-white/15 bg-black/40 overflow-hidden hover:border-amber-400/70 transition-colors"
+                                >
                                   <img
-                                    src={step.imageUrl}
+                                    src={effectiveImg}
                                     alt={step.imageCaption || step.text}
                                     loading="lazy"
                                     decoding="async"
@@ -798,7 +775,7 @@ export function WalkthroughPopoutWindow({
                                       {step.imageCaption}
                                     </span>
                                   )}
-                                </span>
+                                </a>
                               )}
                             </button>
                             {onPullOutMiniWalkthrough && (
