@@ -34,6 +34,7 @@ import {
   type WeaponModGroupId,
 } from '../data/modBreakdownHelper';
 import { getSkillVariations } from '../data/skillVariations';
+import { findVerifiedGearStats } from '../data/verifiedGearStats';
 import { Division2AutoIcon } from './Division2AutoIcon';
 import type { DivisionCatalogItem, ModAttributeColor } from '../types/lootwatch';
 
@@ -165,6 +166,41 @@ function getModBadgeTextTone(
   }
 }
 
+function findMatchingSetBonus(
+  item: DivisionCatalogItem,
+  qNorm: string
+): string | null {
+  if (!qNorm) return null;
+  const verified = findVerifiedGearStats(item.name);
+  const bonuses = verified?.bonuses;
+  if (!bonuses || bonuses.length === 0) return null;
+  // Normalize possessive/plural variations (e.g. "explosive's damage" -> "explosive damage")
+  const cleanTokens = qNorm
+    .replace(/\bs\b/g, '')
+    .split(/\s+/)
+    .filter((t) => t.length >= 2)
+    .map((t) => (t.length > 4 && t.endsWith('s') ? t.slice(0, -1) : t));
+  if (cleanTokens.length === 0) return null;
+
+  for (let i = 0; i < bonuses.length; i++) {
+    const raw = bonuses[i];
+    const bonusNorm = normalizeText(raw);
+    const allMatch = cleanTokens.every((tok) => bonusNorm.includes(tok));
+    if (allMatch) {
+      const pieceLabel =
+        verified?.kind === 'gear_set'
+          ? i === 0
+            ? '2pc'
+            : i === 1
+              ? '3pc'
+              : '4pc'
+          : `${i + 1}pc`;
+      return `${pieceLabel} · ${raw}`;
+    }
+  }
+  return null;
+}
+
 export function SearchTab({
   wishlistedNames,
   compact,
@@ -265,7 +301,8 @@ export function SearchTab({
         (item.talentName?.toLowerCase().includes(qRaw) ?? false) ||
         (item.perfectName?.toLowerCase().includes(qRaw) ?? false) ||
         item.description.toLowerCase().includes(qRaw) ||
-        item.tags.some((t) => t.toLowerCase().includes(qRaw))
+        item.tags.some((t) => t.toLowerCase().includes(qRaw)) ||
+        Boolean(findMatchingSetBonus(item, qNorm))
       ) {
         return true;
       }
@@ -296,6 +333,7 @@ export function SearchTab({
       else if (name.startsWith(qNorm)) score += 600;
       else if (name.includes(qNorm)) score += 350;
       else if (item.talentName && normalizeText(item.talentName).includes(qNorm)) score += 180;
+      else if (findMatchingSetBonus(item, qNorm)) score += 260;
       else score += 80;
 
       if (item.category !== 'talent') score += 450;
@@ -630,6 +668,15 @@ export function SearchTab({
                   </>
                 )}
               </div>
+              {query.trim().length > 0 && (() => {
+                const matchedBonus = findMatchingSetBonus(item, normalizeText(query));
+                if (!matchedBonus) return null;
+                return (
+                  <div className="mt-0.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/12 border border-emerald-400/35 text-[9.5px] font-medium text-emerald-300 max-w-full truncate">
+                    <span className="truncate">{matchedBonus}</span>
+                  </div>
+                );
+              })()}
             </div>
           </div>
 
