@@ -227,9 +227,9 @@ export function SlideOutMenuDrawer({
     };
   });
 
-  // Automatically log real detected in-game activities into Recent Activities (never manual buttons).
+  // Automatically log real detected in-game activities ONLY when genuinely playing The Division 2.
   React.useEffect(() => {
-    if (!isLoggedIn) return;
+    if (!isLoggedIn || !profile.is_playing_division_2) return;
     const raw = (discordActivityStatus || '').trim();
     if (
       !raw ||
@@ -262,7 +262,13 @@ export function SlideOutMenuDrawer({
       }
       return next;
     });
-  }, [isLoggedIn, discordActivityStatus, discordActivityDetail, profileStorageKey]);
+  }, [
+    isLoggedIn,
+    profile.is_playing_division_2,
+    discordActivityStatus,
+    discordActivityDetail,
+    profileStorageKey,
+  ]);
 
   const updateShowcase = (
     patch: Partial<{
@@ -489,14 +495,10 @@ export function SlideOutMenuDrawer({
           </button>
         </div>
 
-        {/* Discord Profile Strip or Unlinked Perks Card */}
-        <div
-          className={`p-3 border-b border-white/10 shrink-0 ${
-            isLoggedIn ? `bg-black/20 border-l-2 ${activeBorderMeta.ring}` : ''
-          }`}
-        >
+        {/* Discord Profile Banner Strip (Border frames avatar AND name cleanly) */}
+        <div className="p-2.5 border-b border-white/10 shrink-0">
           {isLoggedIn ? (
-            <div className="space-y-2">
+            <div className={`space-y-2 rounded-md border-2 p-2.5 bg-black/25 ${activeBorderMeta.ring}`}>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 {profile.avatar_url ? (
@@ -504,11 +506,11 @@ export function SlideOutMenuDrawer({
                     src={profile.avatar_url}
                     alt={profile.display_name}
                     referrerPolicy="no-referrer"
-                    className={`w-10 h-10 rounded-md object-cover border-2 shrink-0 ${activeBorderMeta.ring}`}
+                    className={`w-10 h-10 rounded-md object-cover border shrink-0 ${activeBorderMeta.ring}`}
                   />
                 ) : (
                   <div
-                    className={`w-10 h-10 rounded-md bg-[#5865F2]/25 border-2 flex items-center justify-center text-sm font-bold text-indigo-200 shrink-0 ${activeBorderMeta.ring}`}
+                    className={`w-10 h-10 rounded-md bg-[#5865F2]/25 border flex items-center justify-center text-sm font-bold text-indigo-200 shrink-0 ${activeBorderMeta.ring}`}
                   >
                     {profile.display_name.slice(0, 1).toUpperCase()}
                   </div>
@@ -517,10 +519,17 @@ export function SlideOutMenuDrawer({
                   <div className="text-xs font-semibold text-white truncate">
                     {profile.display_name}
                   </div>
-                  <div className="text-[10px] text-emerald-400 truncate flex items-center gap-1.5">
+                  <div
+                    className={`text-[10px] truncate flex items-center gap-1.5 ${
+                      profile.is_playing_division_2
+                        ? 'text-emerald-400'
+                        : 'text-slate-400'
+                    }`}
+                  >
                     <span className="truncate">
-                      {discordActivityStatus &&
-                      !/^(offline|paused|in main menu|idle|waiting|matchmaking queue)/i.test(
+                      {profile.is_playing_division_2 &&
+                      discordActivityStatus &&
+                      !/^(offline|paused|in main menu|idle|waiting|in app|matchmaking queue)/i.test(
                         discordActivityStatus.trim()
                       )
                         ? discordActivityDetail?.trim()
@@ -744,18 +753,20 @@ export function SlideOutMenuDrawer({
                                   )}
                                 </div>
 
-                                {liveActivity ? (
-                                  <div className="text-[10.5px] text-emerald-300 font-medium truncate">
-                                    {liveActivity}
-                                  </div>
-                                ) : (
-                                  <div className="text-[10px] text-slate-400 truncate">
-                                    {selectedFriend.friend_code
-                                      ? `#${selectedFriend.friend_code}`
-                                      : `@${selectedFriend.username}`}{' '}
-                                    · Offline
-                                  </div>
-                                )}
+                                {(() => {
+                                  const fp = getFriendPresence(selectedFriend);
+                                  return (
+                                    <div
+                                      className={`text-[10.5px] font-medium truncate ${
+                                        fp.isTrulyOnline && selectedFriend.is_playing_division_2
+                                          ? 'text-emerald-400'
+                                          : 'text-slate-400'
+                                      }`}
+                                    >
+                                      {fp.label}
+                                    </div>
+                                  );
+                                })()}
                               </div>
                             </div>
 
@@ -763,6 +774,42 @@ export function SlideOutMenuDrawer({
                               <span className="text-emerald-400">{totalW}W</span>
                               <span className="text-slate-500"> - </span>
                               <span className="text-amber-400">{totalL}L</span>
+                            </div>
+                          </div>
+
+                          {/* Compact Friend Showcase: Favorite Role, Favorite Build, Favorite Activity & Recent Activity */}
+                          <div className="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-white/[0.07] text-[10px]">
+                            <div className="px-2 py-1 rounded bg-[#0C101A] border border-white/10 min-w-0">
+                              <div className="text-[8.5px] uppercase tracking-wider text-slate-400">
+                                Favorite Role
+                              </div>
+                              <div className="text-[10.5px] font-semibold text-white truncate">
+                                {selectedFriend.favorite_role || 'Flexible'}
+                              </div>
+                            </div>
+                            <div className="px-2 py-1 rounded bg-[#0C101A] border border-white/10 min-w-0">
+                              <div className="text-[8.5px] uppercase tracking-wider text-slate-400">
+                                Favorite Build
+                              </div>
+                              <div className="text-[10.5px] font-semibold text-white truncate">
+                                {selectedFriend.active_build_name || '—'}
+                              </div>
+                            </div>
+                            <div className="px-2 py-1 rounded bg-[#0C101A] border border-white/10 min-w-0">
+                              <div className="text-[8.5px] uppercase tracking-wider text-slate-400">
+                                Favorite Activity
+                              </div>
+                              <div className="text-[10.5px] font-semibold text-slate-200 truncate">
+                                {selectedFriend.favorite_activity || '—'}
+                              </div>
+                            </div>
+                            <div className="px-2 py-1 rounded bg-[#0C101A] border border-white/10 min-w-0">
+                              <div className="text-[8.5px] uppercase tracking-wider text-slate-400">
+                                Recent Activity
+                              </div>
+                              <div className="text-[10px] font-medium text-slate-400 truncate">
+                                {selectedFriend.current_activity || 'None logged'}
+                              </div>
                             </div>
                           </div>
 
@@ -1106,17 +1153,19 @@ export function SlideOutMenuDrawer({
                                 )}
                               </div>
                               <div className="text-[10px] truncate flex items-center gap-1 mt-0.5">
-                                <span
-                                  className={`truncate ${
-                                    liveActivity ? 'text-emerald-300/90' : 'text-slate-500'
-                                  }`}
-                                >
-                                  {liveActivity
-                                    ? liveActivity
-                                    : friend.friend_code
-                                      ? `#${friend.friend_code} · Offline`
-                                      : `@${friend.username} · Offline`}
-                                </span>
+                                {(() => {
+                                  const fp = getFriendPresence(friend);
+                                  const inGameNow = fp.isTrulyOnline && friend.is_playing_division_2;
+                                  return (
+                                    <span
+                                      className={`truncate ${
+                                        inGameNow ? 'text-emerald-400' : 'text-slate-400'
+                                      }`}
+                                    >
+                                      {fp.label}
+                                    </span>
+                                  );
+                                })()}
                                 <ChevronRight className="w-3 h-3 text-slate-600 group-hover:text-slate-300 shrink-0" />
                               </div>
                             </div>
@@ -1337,10 +1386,16 @@ export function SlideOutMenuDrawer({
                     {discordRichPresenceEnabled ? 'Auto' : 'Paused'}
                   </span>
                 </div>
-                <p className="text-[11px] font-mono text-indigo-200 leading-snug">
-                  {discordActivityDetail?.trim()
-                    ? `${discordActivityStatus} — ${discordActivityDetail.trim()}`
-                    : discordActivityStatus}
+                <p
+                  className={`text-[11px] font-mono leading-snug ${
+                    profile.is_playing_division_2 ? 'text-emerald-300' : 'text-slate-400'
+                  }`}
+                >
+                  {profile.is_playing_division_2
+                    ? discordActivityDetail?.trim()
+                      ? `${discordActivityStatus} — ${discordActivityDetail.trim()}`
+                      : discordActivityStatus || 'Playing The Division 2'
+                    : 'Not in game · In App'}
                 </p>
                 <p className="text-[9.5px] text-slate-400 leading-snug">
                   Automatically updates Map &amp; Activity every 10s from local Division 2 session logs (no screenshots, 0% FPS impact).
