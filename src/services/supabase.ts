@@ -1255,7 +1255,7 @@ export async function fetchProfile(
     id: userId,
     username,
     friend_code: friendCode,
-    is_playing_division_2: true,
+    is_playing_division_2: Boolean(row?.is_playing_division_2 ?? false),
     last_played_at: nowIso,
   };
   if (discordId) ensurePayload.discord_id = discordId;
@@ -1280,7 +1280,7 @@ export async function fetchProfile(
     display_name: String(finalRow.username ?? username),
     avatar_url: finalRow.avatar_url ? String(finalRow.avatar_url) : avatarUrl,
     friend_code: finalRow.friend_code ? String(finalRow.friend_code) : friendCode,
-    is_playing_division_2: Boolean(finalRow.is_playing_division_2 ?? true),
+    is_playing_division_2: Boolean(finalRow.is_playing_division_2 ?? false),
     last_played_at: finalRow.last_played_at ? String(finalRow.last_played_at) : nowIso,
     current_activity: finalRow.current_activity
       ? String(finalRow.current_activity)
@@ -1335,7 +1335,7 @@ export async function upsertProfile(profile: AgentProfile): Promise<{ error?: st
     friend_code: profile.friend_code || generateFriendCode(),
     showcased_build_ids: profile.showcased_build_ids,
     featured_item_ids: featuredItemIds,
-    is_playing_division_2: true,
+    is_playing_division_2: Boolean(profile.is_playing_division_2),
     last_played_at: new Date().toISOString(),
   };
   if (profile.discord_id) basePayload.discord_id = profile.discord_id;

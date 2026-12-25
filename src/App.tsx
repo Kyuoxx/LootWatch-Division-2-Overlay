@@ -731,6 +731,7 @@ function MainOverlayApp() {
     resolveFallbackDiscordRpcStatus(readStoredSettings())
   );
   const [autoActivityLabel, setAutoActivityLabel] = useState<string | null>(null);
+  const [isDivision2Running, setIsDivision2Running] = useState<boolean>(false);
   const [previewMiniPayload, setPreviewMiniPayload] =
     useState<MiniWindowPayload | null>(null);
   const [updateState, setUpdateState] = useState<AppUpdateState>(
@@ -1447,7 +1448,9 @@ function MainOverlayApp() {
       }
     });
     const unlistenProcess = subscribeDivision2ProcessStatus((running) => {
-      if (active && !running) {
+      if (!active) return;
+      setIsDivision2Running(running);
+      if (!running) {
         setAutoActivityLabel(null);
       }
     });
@@ -1460,15 +1463,18 @@ function MainOverlayApp() {
   }, [inTauri]);
 
   const liveActivityForFriends = useMemo(() => {
+    if (!isDivision2Running) return undefined;
     if (autoActivityLabel) return autoActivityLabel;
-    const base = (settings.discordActivityStatus || 'In Free Roam').trim();
-    const detail = (settings.discordActivityDetail ?? '').trim();
-    return detail ? `${base} — ${detail}` : base;
-  }, [
-    autoActivityLabel,
-    settings.discordActivityStatus,
-    settings.discordActivityDetail,
-  ]);
+    return undefined;
+  }, [isDivision2Running, autoActivityLabel]);
+
+  const profileWithLivePresence = useMemo(
+    () => ({
+      ...profile,
+      is_playing_division_2: isDivision2Running,
+    }),
+    [profile, isDivision2Running]
+  );
 
   // Synchronize Discord Rich Presence toggle, Client ID, primary status & secondary detail to Rust IPC & Supabase
   useEffect(() => {
@@ -1499,12 +1505,12 @@ function MainOverlayApp() {
     if (authUserId) {
       void updatePresence(
         authUserId,
-        true,
-        liveActivityForFriends,
+        isDivision2Running,
+        isDivision2Running ? liveActivityForFriends : undefined,
         profileRef.current.active_build_name
       );
     }
-  }, [authUserId, liveActivityForFriends]);
+  }, [authUserId, isDivision2Running, liveActivityForFriends]);
 
   // Apply native OS-level layered window opacity (SetLayeredWindowAttributes) instead of per-pixel Chromium alpha
   useEffect(() => {
@@ -1763,16 +1769,6 @@ function MainOverlayApp() {
 
   const handleTrackMission = useCallback(
     (mission: ProtoTrackMission) => {
-      const resolvedMap = resolveGameMapFromText(
-        `${mission.missionName} ${mission.faction}`
-      );
-      if (resolvedMap) {
-        void setActiveGameMap(resolvedMap);
-      }
-      handleUpdateSettings({
-        discordActivityStatus: 'In A Escalation',
-        discordActivityDetail: mission.missionName,
-      });
       void handleAddWishlist({
         item_id: mission.id,
         item_name: mission.targetLoot,
@@ -2156,26 +2152,10 @@ function MainOverlayApp() {
   }, []);
 
   const applyWalkthroughActivityStatus = useCallback(
-    (guide: WalkthroughGuide) => {
-      const resolvedMap = resolveGameMapFromText(
-        `${guide.id} ${guide.title} ${guide.subtitle ?? ''} ${guide.category}`
-      );
-      if (resolvedMap) {
-        void setActiveGameMap(resolvedMap);
-      }
-      if (guide.category === 'incursion') {
-        handleUpdateSettings({
-          discordActivityStatus: 'In Incursion',
-          discordActivityDetail: guide.title,
-        });
-      } else if (guide.category === 'raid') {
-        handleUpdateSettings({
-          discordActivityStatus: 'Low Manning a Raid',
-          discordActivityDetail: guide.title,
-        });
-      }
+    (_guide: WalkthroughGuide) => {
+      // Strictly game-only presence: opening guides in the app never changes live status.
     },
-    [handleUpdateSettings]
+    []
   );
 
   const handleOpenWalkthroughPopout = useCallback(
@@ -2265,7 +2245,7 @@ function MainOverlayApp() {
     onClearCache: handleClearCache,
     onLinkDiscord: () => void handleLinkDiscord(),
     onSignOut: () => void handleSignOut(),
-    profile,
+    profile: profileWithLivePresence,
     onUpdateProfile: handleUpdateProfile,
     wishlist,
     wishlistedNames,

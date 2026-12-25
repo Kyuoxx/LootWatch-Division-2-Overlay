@@ -1351,15 +1351,13 @@ export function LootWatchHud({
             }}
             discordRichPresenceEnabled={settings.discordRichPresenceEnabled}
             discordActivityStatus={
-              autoActivityLabel ||
-              discordRpcStatus.activity?.trim() ||
-              settings.discordActivityStatus
+              profile.is_playing_division_2
+                ? autoActivityLabel ||
+                  discordRpcStatus.activity?.trim() ||
+                  'Playing The Division 2'
+                : 'In App'
             }
-            discordActivityDetail={
-              autoActivityLabel || discordRpcStatus.activity?.trim()
-                ? ''
-                : settings.discordActivityDetail
-            }
+            discordActivityDetail=""
           />
 
           {/* 8-Bit Queue Arcade Hub & Live Minigames Modal */}
