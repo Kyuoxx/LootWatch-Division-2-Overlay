@@ -1536,17 +1536,13 @@ fn get_overlay_visible(state: State<'_, OverlayState>) -> bool {
 }
 
 #[cfg(target_os = "windows")]
-const GAME_TRIGGER_TASK_NAME: &str = "LootWatchGameTrigger";
-#[cfg(target_os = "windows")]
-const HKCU_RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
-#[cfg(target_os = "windows")]
-const GAME_WATCHER_RUN_VALUE: &str = "LootWatchGameWatcher";
-#[cfg(target_os = "windows")]
-const WATCHER_VBS_FILENAME: &str = "LootWatchWatcher.vbs";
-#[cfg(target_os = "windows")]
-const WATCHER_DISABLED_MARKER: &str = ".watcher_disabled";
-#[cfg(target_os = "windows")]
-const CREATE_NO_WINDOW_FLAG: u32 = 0x0800_0000;
+const WATCHER_LEGACY_FILES: &[&str] = &[
+    "LootWatchWatcher.vbs",
+    "lootwatch-game-trigger.ps1",
+    "lootwatch-game-trigger.vbs",
+    "lootwatch-game-trigger.xml",
+    ".watcher_disabled",
+];
 
 #[cfg(target_os = "windows")]
 fn trigger_candidate_dirs() -> Vec<PathBuf> {
@@ -1568,127 +1564,21 @@ fn trigger_candidate_dirs() -> Vec<PathBuf> {
     dirs
 }
 
+/// Removes any leftover legacy VBS/PS1 watcher scripts using pure filesystem calls.
+/// No wscript.exe, powershell.exe, schtasks.exe, or reg.exe subprocesses are spawned,
+/// avoiding Windows Defender heuristic false positives during installs and updates.
 #[cfg(target_os = "windows")]
-fn pick_writable_trigger_dir() -> Result<PathBuf, String> {
+fn cleanup_legacy_game_watchers() {
     for dir in trigger_candidate_dirs() {
-        if fs::create_dir_all(&dir).is_ok() {
-            let probe = dir.join(".lw_write_probe");
-            if fs::write(&probe, b"ok").is_ok() {
-                let _ = fs::remove_file(&probe);
-                return Ok(dir);
-            }
-        }
-    }
-    Err("No writable directory available for LootWatchWatcher.vbs.".to_string())
-}
-
-#[cfg(target_os = "windows")]
-fn watcher_vbs_path() -> Option<PathBuf> {
-    for dir in trigger_candidate_dirs() {
-        let candidate = dir.join(WATCHER_VBS_FILENAME);
-        if candidate.exists() {
-            return Some(candidate);
-        }
-    }
-    None
-}
-
-#[cfg(target_os = "windows")]
-fn is_watcher_opt_out_set() -> bool {
-    trigger_candidate_dirs()
-        .into_iter()
-        .any(|dir| dir.join(WATCHER_DISABLED_MARKER).exists())
-}
-
-#[cfg(target_os = "windows")]
-fn set_watcher_opt_out(disabled: bool) {
-    if disabled {
-        if let Ok(dir) = pick_writable_trigger_dir() {
-            let _ = fs::write(dir.join(WATCHER_DISABLED_MARKER), b"disabled");
-        }
-    } else {
-        for dir in trigger_candidate_dirs() {
-            let _ = fs::remove_file(dir.join(WATCHER_DISABLED_MARKER));
+        for file in WATCHER_LEGACY_FILES {
+            let _ = fs::remove_file(dir.join(file));
         }
     }
 }
-
-#[cfg(target_os = "windows")]
-fn stop_existing_watchers() {
-    use std::os::windows::process::CommandExt;
-
-    // Clean up any legacy Task Scheduler trigger from older versions
-    let _ = std::process::Command::new("schtasks")
-        .args(["/End", "/TN", GAME_TRIGGER_TASK_NAME])
-        .creation_flags(CREATE_NO_WINDOW_FLAG)
-        .output();
-    let _ = std::process::Command::new("schtasks")
-        .args(["/Delete", "/TN", GAME_TRIGGER_TASK_NAME, "/F"])
-        .creation_flags(CREATE_NO_WINDOW_FLAG)
-        .output();
-
-    // Stop any active wscript.exe LootWatchWatcher.vbs or legacy PowerShell trigger processes
-    let _ = std::process::Command::new("powershell.exe")
-        .args([
-            "-NoProfile",
-            "-NonInteractive",
-            "-WindowStyle",
-            "Hidden",
-            "-Command",
-            "Get-CimInstance Win32_Process -Filter \"Name='wscript.exe' OR Name='powershell.exe'\" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*LootWatchWatcher.vbs*' -or $_.CommandLine -like '*lootwatch-game-trigger*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }",
-        ])
-        .creation_flags(CREATE_NO_WINDOW_FLAG)
-        .output();
-}
-
-#[cfg(target_os = "windows")]
-fn is_watcher_vbs_running() -> bool {
-    use std::os::windows::process::CommandExt;
-    std::process::Command::new("powershell.exe")
-        .args([
-            "-NoProfile",
-            "-NonInteractive",
-            "-WindowStyle",
-            "Hidden",
-            "-Command",
-            "if (Get-CimInstance Win32_Process -Filter \"Name='wscript.exe'\" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*LootWatchWatcher.vbs*' }) { exit 0 } else { exit 1 }",
-        ])
-        .creation_flags(CREATE_NO_WINDOW_FLAG)
-        .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false)
-}
-
-#[cfg(target_os = "windows")]
-fn spawn_watcher_vbs(vbs_path: &PathBuf) {
-    use std::os::windows::process::CommandExt;
-    let vbs_str = vbs_path.display().to_string();
-    let _ = std::process::Command::new("wscript.exe")
-        .args(["//B", "//Nologo", &vbs_str])
-        .creation_flags(CREATE_NO_WINDOW_FLAG)
-        .spawn();
-}
-
-#[cfg(target_os = "windows")]
-static WATCHER_SETUP_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 #[cfg(target_os = "windows")]
 fn is_game_launch_trigger_registered() -> bool {
-    let _guard = WATCHER_SETUP_LOCK.lock();
-    is_game_launch_trigger_registered_unlocked()
-}
-
-#[cfg(target_os = "windows")]
-fn is_game_launch_trigger_registered_unlocked() -> bool {
-    use std::os::windows::process::CommandExt;
-    let reg_ok = std::process::Command::new("reg")
-        .args(["query", HKCU_RUN_KEY, "/v", GAME_WATCHER_RUN_VALUE])
-        .creation_flags(CREATE_NO_WINDOW_FLAG)
-        .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false);
-
-    reg_ok && watcher_vbs_path().is_some()
+    false
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -1697,41 +1587,15 @@ fn is_game_launch_trigger_registered() -> bool {
 }
 
 #[cfg(target_os = "windows")]
-fn unregister_game_launch_trigger_internal(keep_disabled_marker: bool) -> Result<(), String> {
-    use std::os::windows::process::CommandExt;
-
-    let _guard = WATCHER_SETUP_LOCK.lock();
-    let _ = std::process::Command::new("reg")
-        .args(["delete", HKCU_RUN_KEY, "/v", GAME_WATCHER_RUN_VALUE, "/f"])
-        .creation_flags(CREATE_NO_WINDOW_FLAG)
-        .output();
-
-    stop_existing_watchers();
-
-    for dir in trigger_candidate_dirs() {
-        for file in [
-            WATCHER_VBS_FILENAME,
-            "lootwatch-game-trigger.ps1",
-            "lootwatch-game-trigger.vbs",
-            "lootwatch-game-trigger.xml",
-        ] {
-            let _ = fs::remove_file(dir.join(file));
-        }
-        if !keep_disabled_marker {
-            let _ = fs::remove_file(dir.join(WATCHER_DISABLED_MARKER));
-        }
-    }
-
-    if keep_disabled_marker {
-        set_watcher_opt_out(true);
-    }
-
+fn unregister_game_launch_trigger_internal(_keep_disabled_marker: bool) -> Result<(), String> {
+    cleanup_legacy_game_watchers();
     Ok(())
 }
 
 #[cfg(target_os = "windows")]
 fn unregister_game_launch_trigger() -> Result<(), String> {
-    unregister_game_launch_trigger_internal(true)
+    cleanup_legacy_game_watchers();
+    Ok(())
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -1739,146 +1603,17 @@ fn unregister_game_launch_trigger() -> Result<(), String> {
     Ok(())
 }
 
-/// Zero-Admin Windows auto-launch watcher:
-/// Saves `LootWatchWatcher.vbs` in `%LOCALAPPDATA%\LootWatch\` and registers it under
-/// `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (zero admin rights or Event 4688 auditing needed),
-/// then launches it silently right away so WMI wakes LootWatch when TheDivision2.exe starts.
+/// Kept as a safe no-op that cleans up legacy VBS files.
+/// Auto-start is managed cleanly by `tauri-plugin-autostart` and the pure-Rust process watcher.
 #[cfg(target_os = "windows")]
 fn register_game_launch_trigger() -> Result<(), String> {
-    let _guard = WATCHER_SETUP_LOCK.lock();
-    register_game_launch_trigger_unlocked()
-}
-
-#[cfg(target_os = "windows")]
-fn register_game_launch_trigger_unlocked() -> Result<(), String> {
-    use std::os::windows::process::CommandExt;
-
-    let exe_path = std::env::current_exe()
-        .map_err(|e| format!("Could not resolve LootWatch executable path: {e}"))?;
-    let exe_str = exe_path.display().to_string();
-    let trigger_dir = pick_writable_trigger_dir()?;
-
-    set_watcher_opt_out(false);
-    stop_existing_watchers();
-
-    for dir in trigger_candidate_dirs() {
-        for legacy in [
-            "lootwatch-game-trigger.ps1",
-            "lootwatch-game-trigger.vbs",
-            "lootwatch-game-trigger.xml",
-        ] {
-            let _ = fs::remove_file(dir.join(legacy));
-        }
-    }
-
-    let vbs_path = trigger_dir.join(WATCHER_VBS_FILENAME);
-    let exe_vbs = exe_str.replace('"', "\"\"");
-    let vbs_content = format!(
-        r#"On Error Resume Next
-Dim shell, fso, wmi, monitor, evt, running, existingGame, exePath, wmiTries
-Set shell = CreateObject("WScript.Shell")
-Set fso = CreateObject("Scripting.FileSystemObject")
-exePath = "{exe_vbs}"
-
-If Not fso.FileExists(exePath) Then WScript.Quit 0
-
-For wmiTries = 1 To 10
-    Set wmi = GetObject("winmgmts:\\.\root\cimv2")
-    If Not wmi Is Nothing Then Exit For
-    Err.Clear
-    WScript.Sleep 1000
-Next
-If wmi Is Nothing Then WScript.Quit 0
-
-Sub LaunchLootWatch()
-    On Error Resume Next
-    If Not fso.FileExists(exePath) Then WScript.Quit 0
-    Set running = wmi.ExecQuery("SELECT ProcessId FROM Win32_Process WHERE Name = 'lootwatch-overlay.exe'")
-    If Err.Number = 0 Then
-        If running.Count = 0 Then
-            shell.Run """" & exePath & """ --wait-for-game", 0, False
-        End If
-    End If
-    Err.Clear
-End Sub
-
-Set existingGame = wmi.ExecQuery("SELECT ProcessId FROM Win32_Process WHERE Name = 'TheDivision2.exe' OR Name = 'TheDivision2_DX12.exe'")
-If Err.Number = 0 Then
-    If existingGame.Count > 0 Then
-        Call LaunchLootWatch()
-    End If
-End If
-Err.Clear
-
-Set monitor = wmi.ExecNotificationQuery("SELECT * FROM __InstanceCreationEvent WITHIN 3 WHERE TargetInstance ISA 'Win32_Process' AND (TargetInstance.Name = 'TheDivision2.exe' OR TargetInstance.Name = 'TheDivision2_DX12.exe')")
-
-Do
-    If Not fso.FileExists(exePath) Then Exit Do
-    If monitor Is Nothing Then
-        Set monitor = wmi.ExecNotificationQuery("SELECT * FROM __InstanceCreationEvent WITHIN 3 WHERE TargetInstance ISA 'Win32_Process' AND (TargetInstance.Name = 'TheDivision2.exe' OR TargetInstance.Name = 'TheDivision2_DX12.exe')")
-        Err.Clear
-    End If
-    Set evt = monitor.NextEvent(15000)
-    If Err.Number = 0 Then
-        If Not evt Is Nothing Then
-            Call LaunchLootWatch()
-        End If
-    Else
-        Err.Clear
-    End If
-    Set evt = Nothing
-Loop
-"#
-    );
-    let vbs_crlf = vbs_content.replace("\r\n", "\n").replace('\n', "\r\n");
-    fs::write(&vbs_path, vbs_crlf)
-        .map_err(|e| format!("Failed to write {WATCHER_VBS_FILENAME}: {e}"))?;
-
-    let vbs_str = vbs_path.display().to_string();
-    let run_cmd = format!("wscript.exe //B //Nologo \"{vbs_str}\"");
-    let reg_out = std::process::Command::new("reg")
-        .args([
-            "add",
-            HKCU_RUN_KEY,
-            "/v",
-            GAME_WATCHER_RUN_VALUE,
-            "/t",
-            "REG_SZ",
-            "/d",
-            &run_cmd,
-            "/f",
-        ])
-        .creation_flags(CREATE_NO_WINDOW_FLAG)
-        .output()
-        .map_err(|e| format!("Failed to invoke reg.exe: {e}"))?;
-
-    if !reg_out.status.success() {
-        let stderr = String::from_utf8_lossy(&reg_out.stderr);
-        let stdout = String::from_utf8_lossy(&reg_out.stdout);
-        return Err(format!(
-            "Failed to register HKCU Run entry '{GAME_WATCHER_RUN_VALUE}': {} {}",
-            stderr.trim(),
-            stdout.trim()
-        ));
-    }
-
-    spawn_watcher_vbs(&vbs_path);
+    cleanup_legacy_game_watchers();
     Ok(())
 }
 
 #[cfg(target_os = "windows")]
 fn ensure_game_launch_watcher_on_startup() {
-    let _guard = WATCHER_SETUP_LOCK.lock();
-    if is_watcher_opt_out_set() {
-        return;
-    }
-    if !is_game_launch_trigger_registered_unlocked() {
-        let _ = register_game_launch_trigger_unlocked();
-    } else if !is_watcher_vbs_running() {
-        if let Some(vbs) = watcher_vbs_path() {
-            spawn_watcher_vbs(&vbs);
-        }
-    }
+    cleanup_legacy_game_watchers();
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -1895,7 +1630,7 @@ fn get_game_launch_trigger_enabled() -> bool {
 fn set_game_launch_trigger_enabled(enabled: bool) -> Result<bool, String> {
     if enabled {
         register_game_launch_trigger()?;
-        Ok(true)
+        Ok(false)
     } else {
         unregister_game_launch_trigger()?;
         Ok(false)
