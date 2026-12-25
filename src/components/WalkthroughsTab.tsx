@@ -25,6 +25,7 @@ import {
 } from '../lib/contentOverrides';
 import { DevOverrideEditorModal } from './DevOverrideEditorModal';
 import { findWalkthroughHeroImage } from '../data/walkthroughHeroImages';
+import { findHunterGuideImages } from '../data/hunterGuideImages';
 import {
   getShortSectionLabel,
   HUNTER_REGION_META,
@@ -49,12 +50,11 @@ interface WalkthroughsTabProps {
 }
 
 const CATEGORY_TABS: Array<{
-  id: WalkthroughCategory;
+  id: 'endgame' | 'hunter';
   label: string;
   icon: typeof Swords;
 }> = [
-  { id: 'incursion', label: 'Incursions', icon: Shield },
-  { id: 'raid', label: 'Raids (8P)', icon: Swords },
+  { id: 'endgame', label: 'Incursions & Raids', icon: Swords },
   { id: 'hunter', label: 'Secret Hunters', icon: Skull },
 ];
 
@@ -75,7 +75,8 @@ export function WalkthroughsTab({
   isLoggedIn,
   devEditEnabled = false,
 }: WalkthroughsTabProps) {
-  const [category, setCategory] = useState<WalkthroughCategory>('incursion');
+  const [category, setCategory] = useState<'endgame' | 'hunter'>('endgame');
+  const [zoomedHunterImg, setZoomedHunterImg] = useState<{ url: string; title: string } | null>(null);
   const [hunterRegion, setHunterRegion] = useState<'all' | HunterRegionId>('all');
   const [expandedGuideId, setExpandedGuideId] = useState<string | null>(null);
   const [focusedSectionByGuide, setFocusedSectionByGuide] = useState<
@@ -142,8 +143,11 @@ export function WalkthroughsTab({
 
   const filteredGuides = useMemo(() => {
     return WALKTHROUGH_GUIDES.filter((g) => {
-      if (g.category !== category) return false;
-      if (category === 'hunter' && hunterRegion !== 'all' && g.region !== hunterRegion) {
+      if (category === 'endgame') {
+        return g.category === 'incursion' || g.category === 'raid';
+      }
+      if (g.category !== 'hunter') return false;
+      if (hunterRegion !== 'all' && g.region !== hunterRegion) {
         return false;
       }
       return true;
@@ -469,6 +473,13 @@ export function WalkthroughsTab({
                         </div>
 
                         {(() => {
+                          const hunterSet = isHunter
+                            ? findHunterGuideImages(
+                                section.maskReward,
+                                section.title,
+                                guide.title
+                              )
+                            : null;
                           const heroUrl =
                             section.heroImageUrl ||
                             findWalkthroughHeroImage(
@@ -477,20 +488,70 @@ export function WalkthroughsTab({
                               section.maskReward
                             ) ||
                             findWalkthroughHeroImage(guide.id, guide.title);
-                          if (!heroUrl) return null;
+                          const gallery = hunterSet?.images ?? [];
+                          if (!heroUrl && gallery.length === 0) return null;
                           return (
-                            <div className="rounded border border-white/10 bg-black/45 overflow-hidden">
-                              <img
-                                src={heroUrl}
-                                alt={section.title}
-                                loading="lazy"
-                                decoding="async"
-                                referrerPolicy="no-referrer"
-                                onError={(e) => {
-                                  e.currentTarget.style.display = 'none';
-                                }}
-                                className="w-full max-h-32 object-cover"
-                              />
+                            <div className="space-y-1.5">
+                              {heroUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setZoomedHunterImg({ url: heroUrl, title: section.title })
+                                  }
+                                  className="w-full rounded border border-white/10 bg-black/45 overflow-hidden block cursor-zoom-in"
+                                  title="Click to zoom image"
+                                >
+                                  <img
+                                    src={heroUrl}
+                                    alt={section.title}
+                                    loading="lazy"
+                                    decoding="async"
+                                    referrerPolicy="no-referrer"
+                                    onError={(e) => {
+                                      e.currentTarget.style.display = 'none';
+                                    }}
+                                    className="w-full max-h-32 object-cover"
+                                  />
+                                </button>
+                              )}
+                              {gallery.length > 0 && (
+                                <div className="space-y-1">
+                                  <div className="flex items-center justify-between text-[9px] text-slate-400">
+                                    <span className="font-semibold text-amber-300/90">
+                                      Hunter Hunt Screenshots ({gallery.length})
+                                    </span>
+                                    <span>Click any photo to zoom</span>
+                                  </div>
+                                  <div className="grid grid-cols-3 gap-1">
+                                    {gallery.map((imgUrl, gIdx) => (
+                                      <button
+                                        key={`${section.id}-himg-${gIdx}`}
+                                        type="button"
+                                        onClick={() =>
+                                          setZoomedHunterImg({
+                                            url: imgUrl,
+                                            title: `${section.title} — Photo ${gIdx + 1}`,
+                                          })
+                                        }
+                                        className="rounded border border-white/12 bg-black/50 overflow-hidden aspect-video hover:border-amber-400/70 transition-colors cursor-zoom-in"
+                                        title={`Zoom photo ${gIdx + 1}`}
+                                      >
+                                        <img
+                                          src={imgUrl}
+                                          alt={`${section.title} step screenshot ${gIdx + 1}`}
+                                          loading="lazy"
+                                          decoding="async"
+                                          referrerPolicy="no-referrer"
+                                          onError={(e) => {
+                                            e.currentTarget.style.display = 'none';
+                                          }}
+                                          className="w-full h-full object-cover"
+                                        />
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
                             </div>
                           );
                         })()}
@@ -1051,6 +1112,36 @@ export function WalkthroughsTab({
           initial={contentOverrides.get(overrideKey('walkthrough_step', editingStepId))}
           onClose={() => setEditingStepId(null)}
         />
+      )}
+
+      {zoomedHunterImg && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={zoomedHunterImg.title}
+          onClick={() => setZoomedHunterImg(null)}
+          className="fixed inset-0 z-[110] bg-black/88 flex flex-col items-center justify-center p-4 gap-2 cursor-zoom-out"
+        >
+          <div className="flex items-center justify-between gap-2 w-full max-w-3xl">
+            <span className="text-xs font-semibold text-white truncate">
+              {zoomedHunterImg.title}
+            </span>
+            <button
+              type="button"
+              onClick={() => setZoomedHunterImg(null)}
+              className="px-2 py-1 rounded bg-white/15 hover:bg-white/25 text-white text-xs font-semibold"
+            >
+              Close
+            </button>
+          </div>
+          <img
+            src={zoomedHunterImg.url}
+            alt={zoomedHunterImg.title}
+            referrerPolicy="no-referrer"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[82vh] max-w-[92vw] object-contain rounded border border-white/20 bg-black/60 cursor-default"
+          />
+        </div>
       )}
     </div>
   );

@@ -27,6 +27,7 @@ import {
 import { resolveThemeAccent } from '../lib/themeAccents';
 import { getShortSectionLabel, type WalkthroughGuide } from '../data/walkthroughs';
 import { findWalkthroughHeroImage } from '../data/walkthroughHeroImages';
+import { findHunterGuideImages } from '../data/hunterGuideImages';
 import type { ThemeAccentId } from '../types/lootwatch';
 
 interface WalkthroughPopoutWindowProps {
@@ -660,6 +661,13 @@ export function WalkthroughPopoutWindow({
                   </p>
 
                   {(() => {
+                    const hunterSet = isHunterGuide
+                      ? findHunterGuideImages(
+                          section.maskReward,
+                          section.title,
+                          guide.title
+                        )
+                      : null;
                     const heroUrl =
                       section.heroImageUrl ||
                       findWalkthroughHeroImage(
@@ -668,20 +676,51 @@ export function WalkthroughPopoutWindow({
                         section.maskReward
                       ) ||
                       findWalkthroughHeroImage(guide.id, guide.title);
-                    if (!heroUrl) return null;
+                    const gallery = hunterSet?.images ?? [];
+                    if (!heroUrl && gallery.length === 0) return null;
                     return (
-                      <div className="rounded border border-white/12 bg-black/45 overflow-hidden">
-                        <img
-                          src={heroUrl}
-                          alt={section.title}
-                          loading="lazy"
-                          decoding="async"
-                          referrerPolicy="no-referrer"
-                          onError={(e) => {
-                            e.currentTarget.style.display = 'none';
-                          }}
-                          className="w-full max-h-40 object-contain"
-                        />
+                      <div className="space-y-1.5">
+                        {heroUrl && (
+                          <div className="rounded border border-white/12 bg-black/45 overflow-hidden">
+                            <img
+                              src={heroUrl}
+                              alt={section.title}
+                              loading="lazy"
+                              decoding="async"
+                              referrerPolicy="no-referrer"
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none';
+                              }}
+                              className="w-full max-h-40 object-contain"
+                            />
+                          </div>
+                        )}
+                        {gallery.length > 0 && (
+                          <div className="grid grid-cols-3 gap-1">
+                            {gallery.map((imgUrl, gIdx) => (
+                              <a
+                                key={`${section.id}-pop-himg-${gIdx}`}
+                                href={imgUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="rounded border border-white/12 bg-black/50 overflow-hidden aspect-video hover:border-amber-400/70 transition-colors block"
+                                title={`Open full screenshot ${gIdx + 1}`}
+                              >
+                                <img
+                                  src={imgUrl}
+                                  alt={`${section.title} screenshot ${gIdx + 1}`}
+                                  loading="lazy"
+                                  decoding="async"
+                                  referrerPolicy="no-referrer"
+                                  onError={(e) => {
+                                    e.currentTarget.style.display = 'none';
+                                  }}
+                                  className="w-full h-full object-cover"
+                                />
+                              </a>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     );
                   })()}
