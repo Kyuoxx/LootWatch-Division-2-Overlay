@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import dcRawData from '../data/dc-map-data.json';
 import nycRawData from '../data/nyc-map-data.json';
+import mapRegionsRaw from '../data/map-regions.json';
 import { findMapPinImage } from '../data/mapPinImages';
 import {
   overrideKey,
@@ -251,38 +252,18 @@ export const TACTICAL_MAPS: TacticalMapDef[] = [
   },
 ];
 
-interface MapZoneLabel {
-  name: string;
-  lat: number;
-  lng: number;
-  isDarkZone?: boolean;
+interface MapRegionPolygon {
+  id: number;
+  title: string;
+  centerLat: number;
+  centerLng: number;
+  lineColor: string;
+  textColor: string;
+  fillColor: string | null;
+  polygons: Array<Array<[number, number]>>;
 }
 
-const MAP_ZONE_LABELS: Record<'dc' | 'nyc', MapZoneLabel[]> = {
-  dc: [
-    { name: 'WHITE HOUSE', lat: 38.8962, lng: -77.0365 },
-    { name: 'DOWNTOWN WEST', lat: 38.8998, lng: -77.0432 },
-    { name: 'DOWNTOWN EAST', lat: 38.8986, lng: -77.0242 },
-    { name: 'FEDERAL TRIANGLE', lat: 38.8925, lng: -77.0268 },
-    { name: 'JUDICIARY SQUARE', lat: 38.8942, lng: -77.0158 },
-    { name: 'FOGGY BOTTOM', lat: 38.8994, lng: -77.0525 },
-    { name: 'WEST END', lat: 38.9022, lng: -77.0510 },
-    { name: 'CONSTITUTION HALL', lat: 38.8928, lng: -77.0442 },
-    { name: 'WEST POTOMAC PARK', lat: 38.8878, lng: -77.0410 },
-    { name: 'EAST MALL', lat: 38.8895, lng: -77.0195 },
-    { name: 'SOUTHWEST', lat: 38.8842, lng: -77.0190 },
-    { name: 'ROOSEVELT ISLAND', lat: 38.8945, lng: -77.0630 },
-    { name: 'DZ WEST', lat: 38.9052, lng: -77.0615, isDarkZone: true },
-    { name: 'DZ SOUTH', lat: 38.8818, lng: -77.0285, isDarkZone: true },
-    { name: 'DZ EAST', lat: 38.8942, lng: -77.0072, isDarkZone: true },
-  ],
-  nyc: [
-    { name: 'CIVIC CENTER', lat: 40.7136, lng: -74.0028 },
-    { name: 'TWO BRIDGES', lat: 40.7112, lng: -73.9942 },
-    { name: 'FINANCIAL DISTRICT', lat: 40.7058, lng: -74.0085 },
-    { name: 'BATTERY PARK', lat: 40.7032, lng: -74.0165 },
-  ],
-};
+const MAP_REGIONS = mapRegionsRaw as Record<'dc' | 'nyc', MapRegionPolygon[]>;
 
 const GROUP_LABELS: Record<number, string> = {
   39: 'Polar Light Event',
@@ -1243,31 +1224,76 @@ export function MapsTab({
     ctx.setTransform(scale, 0, 0, scale, pan.x, pan.y);
     ctx.drawImage(img, 0, 0, worldW, worldH);
 
-    // Draw crisp tactical zone/district labels underneath all pins
+    // Draw exact division2map.com zone polygons, subtle fills, and centered labels underneath all pins
     const curMapId = cloudMapIdRef.current;
     const tb = activeTileBoundsRef.current;
-    const zoneLabels = MAP_ZONE_LABELS[curMapId] ?? [];
-    if (zoneLabels.length > 0) {
-      const labelPxScale = Math.max(0.05, displayPerCanvas * scale);
-      const fontSize = Math.max(8, (miniMode ? 9.5 : 10.5) / labelPxScale);
+    const regions = MAP_REGIONS[curMapId] ?? [];
+    if (regions.length > 0) {
+      const overlayScale = Math.max(0.05, displayPerCanvas * scale);
+      const borderWidth = Math.max(0.9, 1.35 / overlayScale);
+      const fontSize = Math.max(7.5, (miniMode ? 9 : 10) / overlayScale);
+
+      // 1. Zone fills & crisp border lines
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = borderWidth;
+      for (const region of regions) {
+        const isDz = region.title.startsWith('DZ ');
+        for (const ring of region.polygons) {
+          if (ring.length < 3) continue;
+          ctx.beginPath();
+          for (let i = 0; i < ring.length; i++) {
+            const [lng, lat] = ring[i];
+            const px =
+              ((lngToTileX(lng, tb.z) - tb.xMin) / (tb.xMax - tb.xMin)) * worldW;
+            const py =
+              ((latToTileY(lat, tb.z) - tb.yMin) / (tb.yMax - tb.yMin)) * worldH;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          if (region.fillColor || isDz) {
+            ctx.fillStyle = isDz
+              ? 'rgba(255, 90, 31, 0.14)'
+              : 'rgba(255, 255, 255, 0.04)';
+            ctx.fill();
+          } else {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+            ctx.fill();
+          }
+          ctx.strokeStyle = isDz
+            ? 'rgba(255, 107, 43, 0.85)'
+            : 'rgba(255, 255, 255, 0.55)';
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // 2. Centered district labels
       ctx.save();
       ctx.font = `700 ${fontSize}px Inter, system-ui, -apple-system, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
-      ctx.lineWidth = Math.max(2, 3.2 / labelPxScale);
-      for (const zone of zoneLabels) {
-        const nx = (lngToTileX(zone.lng, tb.z) - tb.xMin) / (tb.xMax - tb.xMin);
-        const ny = (latToTileY(zone.lat, tb.z) - tb.yMin) / (tb.yMax - tb.yMin);
+      ctx.lineWidth = Math.max(2, 3 / overlayScale);
+      for (const region of regions) {
+        if (!Number.isFinite(region.centerLat) || !Number.isFinite(region.centerLng)) {
+          continue;
+        }
+        const nx =
+          (lngToTileX(region.centerLng, tb.z) - tb.xMin) / (tb.xMax - tb.xMin);
+        const ny =
+          (latToTileY(region.centerLat, tb.z) - tb.yMin) / (tb.yMax - tb.yMin);
         if (nx < 0 || nx > 1 || ny < 0 || ny > 1) continue;
         const zx = nx * worldW;
         const zy = ny * worldH;
-        ctx.strokeStyle = 'rgba(5, 7, 11, 0.88)';
-        ctx.strokeText(zone.name, zx, zy);
-        ctx.fillStyle = zone.isDarkZone
-          ? 'rgba(248, 113, 113, 0.78)'
-          : 'rgba(226, 232, 240, 0.62)';
-        ctx.fillText(zone.name, zx, zy);
+        const isDz = region.title.startsWith('DZ ');
+        ctx.strokeStyle = 'rgba(5, 7, 11, 0.9)';
+        ctx.strokeText(region.title, zx, zy);
+        ctx.fillStyle = isDz
+          ? 'rgba(255, 140, 90, 0.92)'
+          : 'rgba(241, 245, 249, 0.78)';
+        ctx.fillText(region.title, zx, zy);
       }
       ctx.restore();
     }
