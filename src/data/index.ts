@@ -433,6 +433,19 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: 'v1.1.0 — Season Track, Exotic Guides, Zone Focus Maps & Defender-Clean Startup',
+    date: '2026-12-25',
+    highlights: [
+      'Year 8 Season 4 (Spearfall) Season Track & Live Roadmap: New clickable banner at the top of Happening Now showing active events (3× SHD XP Boost, Polar Light Event, Holiday Projects), live countdowns, and Season End date. Click to expand the full timeline of Ongoing, Upcoming, and Title Update milestones.',
+      'New Exotics Walkthroughs Tab: Added a dedicated Exotics tab inside Walkthroughs with 13 complete step-by-step quest, project, expedition, Summit, Descent, Raid, Incursion, and Legendary guides (Nemesis, Chatterbox, Liberty, Dodge City, Ridgeway’s Pride, Diamondback, Capacitor, Regulus, Bighorn, Ouroboros, Eagle Bearer, Ravenous, and Vindicator).',
+      'Zone Focus & Centered Labels on Maps: Added an All Zones dropdown to filter, highlight, and smoothly zoom straight onto any D.C. or NYC zone so you can clear collectibles zone by zone. Zone name pills now sit on their true polygon centers and scale cleanly without overlapping.',
+      'Organized Misc / Off-Map Pullout List: Cleaned up raw markdown formatting and grouped off-map collectibles into collapsible area/mission lists (Manning National Zoo, Camp White Oak, Pentagon & DARPA Labs, Kenly College, Potomac Event Center, Detention Center, Dark Zone Edge, and more) with done/total counters.',
+      'Cleaner Map Toolbar: Removed the non-working Wider button and confusing Reset button so the map controls stay crisp and focused.',
+      'Accurate Discord & AFK Status: Removed the stale hardcoded "Washington D.C." fallback so Discord status honestly shows Playing The Division 2, In Main Menu, or concise AFK status (AFK • Main Menu / AFK • In Game / AFK • <map>) without "Away From Keyboard" clutter.',
+      'Defender-Clean Auto-Launch (--wait-for-game): Start with Windows now launches LootWatch silently into the system tray and automatically opens the overlay when The Division 2 starts — zero VBS scripts, zero hidden PowerShell, zero Windows Defender false positives during updates.',
+    ],
+  },
+  {
     version: 'v1.0.6 — Aligned Maps, Zone Borders, Festive Logo & Cleaner Friends',
     date: '2026-12-25',
     highlights: [
