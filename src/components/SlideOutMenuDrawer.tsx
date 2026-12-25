@@ -192,7 +192,7 @@ export function SlideOutMenuDrawer({
   discordActivityStatus,
   discordActivityDetail,
 }: SlideOutMenuDrawerProps) {
-  const [accountTab, setAccountTab] = useState<'friends' | 'customize'>('friends');
+  const [accountTab, setAccountTab] = useState<'friends' | 'shared' | 'customize'>('friends');
   const [newFriendName, setNewFriendName] = useState('');
   const [friendFeedback, setFriendFeedback] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -640,37 +640,6 @@ export function SlideOutMenuDrawer({
                   <p className="text-[10.5px] text-amber-300">{friendFeedback}</p>
                 )}
               </form>
-
-              {builds.length > 0 && (
-                <div className="p-2.5 rounded bg-[#141824] border border-white/10 space-y-1.5">
-                  <div className="text-[11px] font-semibold text-white">
-                    Share Build to Friend (shared_builds)
-                  </div>
-                  <select
-                    value={activeShareBuild?.id ?? ''}
-                    onChange={(e) => setSelectedBuildId(e.target.value)}
-                    className="w-full px-2 py-1.5 text-xs bg-[#0D1017] border border-white/12 rounded text-white"
-                  >
-                    {builds.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name} ({b.core_red}R/{b.core_blue}B/{b.core_yellow}Y)
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    value={shareNote}
-                    onChange={(e) => setShareNote(e.target.value)}
-                    placeholder="Optional note (e.g. Heroic Countdown DPS)"
-                    className="w-full px-2 py-1 text-[11px] bg-[#0D1017] border border-white/10 rounded text-white placeholder:text-slate-500"
-                  />
-                  {shareToast && (
-                    <div className="text-[10.5px] text-emerald-400 font-medium">
-                      {shareToast}
-                    </div>
-                  )}
-                </div>
-              )}
 
               {selectedFriend ? (
                 <section className="space-y-3">
@@ -1200,63 +1169,114 @@ export function SlideOutMenuDrawer({
                                 <Gamepad2 className="w-3 h-3" />
                                 <span>Play</span>
                               </button>
-                              <button
-                                type="button"
-                                disabled={!activeShareBuild || friend.status === 'pending'}
-                                onClick={() => void handleSendBuild(friend)}
-                                title="Share active build"
-                                className="p-1.5 rounded bg-white/[0.07] text-slate-200 hover:bg-[var(--accent-color)] hover:text-[#0F1117] disabled:opacity-40"
-                              >
-                                <Share2 className="w-3 h-3" />
-                              </button>
                             </div>
                           )}
                         </div>
                       );
                     })}
                   </section>
-
-                  <section className="space-y-1.5">
-                    <h3 className="text-[11px] font-semibold text-slate-300">
-                      Shared Builds ({sharedBuilds.length})
-                    </h3>
-                    {sharedBuilds.length === 0 ? (
-                      <p className="text-[11px] text-slate-500 py-1.5">
-                        Builds sent or received via shared_builds appear here live.
-                      </p>
-                    ) : (
-                      sharedBuilds.map((sb) => (
-                        <div
-                          key={sb.id}
-                          className="p-2.5 rounded bg-[#141720] border border-white/10 space-y-1"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold text-white truncate">
-                              {sb.build_snapshot.name}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => void onImportSharedBuild(sb.build_snapshot)}
-                              className="flex items-center gap-1 text-[10px] font-semibold text-[var(--accent-color)] hover:underline shrink-0"
-                            >
-                              <Download className="w-3 h-3" />
-                              <span>Save</span>
-                            </button>
-                          </div>
-                          <div className="text-[10px] text-slate-400">
-                            {sb.sender_name} → {sb.recipient_name} ·{' '}
-                            {sb.build_snapshot.specialization}
-                          </div>
-                          {sb.message && (
-                            <p className="text-[10.5px] text-slate-300">{sb.message}</p>
-                          )}
-                        </div>
-                      ))
-                    )}
-                  </section>
                 </>
               )}
             </>
+          ) : accountTab === 'shared' ? (
+            <div className="space-y-3.5">
+              {builds.length > 0 && (
+                <section className="p-2.5 rounded bg-[#141824] border border-white/10 space-y-2">
+                  <div className="text-[11px] font-semibold text-white">
+                    Share a Build to Squadmate
+                  </div>
+                  <select
+                    value={activeShareBuild?.id ?? ''}
+                    onChange={(e) => setSelectedBuildId(e.target.value)}
+                    className="w-full px-2 py-1.5 text-xs bg-[#0D1017] border border-white/12 rounded text-white"
+                  >
+                    {builds.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name} ({b.core_red}R/{b.core_blue}B/{b.core_yellow}Y)
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    value={shareNote}
+                    onChange={(e) => setShareNote(e.target.value)}
+                    placeholder="Optional note (e.g. Heroic Countdown DPS)"
+                    className="w-full px-2 py-1 text-[11px] bg-[#0D1017] border border-white/10 rounded text-white placeholder:text-slate-500"
+                  />
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {friends.filter((f) => f.status === 'accepted').length === 0 ? (
+                      <span className="text-[10px] text-slate-500">
+                        Add an accepted friend to share builds.
+                      </span>
+                    ) : (
+                      friends
+                        .filter((f) => f.status === 'accepted')
+                        .map((friend) => (
+                          <button
+                            key={friend.id}
+                            type="button"
+                            disabled={!activeShareBuild}
+                            onClick={() => void handleSendBuild(friend)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold bg-[var(--accent-color)]/15 text-[var(--accent-color)] border border-[var(--accent-color)]/35 hover:bg-[var(--accent-color)] hover:text-[#0F1117] transition-colors disabled:opacity-40"
+                          >
+                            <Share2 className="w-3 h-3" />
+                            <span>Send to {friend.display_name}</span>
+                          </button>
+                        ))
+                    )}
+                  </div>
+                  {shareToast && (
+                    <div className="text-[10.5px] text-emerald-400 font-medium">
+                      {shareToast}
+                    </div>
+                  )}
+                </section>
+              )}
+
+              <section className="space-y-1.5">
+                <h3 className="text-[11px] font-semibold text-slate-300">
+                  Shared Builds ({sharedBuilds.length})
+                </h3>
+                {sharedBuilds.length === 0 ? (
+                  <p className="text-[11px] text-slate-500 py-2">
+                    Builds sent or received with your squadmates appear here.
+                  </p>
+                ) : (
+                  sharedBuilds.map((sb) => {
+                    const resolvedRecipient =
+                      friends.find((f) => f.friend_user_id === sb.recipient_id)
+                        ?.display_name || sb.recipient_name;
+                    return (
+                      <div
+                        key={sb.id}
+                        className="p-2.5 rounded bg-[#141720] border border-white/10 space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-white truncate">
+                            {sb.build_snapshot.name}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => void onImportSharedBuild(sb.build_snapshot)}
+                            className="flex items-center gap-1 text-[10px] font-semibold text-[var(--accent-color)] hover:underline shrink-0"
+                          >
+                            <Download className="w-3 h-3" />
+                            <span>Save</span>
+                          </button>
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          {sb.sender_name} → {resolvedRecipient} ·{' '}
+                          {sb.build_snapshot.specialization}
+                        </div>
+                        {sb.message && (
+                          <p className="text-[10.5px] text-slate-300">{sb.message}</p>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </section>
+            </div>
           ) : (
             <div className="space-y-4">
               {/* Agent Showcase Customization (Border, Favorites & Auto-Logged Recent Activities) */}
@@ -1772,6 +1792,24 @@ export function SlideOutMenuDrawer({
               </section>
             </div>
           )}
+        </div>
+
+        {/* Bottom Tab Bar for Shared Builds */}
+        <div className="border-t border-white/10 bg-black/35 shrink-0">
+          <button
+            type="button"
+            onClick={() =>
+              setAccountTab((prev) => (prev === 'shared' ? 'friends' : 'shared'))
+            }
+            className={`w-full py-2.5 px-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-t-2 transition-colors ${
+              accountTab === 'shared'
+                ? 'border-[var(--accent-color)] text-white bg-white/[0.04]'
+                : 'border-transparent text-slate-300 hover:text-white hover:bg-white/[0.03]'
+            }`}
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            <span>Shared Builds ({sharedBuilds.length})</span>
+          </button>
         </div>
       </aside>
     </div>
