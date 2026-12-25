@@ -273,11 +273,15 @@ function getCategoryStyle(cat?: OfflineMapCategory): {
     cat.id === 310 ||
     cat.id === 328 ||
     cat.id === 334 ||
+    cat.id === 356 ||
     title.includes('mission') ||
     title.includes('stronghold') ||
     title.includes('assignment')
   ) {
-    return { color: '#FACC15', glyph: 'mission' };
+    return {
+      color: cat.id === 310 || cat.id === 334 ? '#FBBF24' : '#FACC15',
+      glyph: 'mission',
+    };
   }
   if (
     cat.id === 324 ||
@@ -285,29 +289,73 @@ function getCategoryStyle(cat?: OfflineMapCategory): {
     title.includes('named') ||
     title.includes('contaminated')
   ) {
-    return { color: '#DC2626', glyph: 'skull' };
+    return {
+      color: cat.id === 327 ? '#F43F5E' : '#DC2626',
+      glyph: 'skull',
+    };
+  }
+  if (cat.id === 333 || title.includes('snitch')) {
+    return { color: '#EC4899', glyph: 'hunter' };
+  }
+  if (cat.id === 304 || cat.id === 305 || title.includes('key') || title.includes('locked crate')) {
+    return { color: '#FB923C', glyph: 'crate' };
+  }
+  if (cat.id === 312 || cat.id === 355 || title.includes('weapon crate')) {
+    return { color: '#84CC16', glyph: 'crate' };
   }
   if (
-    cat.group_id === 42 ||
-    cat.group_id === 43 ||
-    cat.group_id === 45 ||
-    title.includes('crate') ||
-    title.includes('key') ||
+    cat.id === 313 ||
+    cat.id === 306 ||
+    cat.id === 318 ||
+    cat.id === 317 ||
+    cat.id === 307 ||
     title.includes('airdrop') ||
     title.includes('gear') ||
-    title.includes('weapon') ||
-    title.includes('resupply') ||
-    title.includes('stash')
+    title.includes('minor loot') ||
+    title.includes('terminal')
   ) {
-    return { color: '#EAB308', glyph: 'crate' };
+    return { color: '#14B8A6', glyph: 'crate' };
+  }
+  if (
+    cat.id === 319 ||
+    cat.id === 320 ||
+    cat.id === 321 ||
+    cat.id === 322 ||
+    title.includes('resupply') ||
+    title.includes('ammo') ||
+    title.includes('grenade')
+  ) {
+    return { color: '#64748B', glyph: 'crate' };
+  }
+  if (
+    cat.group_id === 43 ||
+    cat.group_id === 45 ||
+    title.includes('resource') ||
+    title.includes('carbon') ||
+    title.includes('electronic') ||
+    title.includes('titanium') ||
+    title.includes('components') ||
+    title.includes('food') ||
+    title.includes('water')
+  ) {
+    return { color: '#78716C', glyph: 'crate' };
+  }
+  if (
+    title.includes('underground') ||
+    title.includes('hotel') ||
+    title.includes('easter egg') ||
+    title.includes('graffiti') ||
+    title.includes('miscellaneous')
+  ) {
+    return { color: '#6366F1', glyph: 'house' };
   }
   if (title.includes('landmark') || title.includes('checkpoint') || title.includes('extraction')) {
     return { color: '#FF6B00', glyph: 'flag' };
   }
-  if (title.includes('vendor') || title.includes('underground') || title.includes('hotel')) {
+  if (title.includes('vendor') || title.includes('stash')) {
     return { color: '#3B82F6', glyph: 'house' };
   }
-  return { color: '#FACC15', glyph: 'mission' };
+  return { color: '#94A3B8', glyph: 'crate' };
 }
 
 /** Crisp 1:1 SVG vector glyph matching the Canvas 2D map blips for Legend & Detail Card. */
@@ -1127,11 +1175,6 @@ export function MapsTab({
     ctx.setTransform(scale, 0, 0, scale, pan.x, pan.y);
     ctx.drawImage(img, 0, 0, worldW, worldH);
 
-    // Keep blip screen radius visually constant across all image sizes and zoom levels (1x–4x)
-    const baseScreenRadius = miniMode ? 11.5 : 12;
-    const r = Math.max(2, baseScreenRadius / Math.max(0.05, displayPerCanvas * scale));
-    const outlineW = Math.max(0.8, 1.8 / Math.max(0.05, displayPerCanvas * scale));
-
     const pins = visiblePinsRef.current;
     const done = checkedSetRef.current;
     const polarDone = polarizerCheckedSetRef.current;
@@ -1142,12 +1185,26 @@ export function MapsTab({
     const editorOn = dragEditorActiveRef.current;
     const curCloudMapId = cloudMapIdRef.current;
 
-    for (const pin of pins) {
+    // Density- & zoom-adaptive blip radius so hundreds/thousands of pins never bury the map.
+    const zoomFactor = Math.min(1, Math.max(0, (z - MIN_ZOOM) / (MAX_ZOOM - MIN_ZOOM)));
+    const densityTierBase =
+      pins.length > 400 ? 3.8 : pins.length > 120 ? 5.2 : pins.length > 50 ? 6.5 : 7.8;
+    const baseScreenRadius = miniMode
+      ? densityTierBase + zoomFactor * 2.5
+      : densityTierBase + zoomFactor * 3.5;
+    const pxScale = Math.max(0.05, displayPerCanvas * scale);
+    const r = Math.max(1.5, baseScreenRadius / pxScale);
+    const outlineW = Math.max(0.6, (pins.length > 400 ? 0.9 : 1.35) / pxScale);
+    const showGlyphDefault = baseScreenRadius >= 5.6;
+
+    const drawPin = (pin: WorldPin, isSel: boolean, isHov: boolean) => {
       const isDone = pin.isPolarizer ? polarDone.has(pin.loc.id) : done.has(pin.loc.id);
-      const isSel = pin.loc.id === selId;
-      const isHov = pin.loc.id === hovId;
       const isEdited = editorOn && `${curCloudMapId}:${pin.overridePinId}` in drafts;
-      const radius = isSel ? r * 1.24 : isHov ? r * 1.12 : r;
+      const radius = isSel
+        ? Math.max(r * 1.45, 9.5 / pxScale)
+        : isHov
+          ? Math.max(r * 1.3, 8.2 / pxScale)
+          : r;
 
       // Subtle amber dashed ring highlights pins repositioned in the owner Drag-Editor
       if (isEdited) {
@@ -1164,7 +1221,7 @@ export function MapsTab({
       // Subtle dark halo for instant contrast on light & dark map tiles
       ctx.beginPath();
       ctx.arc(pin.worldX, pin.worldY, radius + outlineW * 0.75, 0, Math.PI * 2);
-      ctx.fillStyle = isSel ? 'rgba(255,255,255,0.92)' : 'rgba(9,11,15,0.72)';
+      ctx.fillStyle = isSel ? 'rgba(255,255,255,0.95)' : 'rgba(9,11,15,0.72)';
       ctx.fill();
 
       // Main colored blip disc
@@ -1173,22 +1230,24 @@ export function MapsTab({
       ctx.fillStyle = isDone ? '#10B981' : pin.color;
       ctx.fill();
 
-      ctx.lineWidth = isSel ? outlineW * 1.35 : outlineW * 0.8;
-      ctx.strokeStyle = isSel ? '#FFFFFF' : 'rgba(255,255,255,0.8)';
+      ctx.lineWidth = isSel ? outlineW * 1.35 : outlineW * 0.75;
+      ctx.strokeStyle = isSel ? '#FFFFFF' : 'rgba(255,255,255,0.72)';
       ctx.stroke();
 
-      // Distinct custom vector glyph inside every single blip
-      drawCanvasGlyph(
-        ctx,
-        isDone && pin.isPolarizer ? 'check' : isDone ? 'check' : pin.glyph,
-        pin.worldX,
-        pin.worldY,
-        radius
-      );
+      // Draw inner vector glyph when zoomed in, hovered/selected, or in focused layers
+      if (showGlyphDefault || isSel || isHov || pin.isPolarizer) {
+        drawCanvasGlyph(
+          ctx,
+          isDone ? 'check' : pin.glyph,
+          pin.worldX,
+          pin.worldY,
+          radius
+        );
+      }
 
       // Tiny crisp number label underneath Polarizers for fast route scanning
       if (pin.isPolarizer && pin.loc.polarizerId) {
-        const fontSize = Math.max(8, 9.5 / Math.max(0.05, displayPerCanvas * scale));
+        const fontSize = Math.max(8, 9.5 / pxScale);
         ctx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, monospace`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
@@ -1197,15 +1256,32 @@ export function MapsTab({
         ctx.fillStyle = 'rgba(9,11,15,0.86)';
         const tw = ctx.measureText(label).width;
         ctx.fillRect(
-          pin.worldX - tw / 2 - 2 / displayPerCanvas / scale,
+          pin.worldX - tw / 2 - 2 / pxScale,
           ly,
-          tw + 4 / displayPerCanvas / scale,
+          tw + 4 / pxScale,
           fontSize * 1.15
         );
         ctx.fillStyle = isDone ? '#6EE7B7' : '#67E8F9';
         ctx.fillText(label, pin.worldX, ly + fontSize * 0.08);
       }
+    };
+
+    // Draw standard pins first, then hovered & selected pins on top so they are never buried
+    let hoveredPin: WorldPin | null = null;
+    let selectedPinItem: WorldPin | null = null;
+    for (const pin of pins) {
+      if (pin.loc.id === selId) {
+        selectedPinItem = pin;
+        continue;
+      }
+      if (pin.loc.id === hovId) {
+        hoveredPin = pin;
+        continue;
+      }
+      drawPin(pin, false, false);
     }
+    if (hoveredPin) drawPin(hoveredPin, false, true);
+    if (selectedPinItem) drawPin(selectedPinItem, true, false);
   }, [getBaseScale, miniMode]);
 
   const scheduleDraw = useCallback(() => {
