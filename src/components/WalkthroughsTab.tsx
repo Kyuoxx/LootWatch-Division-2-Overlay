@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { setOverlayExtension } from '../lib/tauriOverlay';
 import {
   Maximize2,
   CheckSquare,
@@ -77,6 +78,22 @@ export function WalkthroughsTab({
 }: WalkthroughsTabProps) {
   const [category, setCategory] = useState<'endgame' | 'hunter'>('endgame');
   const [zoomedHunterImg, setZoomedHunterImg] = useState<{ url: string; title: string } | null>(null);
+
+  // Temporarily widen the overlay when zooming a Hunter screenshot, then restore on close.
+  useEffect(() => {
+    if (zoomedHunterImg) {
+      void setOverlayExtension(460);
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') setZoomedHunterImg(null);
+      };
+      window.addEventListener('keydown', onKey);
+      return () => {
+        window.removeEventListener('keydown', onKey);
+        void setOverlayExtension(0);
+      };
+    }
+    return undefined;
+  }, [zoomedHunterImg]);
   const [hunterRegion, setHunterRegion] = useState<'all' | HunterRegionId>('all');
   const [expandedGuideId, setExpandedGuideId] = useState<string | null>(null);
   const [focusedSectionByGuide, setFocusedSectionByGuide] = useState<
@@ -514,44 +531,6 @@ export function WalkthroughsTab({
                                   />
                                 </button>
                               )}
-                              {gallery.length > 0 && (
-                                <div className="space-y-1">
-                                  <div className="flex items-center justify-between text-[9px] text-slate-400">
-                                    <span className="font-semibold text-amber-300/90">
-                                      Hunter Hunt Screenshots ({gallery.length})
-                                    </span>
-                                    <span>Click any photo to zoom</span>
-                                  </div>
-                                  <div className="grid grid-cols-3 gap-1">
-                                    {gallery.map((imgUrl, gIdx) => (
-                                      <button
-                                        key={`${section.id}-himg-${gIdx}`}
-                                        type="button"
-                                        onClick={() =>
-                                          setZoomedHunterImg({
-                                            url: imgUrl,
-                                            title: `${section.title} — Photo ${gIdx + 1}`,
-                                          })
-                                        }
-                                        className="rounded border border-white/12 bg-black/50 overflow-hidden aspect-video hover:border-amber-400/70 transition-colors cursor-zoom-in"
-                                        title={`Zoom photo ${gIdx + 1}`}
-                                      >
-                                        <img
-                                          src={imgUrl}
-                                          alt={`${section.title} step screenshot ${gIdx + 1}`}
-                                          loading="lazy"
-                                          decoding="async"
-                                          referrerPolicy="no-referrer"
-                                          onError={(e) => {
-                                            e.currentTarget.style.display = 'none';
-                                          }}
-                                          className="w-full h-full object-cover"
-                                        />
-                                      </button>
-                                    ))}
-                                  </div>
-                                </div>
-                              )}
                             </div>
                           );
                         })()}
@@ -613,7 +592,17 @@ export function WalkthroughsTab({
                             );
                             const stepText = stepOverride?.title || step.text;
                             const stepDetail = stepOverride?.detail ?? step.detail;
-                            const stepImageUrl = stepOverride?.image_url ?? step.imageUrl;
+                            const hunterStepFallbackImg = isHunter
+                              ? findHunterGuideImages(
+                                  section.maskReward,
+                                  section.title,
+                                  guide.title
+                                )?.images?.[sIdx]
+                              : undefined;
+                            const stepImageUrl =
+                              stepOverride?.image_url ??
+                              step.imageUrl ??
+                              hunterStepFallbackImg;
                             const stepImageCaption =
                               (typeof stepOverride?.metadata?.imageCaption === 'string'
                                 ? stepOverride.metadata.imageCaption
@@ -666,7 +655,17 @@ export function WalkthroughsTab({
                                     </span>
                                   )}
                                   {stepImageUrl && (
-                                    <span className="block mt-1.5 rounded border border-white/10 bg-black/40 overflow-hidden">
+                                    <span
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setZoomedHunterImg({
+                                          url: stepImageUrl,
+                                          title: `${section.title} — Step ${sIdx + 1}`,
+                                        });
+                                      }}
+                                      title="Click to zoom screenshot"
+                                      className="block mt-1.5 rounded border border-white/15 bg-black/40 overflow-hidden hover:border-amber-400/70 transition-colors cursor-zoom-in"
+                                    >
                                       <img
                                         src={stepImageUrl}
                                         alt={stepImageCaption || stepText}
