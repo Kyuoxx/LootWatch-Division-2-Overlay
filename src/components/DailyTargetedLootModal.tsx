@@ -82,14 +82,14 @@ async function bmpDataUrlToJpeg(bmpDataUrl: string): Promise<string> {
     img.onload = () => resolve();
     img.onerror = () => reject(new Error('Failed to decode screenshot'));
   });
-  const maxW = 1280;
+  const maxW = 1920;
   const scale = img.naturalWidth > maxW ? maxW / img.naturalWidth : 1;
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
   canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
   const ctx = canvas.getContext('2d');
   ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL('image/jpeg', 0.84);
+  return canvas.toDataURL('image/jpeg', 0.92);
 }
 
 export function DailyTargetedLootModal({

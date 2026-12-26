@@ -207,14 +207,27 @@ export function SeasonTrackBanner({
   return (
     <section
       aria-label="Season Track & Event Timeline"
-      className="rounded-md border border-[var(--accent-color)]/35 bg-[#121622] overflow-hidden"
+      className="relative rounded-md border border-sky-200/35 bg-gradient-to-br from-[#162233] via-[#101824] to-[#0C121C] shadow-[inset_0_1px_0_rgba(224,242,254,0.22)] overflow-hidden"
     >
+      {/* Subtle Spearfall Winter Frost / White Tusk accent bar */}
+      <div
+        aria-hidden="true"
+        className="h-[2px] w-full bg-gradient-to-r from-sky-200/80 via-white/90 to-cyan-300/70"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-6 -right-6 w-32 h-32 rounded-full bg-sky-300/12 blur-2xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-8 -left-6 w-28 h-28 rounded-full bg-cyan-200/8 blur-2xl"
+      />
       {/* Top Clickable Season Banner */}
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
-        className={`w-full text-left flex items-center justify-between gap-2.5 transition-colors hover:bg-white/[0.03] ${
+        className={`relative z-10 w-full text-left flex items-center justify-between gap-2.5 transition-colors hover:bg-white/[0.04] ${
           compact ? 'px-2.5 py-2' : 'px-3 py-2.5'
         }`}
       >

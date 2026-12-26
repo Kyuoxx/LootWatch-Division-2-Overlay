@@ -138,8 +138,12 @@ export function DailyTargetedLootBanner({
       {/* Community Daily Targeted Loot Dropdown Card with Growing Flame Streak Badge */}
       <section
         aria-label="Community Daily Targeted Loot"
-        className="rounded-md border border-white/10 bg-[#121622] overflow-hidden"
+        className="rounded-md border border-[#FF6B00]/35 bg-gradient-to-br from-[#1C1410] via-[#13141E] to-[#0E111A] shadow-[inset_0_1px_0_rgba(255,107,0,0.18)] overflow-hidden"
       >
+        <div
+          aria-hidden="true"
+          className="h-[2px] w-full bg-gradient-to-r from-[#FF6B00] via-amber-400/80 to-transparent"
+        />
         <div
           className={`flex items-center justify-between gap-2 ${
             compact ? 'px-2.5 py-1.5' : 'px-3 py-2'
