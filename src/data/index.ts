@@ -433,6 +433,16 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: 'v1.1.2 — Spearfall Visuals, Sharper Loot Scanner & Clean Discord Status',
+    date: '2026-12-26',
+    highlights: [
+      'Spearfall Winter & SHD Banner Styling: Upgraded the Year 8 Season 4 · Spearfall Season Track banner with an icy winter frost & White Tusk look, and styled Daily Targeted Loot with a sharp SHD Orange ember accent.',
+      'Sharper Daily Targeted Loot Capture: Increased silent game screenshot capture resolution to 1920px so floating district loot icons stay crisp and easy for the scanner to read.',
+      'Cleaner Discord Rich Presence: Removed the redundant "Playing The Division 2" and "Using LootWatch Overlay" lines — Discord now shows just the clean game title and session timer (or real detected activity/menu/AFK).',
+      'New "Scan Status" Button in Settings: One-click free-tier status detection right inside Live Activity to update Discord with your real in-game menu, map, mission, or Dark Zone.',
+    ],
+  },
+  {
     version: 'v1.1.1 — Daily Targeted Loot Capture, Flame Streaks & Smoother Overlay',
     date: '2026-12-26',
     highlights: [
