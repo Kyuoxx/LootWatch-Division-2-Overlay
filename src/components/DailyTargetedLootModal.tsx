@@ -159,11 +159,13 @@ export function DailyTargetedLootModal({
   );
 
   const groupedLocations = useMemo(() => {
-    const order: Array<{ key: 'dz' | 'mode' | 'dc' | 'nyc'; title: string }> = [
+    const order: Array<{ key: 'dc' | 'nyc' | 'brooklyn' | 'central_park' | 'dz' | 'mode'; title: string }> = [
+      { key: 'dc', title: 'Washington D.C.' },
+      { key: 'nyc', title: 'NYC / Lower Manhattan' },
+      { key: 'brooklyn', title: 'Brooklyn' },
+      { key: 'central_park', title: 'Central Park' },
       { key: 'dz', title: 'Dark Zones' },
       { key: 'mode', title: 'Modes' },
-      { key: 'dc', title: 'Washington D.C. Districts' },
-      { key: 'nyc', title: 'New York City Districts' },
     ];
     return order.map((g) => ({
       ...g,

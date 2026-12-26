@@ -165,28 +165,60 @@ export function DailyTargetedLootBanner({
         </div>
 
         {expanded && (
-          <div className="border-t border-white/10 bg-[#0B0F17] p-2.5">
-            {!record || record.entries.length === 0 ? (
-              <p className="text-[10px] text-slate-400 py-1">
-                No targeted loot uploaded for today&apos;s reset yet. Click <strong>Upload</strong> to be first and claim the streak!
-              </p>
-            ) : (
-              <div className="grid grid-cols-1 gap-1 max-h-60 overflow-y-auto hud-scroll pr-1">
-                {record.entries.map((entry) => (
-                  <div
-                    key={entry.locationId}
-                    className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-[#141926] border border-white/[0.07] text-[10px]"
-                  >
-                    <span className="text-slate-300 font-medium truncate">
-                      {entry.locationName}
+          <div className="border-t border-white/10 bg-[#0B0F17] p-2 space-y-1.5">
+            {(
+              [
+                { key: 'dc', label: 'Washington D.C.' },
+                { key: 'nyc', label: 'NYC / Lower Manhattan' },
+                { key: 'brooklyn', label: 'Brooklyn' },
+                { key: 'central_park', label: 'Central Park' },
+                { key: 'dz', label: 'Dark Zones' },
+                { key: 'mode', label: 'Modes' },
+              ] as const
+            ).map((grp) => {
+              const items = (record?.entries ?? []).filter((e) => e.areaGroup === grp.key);
+              return (
+                <div
+                  key={grp.key}
+                  className="rounded border border-white/[0.08] bg-[#121622] px-2 py-1.5 space-y-1"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold text-slate-200 truncate">
+                      {grp.label}
                     </span>
-                    <span className="text-[var(--accent-color)] font-semibold shrink-0 truncate max-w-[170px]">
-                      {entry.targetLoot}
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="text-[9px] font-mono text-slate-400">
+                        {items.length} set
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setModalOpen(true)}
+                        className="text-[9px] font-semibold text-[var(--accent-color)] hover:underline"
+                      >
+                        {items.length > 0 ? 'Update' : 'Upload'}
+                      </button>
+                    </div>
                   </div>
-                ))}
-              </div>
-            )}
+                  {items.length > 0 && (
+                    <div className="grid grid-cols-1 gap-0.5">
+                      {items.map((entry) => (
+                        <div
+                          key={entry.locationId}
+                          className="flex items-center justify-between gap-2 px-1.5 py-0.5 rounded bg-black/25 text-[9.5px]"
+                        >
+                          <span className="text-slate-300 truncate">
+                            {entry.locationName}
+                          </span>
+                          <span className="text-[var(--accent-color)] font-semibold shrink-0 truncate max-w-[155px]">
+                            {entry.targetLoot}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </section>

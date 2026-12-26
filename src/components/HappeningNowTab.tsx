@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   RefreshCw,
   Plus,
   Check,
   Package,
   Clock,
+  ChevronDown,
 } from 'lucide-react';
 import { Division2AutoIcon } from './Division2AutoIcon';
 import { SecretVendorsBanner } from './SecretVendorsBanner';
@@ -80,6 +81,8 @@ export function HappeningNowTab({
   onSelectCacheDetail,
 }: HappeningNowTabProps) {
   const pad = compact ? 'p-2' : 'p-2.5';
+  const [escalationOpen, setEscalationOpen] = useState(true);
+  const [cachesOpen, setCachesOpen] = useState(false);
 
   const { escalationMissions, escalationCaches } = useMemo(() => {
     const cleanMissions: ProtoTrackMission[] = [];
@@ -157,9 +160,6 @@ export function HappeningNowTab({
         isOverlayVisible={isOverlayVisible}
       />
 
-      {/* 0.5 Community Daily Targeted Loot Prompt, Dropdown & Flame Streak */}
-      <DailyTargetedLootBanner compact={compact} />
-
       {/* 1. Collapsible Secret Vendors (Cassie Mendoza & Danny Weaver) */}
       <SecretVendorsBanner
         vendors={vendors}
@@ -168,24 +168,40 @@ export function HappeningNowTab({
         isOverlayVisible={isOverlayVisible}
       />
 
-      {/* 2. Escalation Targeted Loot (Active Missions Only) */}
-      <section aria-label="Escalation Targeted Loot Missions">
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <h2 className="text-xs font-semibold text-white">
-                Escalation Targeted Loot
-              </h2>
-              <span className="text-[10px] font-mono tabular-nums text-indigo-300/80">
-                · {escalationMissions.length} Missions
-              </span>
+      {/* 2. Collapsible Escalation Targeted Loot (with nested Caches & Schematics pullout) */}
+      <section
+        aria-label="Escalation Targeted Loot Missions"
+        className="rounded-md border border-indigo-500/25 bg-[#10131E] overflow-hidden"
+      >
+        <div className="flex items-center justify-between gap-2 px-2.5 py-2 bg-indigo-950/25">
+          <button
+            type="button"
+            onClick={() => setEscalationOpen((v) => !v)}
+            aria-expanded={escalationOpen}
+            className="flex-1 min-w-0 flex items-center gap-1.5 text-left"
+          >
+            <ChevronDown
+              className={`w-3.5 h-3.5 text-indigo-300 shrink-0 transition-transform ${
+                escalationOpen ? 'rotate-180' : '-rotate-90'
+              }`}
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <h2 className="text-xs font-semibold text-white truncate">
+                  Escalation Targeted Loot
+                </h2>
+                <span className="text-[10px] font-mono tabular-nums text-indigo-300/80 shrink-0">
+                  · {escalationMissions.length} Missions
+                </span>
+              </div>
+              <div className="text-[9.5px] text-indigo-300/90 truncate">
+                <span className={protoStatus.live ? 'text-emerald-300/95' : 'text-amber-300'}>
+                  {protoStatus.label}
+                </span>
+              </div>
             </div>
-            <div className="text-[10px] text-indigo-300/90 truncate">
-              <span className={protoStatus.live ? 'text-emerald-300/95' : 'text-amber-300'}>
-                {protoStatus.label}
-              </span>
-            </div>
-          </div>
+          </button>
 
           <button
             type="button"
@@ -198,6 +214,9 @@ export function HappeningNowTab({
             <span>Sync</span>
           </button>
         </div>
+
+        {escalationOpen && (
+          <div className="p-2 space-y-2 border-t border-white/10">
 
         {escalationMissions.length === 0 ? (
           <div className="p-3 rounded bg-[#141724] border border-amber-500/30 space-y-1.5 text-[11px]">
@@ -300,23 +319,37 @@ export function HappeningNowTab({
             })}
           </div>
         )}
-      </section>
+        {/* Nested Collapsible Caches & Schematics inside Escalation List */}
+        <div
+          aria-label="Escalation Requisition Caches and Schematics"
+          className="rounded border border-purple-500/25 bg-[#12101D] overflow-hidden"
+        >
+          <button
+            type="button"
+            onClick={() => setCachesOpen((v) => !v)}
+            aria-expanded={cachesOpen}
+            className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 hover:bg-white/[0.03] transition-colors text-left"
+          >
+            <div className="flex items-center gap-1.5 min-w-0">
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-purple-300 shrink-0 transition-transform ${
+                  cachesOpen ? 'rotate-180' : '-rotate-90'
+                }`}
+                aria-hidden="true"
+              />
+              <Package className="w-3.5 h-3.5 text-purple-400 shrink-0" aria-hidden="true" />
+              <h3 className="text-[11px] font-semibold text-slate-200 truncate">
+                Caches &amp; Schematics
+              </h3>
+            </div>
+            <span className="text-[10px] font-mono tabular-nums text-purple-300/80 shrink-0 whitespace-nowrap">
+              {escalationCaches.length} Active
+            </span>
+          </button>
 
-      {/* 3. Escalation Requisition Caches & Schematics */}
-      <section aria-label="Escalation Requisition Caches and Schematics">
-        <div className="flex items-center justify-between gap-2 mb-1.5">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <Package className="w-3.5 h-3.5 text-purple-400 shrink-0" aria-hidden="true" />
-            <h2 className="text-xs font-semibold text-slate-200 truncate">
-              Escalation Requisition Caches &amp; Schematics
-            </h2>
-          </div>
-          <span className="text-[10px] font-mono tabular-nums text-purple-300/80 shrink-0 whitespace-nowrap">
-            {escalationCaches.length} Active
-          </span>
-        </div>
-
-        {escalationCaches.length === 0 ? (
+          {cachesOpen && (
+            <div className="p-2 border-t border-white/10">
+              {escalationCaches.length === 0 ? (
           <div className="p-2.5 rounded bg-[#141724] border border-white/10 text-[10.5px] text-slate-400">
             {isRefreshing
               ? 'Loading live Escalation requisition caches & schematics…'
@@ -408,7 +441,15 @@ export function HappeningNowTab({
             })}
           </div>
         )}
+            </div>
+          )}
+        </div>
+          </div>
+        )}
       </section>
+
+      {/* 3. Daily Targeted Loot (D.C., NYC / Manhattan, Brooklyn & Central Park) */}
+      <DailyTargetedLootBanner compact={compact} />
     </div>
   );
 }

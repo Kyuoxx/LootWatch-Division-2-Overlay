@@ -1,10 +1,12 @@
 import { getCurrentUtc08ResetCycleId } from '../lib/resetTimers';
 import { supabase } from './supabase';
 
+export type DailyLootMapGroup = 'dc' | 'nyc' | 'brooklyn' | 'central_park' | 'dz' | 'mode';
+
 export interface DailyTargetedLootEntry {
   locationId: string;
   locationName: string;
-  areaGroup: 'dc' | 'nyc' | 'dz' | 'mode';
+  areaGroup: DailyLootMapGroup;
   targetLoot: string;
 }
 
@@ -21,7 +23,7 @@ export interface DailyTargetedLootRecord {
 export const TARGETED_LOOT_LOCATIONS: Array<{
   id: string;
   name: string;
-  group: 'dc' | 'nyc' | 'dz' | 'mode';
+  group: DailyLootMapGroup;
 }> = [
   // Modes & Dark Zones
   { id: 'dz-east', name: 'DZ East', group: 'dz' },
@@ -41,11 +43,21 @@ export const TARGETED_LOOT_LOCATIONS: Array<{
   { id: 'dc-west-potomac-park', name: 'West Potomac Park', group: 'dc' },
   { id: 'dc-east-mall', name: 'East Mall', group: 'dc' },
   { id: 'dc-southwest', name: 'Southwest', group: 'dc' },
-  // New York City Districts
+  // NYC / Lower Manhattan Districts
   { id: 'nyc-civic-center', name: 'Civic Center', group: 'nyc' },
   { id: 'nyc-two-bridges', name: 'Two Bridges', group: 'nyc' },
   { id: 'nyc-financial-district', name: 'Financial District', group: 'nyc' },
   { id: 'nyc-battery-park', name: 'Battery Park', group: 'nyc' },
+  // Brooklyn (Battle for Brooklyn)
+  { id: 'bk-dumbo', name: 'DUMBO', group: 'brooklyn' },
+  { id: 'bk-brooklyn-heights', name: 'Brooklyn Heights', group: 'brooklyn' },
+  { id: 'bk-downtown-brooklyn', name: 'Downtown Brooklyn', group: 'brooklyn' },
+  { id: 'bk-red-hook', name: 'Red Hook', group: 'brooklyn' },
+  // Central Park
+  { id: 'cp-south', name: 'Central Park South', group: 'central_park' },
+  { id: 'cp-mid', name: 'Central Park Mid (The Mall)', group: 'central_park' },
+  { id: 'cp-reservoir', name: 'Central Park Reservoir', group: 'central_park' },
+  { id: 'cp-north', name: 'Central Park North', group: 'central_park' },
 ];
 
 export const TARGETED_LOOT_OPTIONS: string[] = [
