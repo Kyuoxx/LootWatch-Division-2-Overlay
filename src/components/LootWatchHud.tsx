@@ -401,11 +401,18 @@ export function LootWatchHud({
       setDrawerSlideOpen(false);
       return;
     }
+    // Double-rAF guarantees frame 1 paints offscreen at -100% before transitioning to 0%
     setDrawerSlideOpen(false);
-    const rafId = window.requestAnimationFrame(() => {
-      setDrawerSlideOpen(true);
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        setDrawerSlideOpen(true);
+      });
     });
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+    };
   }, [fullViewport, targetDrawerOpen]);
 
   // Store user's manually dragged width separately as `baseOverlayWidth` so opening/closing

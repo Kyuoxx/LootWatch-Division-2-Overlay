@@ -884,8 +884,8 @@ fn hide_main_window_on_focus_loss(app: &tauri::AppHandle, window: &WebviewWindow
     let _ = app.emit("overlay-visibility-changed", false);
 }
 
-/// Hides the main overlay cleanly using a smooth Win32 opacity fade (never shrinks `SetWindowRgn`
-/// to 1px wide, eliminating stuck taskbar slivers and grey dropped WebView2 frames).
+/// Hides the main overlay after letting the GPU-accelerated CSS left-edge retract complete.
+/// Never shrinks `SetWindowRgn` to 1px wide, eliminating stuck taskbar slivers and grey frames.
 fn hide_main_window_with_fade(app: &tauri::AppHandle, window: &WebviewWindow) {
     capture_and_save_main_bounds(app, window);
     let state = app.state::<OverlayState>();
@@ -903,27 +903,8 @@ fn hide_main_window_with_fade(app: &tauri::AppHandle, window: &WebviewWindow) {
 
     let app_handle = app.clone();
     tauri::async_runtime::spawn(async move {
-        const STEPS: u32 = 8;
-        for step in 1..=STEPS {
-            let cur_gen = app_handle
-                .state::<OverlayState>()
-                .visibility_anim_gen
-                .load(Ordering::SeqCst);
-            if cur_gen != gen {
-                return;
-            }
-            let p = step as f64 / STEPS as f64;
-            let alpha_u8 = (target_opacity * (1.0 - p) * 255.0)
-                .round()
-                .clamp(0.0, 255.0) as u8;
-            let h = app_handle.clone();
-            let _ = app_handle.run_on_main_thread(move || {
-                if let Some(main_win) = h.get_webview_window("main") {
-                    let _ = set_window_alpha_raw(&main_win, alpha_u8);
-                }
-            });
-            tokio::time::sleep(Duration::from_millis(12)).await;
-        }
+        // Wait for the 150ms CSS translate-x retract slide to complete smoothly before hiding
+        tokio::time::sleep(Duration::from_millis(175)).await;
         let cur_gen = app_handle
             .state::<OverlayState>()
             .visibility_anim_gen
@@ -944,12 +925,12 @@ fn hide_main_window_with_fade(app: &tauri::AppHandle, window: &WebviewWindow) {
     });
 }
 
-/// Shows the main overlay cleanly on the left edge of the primary monitor with full rounded
-/// right-edge region applied ONCE + smooth Win32 opacity fade-in.
+/// Shows the main overlay cleanly on the left edge of the primary monitor at full opacity
+/// while the GPU-accelerated CSS drawer slides in smoothly from the left.
 fn show_main_window_with_focus(app: &tauri::AppHandle, window: &WebviewWindow) {
     let state = app.state::<OverlayState>();
     state.focus_blur_generation.fetch_add(1, Ordering::SeqCst);
-    let gen = state.visibility_anim_gen.fetch_add(1, Ordering::SeqCst) + 1;
+    let _gen = state.visibility_anim_gen.fetch_add(1, Ordering::SeqCst) + 1;
     let target_opacity = state
         .target_opacity
         .lock()
@@ -957,15 +938,14 @@ fn show_main_window_with_focus(app: &tauri::AppHandle, window: &WebviewWindow) {
         .unwrap_or(1.0)
         .clamp(0.4, 1.0);
     state.overlay_visible.store(true, Ordering::SeqCst);
-    state.is_animating_visibility.store(true, Ordering::SeqCst);
+    state.is_animating_visibility.store(false, Ordering::SeqCst);
 
     apply_saved_bounds_to_main(app, window);
     let full_w = window.outer_size().map(|s| s.width as i32).unwrap_or(540).max(1);
     state.current_reveal_width.store(full_w, Ordering::SeqCst);
 
-    // Apply full rounded region once so DWM never drops frames or leaves a 1px sliver.
     apply_right_curved_region(window, 16);
-    let _ = set_window_alpha_raw(window, (target_opacity * 0.35 * 255.0).round() as u8);
+    let _ = apply_native_window_opacity(window, target_opacity);
     let _ = window.unminimize();
     let _ = window.show();
     let _ = window.set_always_on_top(true);
@@ -973,48 +953,6 @@ fn show_main_window_with_focus(app: &tauri::AppHandle, window: &WebviewWindow) {
         let _ = window.set_focus();
     }
     let _ = app.emit("overlay-visibility-changed", true);
-
-    let app_handle = app.clone();
-    tauri::async_runtime::spawn(async move {
-        const STEPS: u32 = 8;
-        for step in 1..=STEPS {
-            let cur_gen = app_handle
-                .state::<OverlayState>()
-                .visibility_anim_gen
-                .load(Ordering::SeqCst);
-            if cur_gen != gen {
-                return;
-            }
-            let p = step as f64 / STEPS as f64;
-            let eased = 1.0 - (1.0 - p).powi(3);
-            let alpha_u8 = (target_opacity * (0.35 + 0.65 * eased) * 255.0)
-                .round()
-                .clamp(0.0, 255.0) as u8;
-            let h = app_handle.clone();
-            let _ = app_handle.run_on_main_thread(move || {
-                if let Some(main_win) = h.get_webview_window("main") {
-                    let _ = set_window_alpha_raw(&main_win, alpha_u8);
-                }
-            });
-            if step < STEPS {
-                tokio::time::sleep(Duration::from_millis(12)).await;
-            }
-        }
-        let cur_gen = app_handle
-            .state::<OverlayState>()
-            .visibility_anim_gen
-            .load(Ordering::SeqCst);
-        if cur_gen == gen {
-            let end_handle = app_handle.clone();
-            let _ = app_handle.run_on_main_thread(move || {
-                if let Some(main_win) = end_handle.get_webview_window("main") {
-                    let _ = apply_native_window_opacity(&main_win, target_opacity);
-                }
-                let st = end_handle.state::<OverlayState>();
-                st.is_animating_visibility.store(false, Ordering::SeqCst);
-            });
-        }
-    });
 }
 
 /// Helper to toggle the main overlay window visibility cleanly (used by global F9 hotkey & tray).
