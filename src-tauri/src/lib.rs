@@ -53,7 +53,7 @@ pub struct AutoActivityPayload {
 }
 
 #[cfg(desktop)]
-const AUTO_PRESENCE_DISCORD_STATE: &str = "Using LootWatch Overlay";
+const AUTO_PRESENCE_DISCORD_STATE: &str = "";
 #[cfg(desktop)]
 const DISCORD_LARGE_IMAGE_KEY: &str = "lootwatch_logo";
 #[cfg(desktop)]
@@ -149,7 +149,7 @@ impl Default for OverlayState {
             discord_rpc_enabled: AtomicBool::new(true),
             discord_client_id: Mutex::new(DISCORD_RPC_CLIENT_ID.to_string()),
             discord_activity_state: Mutex::new("Playing The Division 2".to_string()),
-            discord_activity_detail: Mutex::new("Using LootWatch Overlay".to_string()),
+            discord_activity_detail: Mutex::new(String::new()),
             active_game_map_override: Mutex::new(None),
             last_log_detected_map: Mutex::new(None),
             last_presence_emitted_label: Mutex::new(None),
@@ -2342,15 +2342,23 @@ fn sync_discord_rich_presence(app: &tauri::AppHandle, probe_if_game_stopped: boo
 
             let ipc_result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 let build_payload = || {
-                    activity::Activity::new()
-                        .details(&act_text)
-                        .state(&detail_text)
+                    let mut payload = activity::Activity::new()
                         .assets(
                             activity::Assets::new()
                                 .large_image(DISCORD_LARGE_IMAGE_KEY)
                                 .large_text(DISCORD_LARGE_IMAGE_TEXT),
                         )
-                        .timestamps(activity::Timestamps::new().start(start_ts))
+                        .timestamps(activity::Timestamps::new().start(start_ts));
+                    let trimmed_act = act_text.trim();
+                    if !trimmed_act.is_empty()
+                        && !trimmed_act.eq_ignore_ascii_case("Playing The Division 2")
+                    {
+                        payload = payload.details(trimmed_act);
+                    }
+                    if !detail_text.is_empty() {
+                        payload = payload.state(&detail_text);
+                    }
+                    payload
                 };
 
                 if active_client.is_none() {
