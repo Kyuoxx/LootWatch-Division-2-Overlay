@@ -1,15 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  Camera,
-  Flame,
-  Upload,
-  X,
-  CheckCircle2,
-  ImagePlus,
-  Loader2,
-  Pencil,
-} from 'lucide-react';
+import { invoke } from '@tauri-apps/api/core';
+import { Camera, Flame, Upload, X, CheckCircle2, Loader2 } from 'lucide-react';
 import {
   publishTodayTargetedLoot,
   scanTargetedLootScreenshot,
@@ -21,11 +13,11 @@ import {
 
 export type UploadMapFocus = 'dc' | 'central_park' | 'nyc' | 'brooklyn';
 
-const UPLOAD_MAP_TABS: Array<{ id: UploadMapFocus; label: string; badge?: string }> = [
-  { id: 'dc', label: 'D.C. (+DZ)', badge: '1st' },
-  { id: 'central_park', label: 'Central Park', badge: '2nd' },
-  { id: 'nyc', label: 'NYC', badge: '3rd' },
-  { id: 'brooklyn', label: 'Brooklyn', badge: '4th' },
+const UPLOAD_MAP_TABS: Array<{ id: UploadMapFocus; label: string }> = [
+  { id: 'dc', label: 'Washington D.C.' },
+  { id: 'central_park', label: 'Central Park' },
+  { id: 'nyc', label: 'New York City' },
+  { id: 'brooklyn', label: 'Brooklyn' },
 ];
 
 export function FlameStreakBadge({
@@ -82,6 +74,24 @@ interface DailyTargetedLootModalProps {
   onClose: () => void;
 }
 
+/** Downscales the raw BMP data URL from Rust into a compact JPEG for fast upload/scanning. */
+async function bmpDataUrlToJpeg(bmpDataUrl: string): Promise<string> {
+  const img = new Image();
+  img.src = bmpDataUrl;
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve();
+    img.onerror = () => reject(new Error('Failed to decode screenshot'));
+  });
+  const maxW = 1280;
+  const scale = img.naturalWidth > maxW ? maxW / img.naturalWidth : 1;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+  const ctx = canvas.getContext('2d');
+  ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.84);
+}
+
 export function DailyTargetedLootModal({
   existingRecord,
   initialMapFocus = 'dc',
@@ -102,13 +112,10 @@ export function DailyTargetedLootModal({
   const [saving, setSaving] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [screenshotByMap, setScreenshotByMap] = useState<Record<string, string>>({});
-  const [manualEditByMap, setManualEditByMap] = useState<Record<string, boolean>>({});
   const [feedback, setFeedback] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const activeLocations = useMemo(() => {
     if (activeMap === 'dc') {
-      // Washington D.C. map includes its 3 Dark Zones (DZ East, DZ South, DZ West)
       return TARGETED_LOOT_LOCATIONS.filter(
         (l) => l.group === 'dc' || l.group === 'dz'
       );
@@ -127,94 +134,45 @@ export function DailyTargetedLootModal({
   );
 
   const activeScreenshot = screenshotByMap[activeMap] ?? null;
-  const isListExpanded =
-    Boolean(activeScreenshot) ||
-    Boolean(manualEditByMap[activeMap]) ||
-    activeFilledCount > 0;
+  const isListExpanded = Boolean(activeScreenshot) || activeFilledCount > 0;
 
-  const runScanOnDataUrl = async (dataUrl: string) => {
-    setScreenshotByMap((prev) => ({ ...prev, [activeMap]: dataUrl }));
-    setManualEditByMap((prev) => ({ ...prev, [activeMap]: true }));
+  const handleCaptureGame = async () => {
     setScanning(true);
     setFeedback(null);
-    const res = await scanTargetedLootScreenshot(dataUrl);
-    setScanning(false);
-    if (res.ok && res.count > 0) {
-      setValues((prev) => ({ ...prev, ...res.matches }));
-      setFeedback(
-        `Auto-filled ${res.count} zone${res.count === 1 ? '' : 's'}! Adjust anything below and hit Publish.`
-      );
-    } else if (res.ok) {
-      setFeedback(
-        'Screenshot saved! Could not read icons automatically — you can adjust zones below.'
-      );
-    } else {
-      setFeedback(res.error ?? 'Auto-scan failed — you can edit zones below.');
-    }
-  };
-
-  const handleCaptureScreen = async () => {
-    setFeedback(null);
     try {
-      const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: { displaySurface: 'monitor' } as MediaTrackConstraints,
-        audio: false,
-      });
-      const video = document.createElement('video');
-      video.srcObject = stream;
-      video.muted = true;
-      await video.play();
-      await new Promise((r) => setTimeout(r, 150));
-      const canvas = document.createElement('canvas');
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      const ctx = canvas.getContext('2d');
-      ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
-      stream.getTracks().forEach((t) => t.stop());
-      // Only keep real captured frames (ignore empty 0x0 or blank captures)
-      if (canvas.width <= 0 || canvas.height <= 0) {
-        setFeedback('Could not capture the game frame — press Win+Shift+S and paste (Ctrl+V).');
-        return;
+      const rawBmp = await invoke<string>('capture_game_screenshot');
+      const jpegDataUrl = await bmpDataUrlToJpeg(rawBmp);
+      setScreenshotByMap((prev) => ({ ...prev, [activeMap]: jpegDataUrl }));
+
+      const res = await scanTargetedLootScreenshot(jpegDataUrl);
+      if (res.ok && res.count > 0) {
+        setValues((prev) => ({ ...prev, ...res.matches }));
+        setFeedback(
+          `Logged ${res.count} zone${res.count === 1 ? '' : 's'} — adjust any slot below and hit Publish.`
+        );
+      } else if (res.ok) {
+        setFeedback(
+          'Captured! Could not auto-read icons clearly — you can fill or fix any zone below.'
+        );
+      } else {
+        setFeedback(
+          res.error ?? 'Captured! Adjust any zone below and hit Publish.'
+        );
       }
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
-      await runScanOnDataUrl(dataUrl);
-    } catch {
-      setFeedback('Screen capture cancelled — you can also paste (Ctrl+V) or pick a file.');
+    } catch (err) {
+      setFeedback(
+        err instanceof Error
+          ? err.message
+          : 'Could not capture The Division 2 window right now.'
+      );
+    } finally {
+      setScanning(false);
     }
   };
-
-  const handleFilePicked = (file: File | undefined) => {
-    if (!file || !file.type.startsWith('image/')) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        void runScanOnDataUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
-  };
-
-  useEffect(() => {
-    const onPaste = (e: ClipboardEvent) => {
-      const items = e.clipboardData?.items;
-      if (!items) return;
-      for (const item of items) {
-        if (item.type.startsWith('image/')) {
-          const f = item.getAsFile();
-          if (f) {
-            handleFilePicked(f);
-            break;
-          }
-        }
-      }
-    };
-    window.addEventListener('paste', onPaste);
-    return () => window.removeEventListener('paste', onPaste);
-  }, [activeMap]);
 
   const handlePublish = async () => {
     if (totalFilledCount === 0) {
-      setFeedback('Capture a map or fill at least one zone before publishing.');
+      setFeedback('Capture the map and fill at least one zone before publishing.');
       return;
     }
     setSaving(true);
@@ -241,18 +199,21 @@ export function DailyTargetedLootModal({
     }
   };
 
+  const activeMapLabel =
+    UPLOAD_MAP_TABS.find((t) => t.id === activeMap)?.label ?? 'Washington D.C.';
+
   const modalNode = (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Upload Today's Targeted Loot"
+      aria-label="Upload Daily Targeted Loot"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
       className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center p-3"
     >
-      <div className="w-full max-w-[440px] max-h-[85vh] rounded-md border border-white/15 bg-[#0E121B] shadow-2xl flex flex-col overflow-hidden">
-        {/* Crisp Header (always visible via Portal) */}
+      <div className="w-full max-w-[420px] max-h-[85vh] rounded-md border border-white/15 bg-[#0E121B] shadow-2xl flex flex-col overflow-hidden">
+        {/* Crisp Header */}
         <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[#0A0C12] border-b border-white/10 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <Flame className="w-4 h-4 text-[#FF6B00] shrink-0" aria-hidden="true" />
@@ -270,12 +231,12 @@ export function DailyTargetedLootModal({
           </button>
         </div>
 
-        {/* Clean Map Choice Dropdown + Capture Step */}
-        <div className="px-3.5 py-2.5 bg-[#131826] border-b border-white/10 space-y-2 shrink-0">
+        {/* Simple Map Choice + One Seamless Capture Button */}
+        <div className="px-3.5 py-3 bg-[#131826] border-b border-white/10 space-y-2.5 shrink-0">
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="daily-loot-map-select"
-              className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 shrink-0"
+              className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400 shrink-0"
             >
               Map to Upload
             </label>
@@ -286,82 +247,48 @@ export function DailyTargetedLootModal({
                 setActiveMap(e.target.value as UploadMapFocus);
                 setFeedback(null);
               }}
-              className="flex-1 max-w-[240px] px-2 py-1 rounded bg-[#0A0D14] border border-white/15 text-[11px] font-semibold text-white focus:outline-none focus:border-[var(--accent-color)]"
+              className="flex-1 max-w-[230px] px-2.5 py-1.5 rounded bg-[#0A0D14] border border-white/15 text-xs font-semibold text-white focus:outline-none focus:border-[var(--accent-color)]"
             >
               {UPLOAD_MAP_TABS.map((tab) => (
                 <option key={tab.id} value={tab.id} className="bg-[#0A0D14]">
-                  {tab.badge} · {tab.label}
+                  {tab.label}
                 </option>
               ))}
             </select>
           </div>
 
-          <div className="text-[10px] text-slate-300 leading-snug">
-            Open{' '}
-            <strong className="text-white">
-              {UPLOAD_MAP_TABS.find((t) => t.id === activeMap)?.label}
-            </strong>{' '}
-            in-game (<span className="font-mono text-white px-1 py-0.5 rounded bg-black/40 border border-white/15">R</span>) then capture, paste (<span className="font-mono text-white">Ctrl+V</span>), or choose a file.
-          </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              disabled={scanning}
-              onClick={() => void handleCaptureScreen()}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded bg-[#FF6B00] text-[#0A0D14] text-[10.5px] font-bold hover:brightness-110 disabled:opacity-50"
-            >
-              {scanning ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-              ) : (
-                <Camera className="w-3.5 h-3.5" aria-hidden="true" />
-              )}
-              <span>{scanning ? 'Scanning Map…' : 'Capture & Auto-Log'}</span>
-            </button>
-            <button
-              type="button"
-              disabled={scanning}
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1 px-2 py-1.5 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-[10px] font-semibold text-slate-200 disabled:opacity-50"
-            >
-              <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>File / Paste</span>
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                setManualEditByMap((prev) => ({
-                  ...prev,
-                  [activeMap]: !isListExpanded,
-                }))
-              }
-              title="Toggle manual zone editing"
-              className={`inline-flex items-center gap-1 px-2 py-1.5 rounded border text-[10px] font-semibold ${
-                isListExpanded
-                  ? 'bg-white/15 border-white/30 text-white'
-                  : 'bg-white/[0.04] border-white/15 text-slate-300 hover:text-white'
-              }`}
-            >
-              <Pencil className="w-3 h-3" aria-hidden="true" />
-              <span>Edit</span>
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => handleFilePicked(e.target.files?.[0])}
-            />
-          </div>
+          <p className="text-[10.5px] text-slate-300 leading-snug">
+            Open <strong className="text-white">{activeMapLabel}</strong> in-game and press{' '}
+            <span className="font-mono text-white px-1 py-0.5 rounded bg-black/40 border border-white/15">
+              R
+            </span>{' '}
+            to show Targeted Loot, then click capture below.
+          </p>
+
+          <button
+            type="button"
+            disabled={scanning}
+            onClick={() => void handleCaptureGame()}
+            className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-[#FF6B00] text-[#0A0D14] text-xs font-bold hover:brightness-110 disabled:opacity-50 transition-all"
+          >
+            {scanning ? (
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Camera className="w-4 h-4" aria-hidden="true" />
+            )}
+            <span>{scanning ? 'Capturing & Scanning…' : 'Capture & Auto-Log Map'}</span>
+          </button>
+
           {activeScreenshot && (
             <img
               src={activeScreenshot}
               alt="Captured targeted loot map"
-              className="w-full max-h-28 object-cover rounded border border-white/15 bg-black/40"
+              className="w-full max-h-32 object-cover rounded border border-white/15 bg-black/40"
             />
           )}
         </div>
 
-        {/* Auto-Expanded Editable Zone List (ONLY expanded after screenshot, existing data, or clicking Edit) */}
+        {/* Auto-Expanded Zone Review List (only shown after capturing or when data already exists) */}
         {isListExpanded && (
           <div className="flex-1 overflow-y-auto hud-scroll p-2.5 space-y-1">
             {activeLocations.map((loc) => (
@@ -406,13 +333,13 @@ export function DailyTargetedLootModal({
           )}
           <div className="flex items-center justify-between gap-2">
             <span className="text-[10px] text-slate-400 font-mono">
-              {activeFilledCount}/{activeLocations.length} this map · {totalFilledCount} total
+              {activeFilledCount}/{activeLocations.length} zones set
             </span>
             <button
               type="button"
-              disabled={saving}
+              disabled={saving || totalFilledCount === 0}
               onClick={() => void handlePublish()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[var(--accent-color)] text-[#0A0D14] text-[11px] font-bold hover:brightness-110 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[var(--accent-color)] text-[#0A0D14] text-[11px] font-bold hover:brightness-110 disabled:opacity-40"
             >
               {saving ? (
                 <CheckCircle2 className="w-3.5 h-3.5 animate-pulse" />

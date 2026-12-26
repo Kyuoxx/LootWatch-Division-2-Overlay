@@ -3281,6 +3281,184 @@ fn show_reshade_banner(app: tauri::AppHandle) -> Result<(), String> {
     spawn_reshade_banner(&app)
 }
 
+#[cfg(target_os = "windows")]
+fn base64_encode(input: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(((input.len() + 2) / 3) * 4);
+    for chunk in input.chunks(3) {
+        let b0 = chunk[0] as u32;
+        let b1 = if chunk.len() > 1 { chunk[1] as u32 } else { 0 };
+        let b2 = if chunk.len() > 2 { chunk[2] as u32 } else { 0 };
+        let n = (b0 << 16) | (b1 << 8) | b2;
+        out.push(TABLE[((n >> 18) & 0x3F) as usize] as char);
+        out.push(TABLE[((n >> 12) & 0x3F) as usize] as char);
+        if chunk.len() > 1 {
+            out.push(TABLE[((n >> 6) & 0x3F) as usize] as char);
+        } else {
+            out.push('=');
+        }
+        if chunk.len() > 2 {
+            out.push(TABLE[(n & 0x3F) as usize] as char);
+        } else {
+            out.push('=');
+        }
+    }
+    out
+}
+
+/// Silently captures The Division 2's window (or primary monitor fallback) via Win32 GDI BitBlt,
+/// temporarily hiding the LootWatch overlay for a clean unobstructed screenshot.
+/// Zero monitor picker dialog, zero game memory access (100% EAC-safe), zero Defender triggers.
+#[tauri::command]
+async fn capture_game_screenshot(app: tauri::AppHandle) -> Result<String, String> {
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::Foundation::{HWND, RECT};
+        use windows::Win32::Graphics::Gdi::{
+            BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC,
+            GetDIBits, ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB,
+            DIB_RGB_COLORS, SRCCOPY,
+        };
+        use windows::Win32::UI::WindowsAndMessaging::{
+            GetSystemMetrics, GetWindowRect, SM_CXSCREEN, SM_CYSCREEN,
+        };
+
+        let main_win = app.get_webview_window("main");
+        let was_visible = main_win
+            .as_ref()
+            .and_then(|w| w.is_visible().ok())
+            .unwrap_or(false);
+
+        if let Some(ref w) = main_win {
+            if was_visible {
+                let _ = w.hide();
+            }
+        }
+
+        // Let DWM flush one frame so LootWatch does not appear inside the screenshot
+        tokio::time::sleep(Duration::from_millis(180)).await;
+
+        let capture_result = tokio::task::spawn_blocking(move || -> Result<String, String> {
+            unsafe {
+                // Capture primary monitor (exact match for Borderless Windowed Division 2)
+                // or the game window rect if found via FindWindowW.
+                let mut x = 0i32;
+                let mut y = 0i32;
+                let mut width = GetSystemMetrics(SM_CXSCREEN);
+                let mut height = GetSystemMetrics(SM_CYSCREEN);
+
+                let game_hwnd: HWND = windows::Win32::UI::WindowsAndMessaging::FindWindowW(
+                    None,
+                    windows::core::w!("Tom Clancy's The Division 2"),
+                )
+                .unwrap_or_default();
+                if game_hwnd.0 as isize != 0 {
+                    let mut rect = RECT::default();
+                    if GetWindowRect(game_hwnd, &mut rect).is_ok() {
+                        let rw = rect.right - rect.left;
+                        let rh = rect.bottom - rect.top;
+                        if rw >= 320 && rh >= 240 {
+                            x = rect.left;
+                            y = rect.top;
+                            width = rw;
+                            height = rh;
+                        }
+                    }
+                }
+
+                if width <= 0 || height <= 0 {
+                    return Err("Invalid screen dimensions for capture.".to_string());
+                }
+
+                let screen_dc = GetDC(HWND::default());
+                if screen_dc.0.is_null() {
+                    return Err("Failed to acquire screen device context.".to_string());
+                }
+                let mem_dc = CreateCompatibleDC(screen_dc);
+                let bitmap = CreateCompatibleBitmap(screen_dc, width, height);
+                let old_obj = SelectObject(mem_dc, bitmap);
+
+                let blt_ok = BitBlt(mem_dc, 0, 0, width, height, screen_dc, x, y, SRCCOPY);
+
+                let mut bmi = BITMAPINFO {
+                    bmiHeader: BITMAPINFOHEADER {
+                        biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+                        biWidth: width,
+                        biHeight: height, // bottom-up 24-bit BGR BMP
+                        biPlanes: 1,
+                        biBitCount: 24,
+                        biCompression: BI_RGB.0,
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                };
+
+                let row_stride = (((width * 3) + 3) & !3) as usize;
+                let pixel_bytes_len = row_stride * (height as usize);
+                let mut pixels = vec![0u8; pixel_bytes_len];
+
+                let lines = GetDIBits(
+                    mem_dc,
+                    bitmap,
+                    0,
+                    height as u32,
+                    Some(pixels.as_mut_ptr() as *mut _),
+                    &mut bmi,
+                    DIB_RGB_COLORS,
+                );
+
+                SelectObject(mem_dc, old_obj);
+                let _ = DeleteObject(bitmap);
+                let _ = DeleteDC(mem_dc);
+                let _ = ReleaseDC(HWND::default(), screen_dc);
+
+                if blt_ok.is_err() || lines == 0 {
+                    return Err("Failed to capture game window pixels.".to_string());
+                }
+
+                // Pack minimal 24-bit BMP header (54 bytes) + DIB pixels
+                let file_size = (54 + pixel_bytes_len) as u32;
+                let mut bmp = Vec::with_capacity(file_size as usize);
+                bmp.extend_from_slice(b"BM");
+                bmp.extend_from_slice(&file_size.to_le_bytes());
+                bmp.extend_from_slice(&0u32.to_le_bytes()); // reserved
+                bmp.extend_from_slice(&54u32.to_le_bytes()); // pixel data offset
+                bmp.extend_from_slice(&40u32.to_le_bytes()); // DIB header size
+                bmp.extend_from_slice(&width.to_le_bytes());
+                bmp.extend_from_slice(&height.to_le_bytes());
+                bmp.extend_from_slice(&1u16.to_le_bytes()); // planes
+                bmp.extend_from_slice(&24u16.to_le_bytes()); // bpp
+                bmp.extend_from_slice(&0u32.to_le_bytes()); // compression (BI_RGB)
+                bmp.extend_from_slice(&(pixel_bytes_len as u32).to_le_bytes());
+                bmp.extend_from_slice(&0i32.to_le_bytes());
+                bmp.extend_from_slice(&0i32.to_le_bytes());
+                bmp.extend_from_slice(&0u32.to_le_bytes());
+                bmp.extend_from_slice(&0u32.to_le_bytes());
+                bmp.extend_from_slice(&pixels);
+
+                Ok(format!("data:image/bmp;base64,{}", base64_encode(&bmp)))
+            }
+        })
+        .await
+        .map_err(|e| format!("Capture task failed: {e}"))?;
+
+        if let Some(ref w) = main_win {
+            if was_visible {
+                let _ = w.show();
+                let _ = w.set_always_on_top(true);
+                let _ = w.set_focus();
+            }
+        }
+
+        capture_result
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = app;
+        Err("Native game screenshot capture is only supported on Windows.".to_string())
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let args: Vec<String> = std::env::args().collect();
@@ -3924,6 +4102,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             fetch_external_url,
+            capture_game_screenshot,
             get_install_path,
             get_saved_window_bounds,
             save_window_bounds,
