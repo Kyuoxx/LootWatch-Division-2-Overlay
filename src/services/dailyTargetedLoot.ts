@@ -278,6 +278,67 @@ export async function publishTodayTargetedLoot(params: {
   return { ok: true, record, cloudSynced, error: errorMsg };
 }
 
+export async function scanTargetedLootScreenshot(
+  dataUrl: string
+): Promise<{ ok: boolean; matches: Record<string, string>; count: number; error?: string }> {
+  const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+  if (!match) {
+    return { ok: false, matches: {}, count: 0, error: 'Invalid screenshot format.' };
+  }
+  const [, mimeType, imageBase64] = match;
+
+  if (!supabase) {
+    return {
+      ok: false,
+      matches: {},
+      count: 0,
+      error: 'Cloud scanning is not configured yet.',
+    };
+  }
+
+  try {
+    const { data, error } = await supabase.functions.invoke('scan-targeted-loot', {
+      body: { imageBase64, mimeType },
+    });
+    if (error) {
+      return {
+        ok: false,
+        matches: {},
+        count: 0,
+        error:
+          'Auto-scan Edge Function is not deployed yet — deploy supabase/functions/scan-targeted-loot with GEMINI_API_KEY, or pick zones manually below.',
+      };
+    }
+    const rawEntries = Array.isArray(data?.entries)
+      ? (data.entries as Array<{ locationName?: string; targetLoot?: string }>)
+      : [];
+    const matches: Record<string, string> = {};
+    for (const item of rawEntries) {
+      const locName = (item.locationName ?? '').trim().toLowerCase();
+      const loot = (item.targetLoot ?? '').trim();
+      if (!locName || !loot) continue;
+      const found = TARGETED_LOOT_LOCATIONS.find(
+        (l) => l.name.toLowerCase() === locName || locName.includes(l.name.toLowerCase())
+      );
+      if (found) {
+        matches[found.id] = loot;
+      }
+    }
+    return {
+      ok: true,
+      matches,
+      count: Object.keys(matches).length,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      matches: {},
+      count: 0,
+      error: err instanceof Error ? err.message : 'Screenshot scan failed.',
+    };
+  }
+}
+
 export function subscribeDailyTargetedLoot(
   onUpdate: (record: DailyTargetedLootRecord | null) => void
 ): () => void {
