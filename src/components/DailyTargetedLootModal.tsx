@@ -10,6 +10,10 @@ import {
   type DailyTargetedLootEntry,
   type DailyTargetedLootRecord,
 } from '../services/dailyTargetedLoot';
+import {
+  matchTargetedLootLocally,
+  TARGETED_LOOT_ICON_MAP,
+} from '../lib/targetedLootMatcher';
 
 export type UploadMapFocus = 'dc' | 'central_park' | 'nyc' | 'brooklyn';
 
@@ -112,6 +116,8 @@ export function DailyTargetedLootModal({
   const [saving, setSaving] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [screenshotByMap, setScreenshotByMap] = useState<Record<string, string>>({});
+  const [zoneThumbs, setZoneThumbs] = useState<Record<string, string>>({});
+  const [zoneColors, setZoneColors] = useState<Record<string, 'green' | 'grey'>>({});
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const activeLocations = useMemo(() => {
@@ -144,19 +150,41 @@ export function DailyTargetedLootModal({
       const jpegDataUrl = await bmpDataUrlToJpeg(rawBmp);
       setScreenshotByMap((prev) => ({ ...prev, [activeMap]: jpegDataUrl }));
 
-      const res = await scanTargetedLootScreenshot(jpegDataUrl);
-      if (res.ok && res.count > 0) {
-        setValues((prev) => ({ ...prev, ...res.matches }));
+      // 1. Run instant offline icon matching + grab zoomed zone thumbnails for visual verification
+      const localRes = await matchTargetedLootLocally(jpegDataUrl, activeMap);
+      if (Object.keys(localRes.thumbnails).length > 0) {
+        setZoneThumbs((prev) => ({ ...prev, ...localRes.thumbnails }));
+      }
+      if (Object.keys(localRes.colors).length > 0) {
+        setZoneColors((prev) => ({ ...prev, ...localRes.colors }));
+      }
+
+      const mergedMatches: Record<string, string> = { ...localRes.matches };
+      const neededAiFallback = activeLocations.some((loc) => !mergedMatches[loc.id]);
+
+      // 2. For any missing/low-confidence zones (or maps without local anchors), fill via AI fallback
+      if (neededAiFallback) {
+        const aiRes = await scanTargetedLootScreenshot(jpegDataUrl);
+        if (aiRes.ok && aiRes.count > 0) {
+          for (const [locId, lootName] of Object.entries(aiRes.matches)) {
+            if (!mergedMatches[locId]) {
+              mergedMatches[locId] = lootName;
+            }
+          }
+        }
+      }
+
+      const totalMatched = Object.keys(mergedMatches).length;
+      if (totalMatched > 0) {
+        setValues((prev) => ({ ...prev, ...mergedMatches }));
         setFeedback(
-          `Logged ${res.count} zone${res.count === 1 ? '' : 's'} — adjust any slot below and hit Publish.`
-        );
-      } else if (res.ok) {
-        setFeedback(
-          'Captured! Could not auto-read icons clearly — you can fill or fix any zone below.'
+          localRes.matchedCount > 0
+            ? `Matched ${localRes.matchedCount} zone icon${localRes.matchedCount === 1 ? '' : 's'} locally (+${totalMatched - localRes.matchedCount} fallback) — compare thumbnails & adjust if needed.`
+            : `Logged ${totalMatched} zone${totalMatched === 1 ? '' : 's'} — adjust any slot below and hit Publish.`
         );
       } else {
         setFeedback(
-          res.error ?? 'Captured! Adjust any zone below and hit Publish.'
+          'Captured! Compare each cropped zone icon below and pick its loot.'
         );
       }
     } catch (err) {
@@ -290,39 +318,77 @@ export function DailyTargetedLootModal({
 
         {/* Auto-Expanded Zone Review List (only shown after capturing or when data already exists) */}
         {isListExpanded && (
-          <div className="flex-1 overflow-y-auto hud-scroll p-2.5 space-y-1">
-            {activeLocations.map((loc) => (
-              <div
-                key={loc.id}
-                className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-[#141926] border border-white/10"
-              >
-                <span className="text-[10.5px] font-medium text-slate-200 truncate">
-                  {loc.name}
-                  {loc.group === 'dz' && (
-                    <span className="ml-1 text-[8.5px] font-bold text-rose-300 uppercase">
-                      DZ
-                    </span>
-                  )}
-                </span>
-                <select
-                  value={values[loc.id] ?? ''}
-                  onChange={(e) =>
-                    setValues((prev) => ({ ...prev, [loc.id]: e.target.value }))
-                  }
-                  aria-label={`Targeted loot for ${loc.name}`}
-                  className="w-[170px] shrink-0 px-1.5 py-1 rounded bg-[#0A0D14] border border-white/15 text-[10px] text-white focus:outline-none focus:border-[var(--accent-color)]"
+          <div className="flex-1 overflow-y-auto hud-scroll p-2.5 space-y-1.5">
+            {activeLocations.map((loc) => {
+              const selectedLoot = values[loc.id] ?? '';
+              const matchedIcon = selectedLoot ? TARGETED_LOOT_ICON_MAP[selectedLoot] : undefined;
+              const thumb = zoneThumbs[loc.id];
+              const detectedColor = zoneColors[loc.id];
+              return (
+                <div
+                  key={loc.id}
+                  className="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-[#141926] border border-white/10"
                 >
-                  <option value="" className="bg-[#0A0D14]">
-                    — Not set —
-                  </option>
-                  {TARGETED_LOOT_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt} className="bg-[#0A0D14]">
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ))}
+                  <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                    {thumb && (
+                      <img
+                        src={thumb}
+                        alt={`${loc.name} map icon`}
+                        title={
+                          detectedColor === 'green'
+                            ? `${loc.name} (green Gear Set icon)`
+                            : `${loc.name} (grey Brand/Weapon/Slot icon)`
+                        }
+                        className={`w-7 h-7 rounded object-cover shrink-0 border ${
+                          detectedColor === 'green'
+                            ? 'border-emerald-400/50'
+                            : 'border-white/20'
+                        }`}
+                      />
+                    )}
+                    <span className="text-[10.5px] font-medium text-slate-200 truncate">
+                      {loc.name}
+                      {loc.group === 'dz' && (
+                        <span className="ml-1 text-[8.5px] font-bold text-rose-300 uppercase">
+                          DZ
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {matchedIcon && (
+                      <img
+                        src={matchedIcon.src}
+                        alt={matchedIcon.name}
+                        title={`Matched: ${matchedIcon.name}`}
+                        className={`w-5 h-5 object-contain shrink-0 rounded-sm bg-black/40 p-0.5 ${
+                          matchedIcon.category === 'gear_set'
+                            ? 'ring-1 ring-emerald-400/40'
+                            : 'ring-1 ring-white/15'
+                        }`}
+                      />
+                    )}
+                    <select
+                      value={selectedLoot}
+                      onChange={(e) =>
+                        setValues((prev) => ({ ...prev, [loc.id]: e.target.value }))
+                      }
+                      aria-label={`Targeted loot for ${loc.name}`}
+                      className="w-[155px] shrink-0 px-1.5 py-1 rounded bg-[#0A0D14] border border-white/15 text-[10px] text-white focus:outline-none focus:border-[var(--accent-color)]"
+                    >
+                      <option value="" className="bg-[#0A0D14]">
+                        — Not set —
+                      </option>
+                      {TARGETED_LOOT_OPTIONS.map((opt) => (
+                        <option key={opt} value={opt} className="bg-[#0A0D14]">
+                          {opt}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
 
