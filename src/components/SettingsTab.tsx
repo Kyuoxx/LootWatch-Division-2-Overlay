@@ -26,6 +26,10 @@ import {
 } from 'lucide-react';
 import { useAppAdminStatus } from '../lib/contentOverrides';
 import {
+  isTargetedLootDevMode,
+  setTargetedLootDevMode,
+} from '../lib/targetedLootMatcher';
+import {
   DEFAULT_DISCORD_CLIENT_ID,
   DEFAULT_OVERLAY_TOGGLE_HOTKEY,
   formatKeyboardEventToShortcut,
@@ -146,6 +150,9 @@ export function SettingsTab({
 }: SettingsTabProps) {
   const [showDiagnosticsDev, setShowDiagnosticsDev] = useState(false);
   const adminStatus = useAppAdminStatus();
+  const [devModeEnabled, setDevModeEnabled] = useState<boolean>(() =>
+    isTargetedLootDevMode()
+  );
   const [cacheClearedMsg, setCacheClearedMsg] = useState(false);
   const [customThemeOpen, setCustomThemeOpen] = useState(
     () => settings.themeAccent === 'custom'
@@ -1408,6 +1415,25 @@ export function SettingsTab({
                     )}
                   </div>
                 ))}
+              </div>
+
+              <div className="flex items-center justify-between gap-2 p-2 rounded bg-black/35 border border-white/[0.07]">
+                <div className="min-w-0">
+                  <div className="text-[10.5px] font-semibold text-white">
+                    Developer Mode (Tap Loot Spots)
+                  </div>
+                  <p className="text-[9.5px] text-slate-400 leading-snug">
+                    Shows target dots &amp; Tap Spots inside the Daily Targeted Loot uploader to calibrate zone icon positions.
+                  </p>
+                </div>
+                <TacticalSwitch
+                  checked={devModeEnabled}
+                  ariaLabel="Toggle developer mode for targeted loot spots"
+                  onChange={(next) => {
+                    setDevModeEnabled(next);
+                    setTargetedLootDevMode(next);
+                  }}
+                />
               </div>
 
               <button

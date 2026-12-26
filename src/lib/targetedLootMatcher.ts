@@ -250,6 +250,23 @@ export interface CustomZoneSpot {
 }
 
 const CUSTOM_SPOTS_STORAGE_KEY = 'lootwatch_targeted_loot_custom_spots_v1';
+const DEV_MODE_STORAGE_KEY = 'lootwatch_targeted_loot_dev_mode_v1';
+
+export function isTargetedLootDevMode(): boolean {
+  try {
+    return localStorage.getItem(DEV_MODE_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setTargetedLootDevMode(enabled: boolean): void {
+  try {
+    localStorage.setItem(DEV_MODE_STORAGE_KEY, enabled ? '1' : '0');
+  } catch {
+    // ignore
+  }
+}
 
 export function loadCustomZoneSpots(
   mapFocus: 'dc' | 'central_park' | 'nyc' | 'brooklyn'

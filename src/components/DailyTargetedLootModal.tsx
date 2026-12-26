@@ -12,6 +12,7 @@ import {
 } from '../services/dailyTargetedLoot';
 import {
   clearCustomZoneSpots,
+  isTargetedLootDevMode,
   loadCustomZoneSpots,
   matchSingleZoneLocally,
   matchTargetedLootLocally,
@@ -126,6 +127,7 @@ export function DailyTargetedLootModal({
   const [zoneSpots, setZoneSpots] = useState<Record<string, CustomZoneSpot>>(() =>
     loadCustomZoneSpots(initialMapFocus)
   );
+  const [devMode] = useState<boolean>(() => isTargetedLootDevMode());
   const [calibratingIndex, setCalibratingIndex] = useState<number | null>(null);
   const [singleTargetId, setSingleTargetId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -220,7 +222,7 @@ export function DailyTargetedLootModal({
         : null;
 
   const handleMapClick = async (e: MouseEvent<HTMLImageElement>) => {
-    if (!activeScreenshot || !activePickingLocation) return;
+    if (!devMode || !activeScreenshot || !activePickingLocation) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
@@ -397,31 +399,35 @@ export function DailyTargetedLootModal({
                 <img
                   src={activeScreenshot}
                   alt="Captured targeted loot map"
-                  onClick={(e) => void handleMapClick(e)}
+                  onClick={(e) => {
+                    if (devMode) void handleMapClick(e);
+                  }}
                   className={`w-full h-auto block ${
-                    activePickingLocation ? 'cursor-crosshair' : ''
+                    devMode && activePickingLocation ? 'cursor-crosshair' : ''
                   }`}
                 />
-                {activeLocations.map((loc) => {
-                  const spot = zoneSpots[loc.id];
-                  if (!spot) return null;
-                  const isActive = activePickingLocation?.id === loc.id;
-                  return (
-                    <div
-                      key={loc.id}
-                      style={{ left: `${spot.nx * 100}%`, top: `${spot.ny * 100}%` }}
-                      title={loc.name}
-                      className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border ${
-                        isActive
-                          ? 'w-4 h-4 border-[#FF6B00] bg-[#FF6B00]/30 ring-2 ring-[#FF6B00]/50'
-                          : zoneColors[loc.id] === 'green'
-                            ? 'w-2.5 h-2.5 border-emerald-400 bg-emerald-400/25'
-                            : 'w-2.5 h-2.5 border-white/80 bg-white/20'
-                      }`}
-                    />
-                  );
-                })}
+                {devMode &&
+                  activeLocations.map((loc) => {
+                    const spot = zoneSpots[loc.id];
+                    if (!spot) return null;
+                    const isActive = activePickingLocation?.id === loc.id;
+                    return (
+                      <div
+                        key={loc.id}
+                        style={{ left: `${spot.nx * 100}%`, top: `${spot.ny * 100}%` }}
+                        title={loc.name}
+                        className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border ${
+                          isActive
+                            ? 'w-4 h-4 border-[#FF6B00] bg-[#FF6B00]/30 ring-2 ring-[#FF6B00]/50'
+                            : zoneColors[loc.id] === 'green'
+                              ? 'w-2.5 h-2.5 border-emerald-400 bg-emerald-400/25'
+                              : 'w-2.5 h-2.5 border-white/80 bg-white/20'
+                        }`}
+                      />
+                    );
+                  })}
               </div>
+              {devMode && (
               <div className="flex items-center justify-between gap-2">
                 {activePickingLocation ? (
                   <span className="text-[10px] font-semibold text-[#FF6B00] truncate">
@@ -466,6 +472,7 @@ export function DailyTargetedLootModal({
                   </button>
                 </div>
               </div>
+              )}
             </div>
           )}
         </div>
@@ -484,29 +491,40 @@ export function DailyTargetedLootModal({
                   className="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-[#141926] border border-white/10"
                 >
                   <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                    {thumb && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCalibratingIndex(null);
-                          setSingleTargetId(loc.id);
-                        }}
-                        title={`Click to re-pick ${loc.name} spot on the map above`}
-                        className="shrink-0 rounded focus:outline-none focus:ring-1 focus:ring-[#FF6B00]"
-                      >
+                    {thumb &&
+                      (devMode ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCalibratingIndex(null);
+                            setSingleTargetId(loc.id);
+                          }}
+                          title={`Click to re-pick ${loc.name} spot on the map above`}
+                          className="shrink-0 rounded focus:outline-none focus:ring-1 focus:ring-[#FF6B00]"
+                        >
+                          <img
+                            src={thumb}
+                            alt={`${loc.name} map icon`}
+                            className={`w-7 h-7 rounded object-cover border ${
+                              activePickingLocation?.id === loc.id
+                                ? 'border-[#FF6B00] ring-1 ring-[#FF6B00]'
+                                : detectedColor === 'green'
+                                  ? 'border-emerald-400/50'
+                                  : 'border-white/20'
+                            }`}
+                          />
+                        </button>
+                      ) : (
                         <img
                           src={thumb}
                           alt={`${loc.name} map icon`}
-                          className={`w-7 h-7 rounded object-cover border ${
-                            activePickingLocation?.id === loc.id
-                              ? 'border-[#FF6B00] ring-1 ring-[#FF6B00]'
-                              : detectedColor === 'green'
-                                ? 'border-emerald-400/50'
-                                : 'border-white/20'
+                          className={`w-7 h-7 rounded object-cover shrink-0 border ${
+                            detectedColor === 'green'
+                              ? 'border-emerald-400/50'
+                              : 'border-white/20'
                           }`}
                         />
-                      </button>
-                    )}
+                      ))}
                     <span className="text-[10.5px] font-medium text-slate-200 truncate">
                       {loc.name}
                       {loc.group === 'dz' && (
