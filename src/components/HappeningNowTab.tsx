@@ -9,6 +9,7 @@ import {
 import { Division2AutoIcon } from './Division2AutoIcon';
 import { SecretVendorsBanner } from './SecretVendorsBanner';
 import { SeasonTrackBanner } from './SeasonTrackBanner';
+import { DailyTargetedLootBanner } from './DailyTargetedLootBanner';
 import type {
   FeedSyncStatus,
   ProtoTrackCache,
@@ -155,6 +156,9 @@ export function HappeningNowTab({
         compact={compact}
         isOverlayVisible={isOverlayVisible}
       />
+
+      {/* 0.5 Community Daily Targeted Loot Prompt, Dropdown & Flame Streak */}
+      <DailyTargetedLootBanner compact={compact} />
 
       {/* 1. Collapsible Secret Vendors (Cassie Mendoza & Danny Weaver) */}
       <SecretVendorsBanner
