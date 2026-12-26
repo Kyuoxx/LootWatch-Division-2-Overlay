@@ -3402,12 +3402,13 @@ pub fn run() {
 
     let wait_for_game_mode = args.iter().any(|a| a == "--wait-for-game");
 
-    // Force WebView2 onto lightweight 2D software compositing BEFORE Tauri initializes
-    // so Chromium never contends with The Division 2's DirectX 12 GPU queue or DWM frame pacing.
+    // Keep WebView2 compositing enabled (removing --disable-gpu-compositing fixes the grey/blank
+    // translucent frame bug with CSS zoom + overflow clipping and speeds up startup dramatically)
+    // while disabling vsync pacing & native occlusion throttling so the overlay never stalls.
     if std::env::var_os("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").is_none() {
         std::env::set_var(
             "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
-            "--disable-gpu --disable-gpu-compositing --disable-gpu-vsync --disable-features=CalculateNativeWinOcclusion",
+            "--disable-gpu-vsync --disable-features=CalculateNativeWinOcclusion",
         );
     }
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
   Flame,
   Search,
@@ -22,8 +22,12 @@ import { HappeningNowTab } from './HappeningNowTab';
 import { SearchTab } from './SearchTab';
 import { WishlistTab } from './WishlistTab';
 import { WorkbenchTab } from './WorkbenchTab';
-import { WalkthroughsTab } from './WalkthroughsTab';
-import { MapsTab } from './MapsTab';
+const WalkthroughsTab = lazy(() =>
+  import('./WalkthroughsTab').then((m) => ({ default: m.WalkthroughsTab }))
+);
+const MapsTab = lazy(() =>
+  import('./MapsTab').then((m) => ({ default: m.MapsTab }))
+);
 import { NewsTab } from './NewsTab';
 import { SettingsTab } from './SettingsTab';
 import { BottomTimerTicker } from './BottomTimerTicker';
@@ -1259,24 +1263,40 @@ export function LootWatchHud({
               )}
 
               {activeTab === 'walkthroughs' && (
-                <WalkthroughsTab
-                  completedIds={walkthroughCompletedIds}
-                  onToggleCompleted={onToggleWalkthroughCompleted}
-                  onOpenWalkthroughPopout={onOpenWalkthroughPopout}
-                  onPullOutMiniWalkthrough={onPullOutMiniWalkthrough}
-                  onPreviewWalkthrough={onPreviewWalkthrough}
-                  isLoggedIn={isLoggedIn}
-                  devEditEnabled={Boolean(settings.mapPinDragEditorEnabled)}
-                />
+                <Suspense
+                  fallback={
+                    <div className="p-4 text-[11px] text-slate-400">
+                      Loading walkthroughs…
+                    </div>
+                  }
+                >
+                  <WalkthroughsTab
+                    completedIds={walkthroughCompletedIds}
+                    onToggleCompleted={onToggleWalkthroughCompleted}
+                    onOpenWalkthroughPopout={onOpenWalkthroughPopout}
+                    onPullOutMiniWalkthrough={onPullOutMiniWalkthrough}
+                    onPreviewWalkthrough={onPreviewWalkthrough}
+                    isLoggedIn={isLoggedIn}
+                    devEditEnabled={Boolean(settings.mapPinDragEditorEnabled)}
+                  />
+                </Suspense>
               )}
 
               {activeTab === 'maps' && (
-                <MapsTab
-                  isWide={isMapsWide}
-                  onToggleWide={() => setMapsWideMode((prev) => !prev)}
-                  onPullOutMiniMap={onPullOutMiniMap}
-                  enablePinDragEditor={Boolean(settings.mapPinDragEditorEnabled)}
-                />
+                <Suspense
+                  fallback={
+                    <div className="p-4 text-[11px] text-slate-400">
+                      Loading tactical maps…
+                    </div>
+                  }
+                >
+                  <MapsTab
+                    isWide={isMapsWide}
+                    onToggleWide={() => setMapsWideMode((prev) => !prev)}
+                    onPullOutMiniMap={onPullOutMiniMap}
+                    enablePinDragEditor={Boolean(settings.mapPinDragEditorEnabled)}
+                  />
+                </Suspense>
               )}
 
               {activeTab === 'news' && (
