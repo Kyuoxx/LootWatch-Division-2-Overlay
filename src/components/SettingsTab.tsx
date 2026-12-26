@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { scanAndUpdateLivePresence } from '../services/presenceScanner';
 import {
   Palette,
   RefreshCw,
@@ -164,6 +165,8 @@ export function SettingsTab({
   // Game-launch trigger toggle busy/error feedback
   const [gameTriggerBusy, setGameTriggerBusy] = useState(false);
   const [gameTriggerError, setGameTriggerError] = useState<string | null>(null);
+  const [presenceScanBusy, setPresenceScanBusy] = useState(false);
+  const [presenceScanNote, setPresenceScanNote] = useState<string | null>(null);
 
   const zoomPercent = Math.round(settings.uiScale * 100);
   const resolvedCustomHex = normalizeHexColor(settings.customThemeColor, '#FF6B00');
@@ -650,9 +653,31 @@ export function SettingsTab({
                           : settings.discordActivityStatus)}
                     </span>
                   </div>
-                  <p className="text-[9.5px] text-slate-500 leading-snug">
-                    Reads the last 8 KB of Division 2 &amp; Ubisoft Connect logs every 8s plus active LootWatch map/walkthrough context. Zero screenshots or GPU impact.
-                  </p>
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <p className="text-[9.5px] text-slate-500 leading-snug min-w-0">
+                      {presenceScanNote ||
+                        'Uses free-tier Gemini Vision on a 640px game frame (0 billing, EAC-safe) to detect menus, map, or Dark Zone.'}
+                    </p>
+                    <button
+                      type="button"
+                      disabled={presenceScanBusy}
+                      onClick={() => {
+                        setPresenceScanBusy(true);
+                        setPresenceScanNote('Scanning…');
+                        void scanAndUpdateLivePresence().then((res) => {
+                          setPresenceScanBusy(false);
+                          setPresenceScanNote(
+                            res.ok
+                              ? `Updated: ${res.label}`
+                              : 'Could not detect — make sure Division 2 is open.'
+                          );
+                        });
+                      }}
+                      className="shrink-0 px-2 py-1 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-[9.5px] font-semibold text-slate-200 disabled:opacity-50"
+                    >
+                      {presenceScanBusy ? 'Scanning…' : 'Scan Status'}
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
