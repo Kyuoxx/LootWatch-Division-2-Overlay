@@ -124,7 +124,9 @@ export function WalkthroughPopoutWindow({
       ? 'Incursion Guide'
       : guide.category === 'raid'
         ? '8-Player Raid Guide'
-        : 'Secret Hunter Guide';
+        : guide.category === 'exotic'
+          ? 'Exotic Guide'
+          : 'Secret Hunter Guide';
 
   return (
     <div
@@ -174,7 +176,7 @@ export function WalkthroughPopoutWindow({
                 }
               }
         }
-        className={`flex items-center justify-between gap-2 px-3 py-2 bg-[#11141E] border-b border-white/10 select-none shrink-0 ${
+        className={`flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[#0A0C12]/80 border-b border-white/10 select-none shrink-0 ${
           embedded ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
         }`}
       >
@@ -267,7 +269,7 @@ export function WalkthroughPopoutWindow({
       </header>
 
       {/* Compact Opacity Control (standalone only) & Live Progress Strip */}
-      <div className="px-3 py-1.5 bg-[#0E1118]/90 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
+      <div className="px-3.5 py-1.5 bg-[#0B0E15] border-b border-white/[0.06] flex items-center justify-between gap-3 shrink-0">
         {!embedded ? (
           <div className="flex items-center gap-2 min-w-0">
             <Eye className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
