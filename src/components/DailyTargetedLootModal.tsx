@@ -1,7 +1,10 @@
-import { useMemo, useState, type MouseEvent } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { WebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { Camera, Crosshair, Flame, RotateCcw, Upload, X, CheckCircle2, Loader2 } from 'lucide-react';
+import { CALIBRATOR_PAYLOAD_KEY } from './LootSpotCalibratorWindow';
 import {
   publishTodayTargetedLoot,
   scanTargetedLootScreenshot,
@@ -128,9 +131,84 @@ export function DailyTargetedLootModal({
     loadCustomZoneSpots(initialMapFocus)
   );
   const [devMode] = useState<boolean>(() => isTargetedLootDevMode());
+  const [enlargedCalibratorOpen, setEnlargedCalibratorOpen] = useState(false);
   const [calibratingIndex, setCalibratingIndex] = useState<number | null>(null);
   const [singleTargetId, setSingleTargetId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const currentScreenshot = screenshotByMap[activeMap] ?? null;
+
+  // Refresh spots, thumbnails & matches whenever the separate calibrator window saves a spot
+  useEffect(() => {
+    if (!devMode || !currentScreenshot) return;
+    let unlisten: (() => void) | undefined;
+    void listen<{ mapFocus?: string }>('loot-calibrator-updated', async (event) => {
+      if (event.payload?.mapFocus && event.payload.mapFocus !== activeMap) return;
+      const savedSpots = loadCustomZoneSpots(activeMap);
+      const localRes = await matchTargetedLootLocally(currentScreenshot, activeMap, savedSpots);
+      if (Object.keys(localRes.resolvedSpots).length > 0) {
+        setZoneSpots(localRes.resolvedSpots);
+      }
+      if (Object.keys(localRes.thumbnails).length > 0) {
+        setZoneThumbs((prev) => ({ ...prev, ...localRes.thumbnails }));
+      }
+      if (Object.keys(localRes.colors).length > 0) {
+        setZoneColors((prev) => ({ ...prev, ...localRes.colors }));
+      }
+      if (Object.keys(localRes.matches).length > 0) {
+        setValues((prev) => ({ ...prev, ...localRes.matches }));
+      }
+      setFeedback('Updated zone spots from enlarged calibrator!');
+    }).then((fn) => {
+      unlisten = fn;
+    });
+    return () => {
+      if (unlisten) unlisten();
+    };
+  }, [devMode, activeMap, currentScreenshot]);
+
+  const openEnlargedCalibratorWindow = async (
+    screenshotDataUrl: string,
+    spotsToPass: Record<string, CustomZoneSpot>,
+    colorsToPass: Record<string, 'green' | 'grey'>,
+    targetSingleId: string | null = null
+  ) => {
+    try {
+      localStorage.setItem(
+        CALIBRATOR_PAYLOAD_KEY,
+        JSON.stringify({
+          mapFocus: activeMap,
+          screenshot: screenshotDataUrl,
+          spots: spotsToPass,
+          colors: colorsToPass,
+          singleTargetId: targetSingleId,
+        })
+      );
+      const existing = await WebviewWindow.getByLabel('loot-calibrator');
+      if (existing) {
+        await existing.close();
+      }
+      const win = new WebviewWindow('loot-calibrator', {
+        url: '/?window=loot-calibrator',
+        title: 'LootWatch — Tap Targeted Loot Spots',
+        width: 1200,
+        height: 760,
+        center: true,
+        decorations: true,
+        resizable: true,
+        alwaysOnTop: true,
+      });
+      win.once('tauri://error', () => {
+        setSingleTargetId(targetSingleId);
+        setCalibratingIndex(targetSingleId ? null : 0);
+        setEnlargedCalibratorOpen(true);
+      });
+    } catch {
+      // Browser preview fallback
+      setSingleTargetId(targetSingleId);
+      setCalibratingIndex(targetSingleId ? null : 0);
+      setEnlargedCalibratorOpen(true);
+    }
+  };
 
   const activeLocations = useMemo(() => {
     if (activeMap === 'dc') {
@@ -154,13 +232,35 @@ export function DailyTargetedLootModal({
   const activeScreenshot = screenshotByMap[activeMap] ?? null;
   const isListExpanded = Boolean(activeScreenshot) || activeFilledCount > 0;
 
-  const handleCaptureGame = async () => {
+  const handleCaptureGame = async (openCalibratorAfter = false) => {
     setScanning(true);
     setFeedback(null);
     try {
       const rawBmp = await invoke<string>('capture_game_screenshot');
       const jpegDataUrl = await bmpDataUrlToJpeg(rawBmp);
       setScreenshotByMap((prev) => ({ ...prev, [activeMap]: jpegDataUrl }));
+
+      if (openCalibratorAfter) {
+        const savedSpots = loadCustomZoneSpots(activeMap);
+        const localRes = await matchTargetedLootLocally(jpegDataUrl, activeMap, savedSpots);
+        const nextSpots =
+          Object.keys(localRes.resolvedSpots).length > 0 ? localRes.resolvedSpots : savedSpots;
+        const nextColors = { ...zoneColors, ...localRes.colors };
+        if (Object.keys(localRes.resolvedSpots).length > 0) {
+          setZoneSpots(localRes.resolvedSpots);
+        }
+        if (Object.keys(localRes.thumbnails).length > 0) {
+          setZoneThumbs((prev) => ({ ...prev, ...localRes.thumbnails }));
+        }
+        if (Object.keys(localRes.colors).length > 0) {
+          setZoneColors(nextColors);
+        }
+        if (Object.keys(localRes.matches).length > 0) {
+          setValues((prev) => ({ ...prev, ...localRes.matches }));
+        }
+        await openEnlargedCalibratorWindow(jpegDataUrl, nextSpots, nextColors, null);
+        return;
+      }
 
       // 1. Run instant offline icon matching + grab zoomed zone thumbnails for visual verification
       const savedSpots = loadCustomZoneSpots(activeMap);
@@ -245,6 +345,7 @@ export function DailyTargetedLootModal({
 
     if (singleTargetId) {
       setSingleTargetId(null);
+      setEnlargedCalibratorOpen(false);
       setFeedback(
         single.match
           ? `Saved ${activePickingLocation.name} spot → matched ${single.match}.`
@@ -257,6 +358,7 @@ export function DailyTargetedLootModal({
       const nextIdx = calibratingIndex + 1;
       if (nextIdx >= activeLocations.length) {
         setCalibratingIndex(null);
+        setEnlargedCalibratorOpen(false);
         setFeedback('All zone spots saved! Future captures will use these exact spots.');
       } else {
         setCalibratingIndex(nextIdx);
@@ -359,6 +461,7 @@ export function DailyTargetedLootModal({
                 setZoneSpots(loadCustomZoneSpots(nextMap));
                 setCalibratingIndex(null);
                 setSingleTargetId(null);
+                setEnlargedCalibratorOpen(false);
                 setFeedback(null);
               }}
               className="flex-1 max-w-[230px] px-2.5 py-1.5 rounded bg-[#0A0D14] border border-white/15 text-xs font-semibold text-white focus:outline-none focus:border-[var(--accent-color)]"
@@ -379,19 +482,44 @@ export function DailyTargetedLootModal({
             to show Targeted Loot, then click capture below.
           </p>
 
-          <button
-            type="button"
-            disabled={scanning}
-            onClick={() => void handleCaptureGame()}
-            className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-[#FF6B00] text-[#0A0D14] text-xs font-bold hover:brightness-110 disabled:opacity-50 transition-all"
-          >
-            {scanning ? (
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Camera className="w-4 h-4" aria-hidden="true" />
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={scanning}
+              onClick={() => void handleCaptureGame(false)}
+              className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-[#FF6B00] text-[#0A0D14] text-xs font-bold hover:brightness-110 disabled:opacity-50 transition-all"
+            >
+              {scanning ? (
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Camera className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span>{scanning ? 'Capturing & Scanning…' : 'Capture & Auto-Log Map'}</span>
+            </button>
+            {devMode && (
+              <button
+                type="button"
+                disabled={scanning}
+                onClick={() => {
+                  if (activeScreenshot) {
+                    void openEnlargedCalibratorWindow(
+                      activeScreenshot,
+                      zoneSpots,
+                      zoneColors,
+                      null
+                    );
+                  } else {
+                    void handleCaptureGame(true);
+                  }
+                }}
+                title="Capture map (if needed) and open an enlarged window to tap each zone spot"
+                className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded bg-white/10 border border-white/20 text-white text-xs font-semibold hover:bg-white/15 disabled:opacity-50 shrink-0"
+              >
+                <Crosshair className="w-3.5 h-3.5 text-[#FF6B00]" aria-hidden="true" />
+                <span>Tap Spots</span>
+              </button>
             )}
-            <span>{scanning ? 'Capturing & Scanning…' : 'Capture & Auto-Log Map'}</span>
-          </button>
+          </div>
 
           {activeScreenshot && (
             <div className="space-y-1.5">
@@ -445,22 +573,19 @@ export function DailyTargetedLootModal({
                   <button
                     type="button"
                     onClick={() => {
-                      if (activePickingLocation) {
-                        setCalibratingIndex(null);
-                        setSingleTargetId(null);
-                      } else {
-                        setSingleTargetId(null);
-                        setCalibratingIndex(0);
+                      if (activeScreenshot) {
+                        void openEnlargedCalibratorWindow(
+                          activeScreenshot,
+                          zoneSpots,
+                          zoneColors,
+                          null
+                        );
                       }
                     }}
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[9.5px] font-semibold ${
-                      activePickingLocation
-                        ? 'bg-[#FF6B00]/20 border-[#FF6B00]/60 text-orange-200'
-                        : 'bg-white/5 border-white/15 text-slate-200 hover:bg-white/10'
-                    }`}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[9.5px] font-semibold bg-white/5 border-white/15 text-slate-200 hover:bg-white/10"
                   >
                     <Crosshair className="w-3 h-3" />
-                    <span>{activePickingLocation ? 'Done' : 'Tap Spots'}</span>
+                    <span>Enlarge &amp; Tap Spots</span>
                   </button>
                   <button
                     type="button"
@@ -496,10 +621,16 @@ export function DailyTargetedLootModal({
                         <button
                           type="button"
                           onClick={() => {
-                            setCalibratingIndex(null);
-                            setSingleTargetId(loc.id);
+                            if (activeScreenshot) {
+                              void openEnlargedCalibratorWindow(
+                                activeScreenshot,
+                                zoneSpots,
+                                zoneColors,
+                                loc.id
+                              );
+                            }
                           }}
-                          title={`Click to re-pick ${loc.name} spot on the map above`}
+                          title={`Click to re-pick ${loc.name} spot in enlarged map`}
                           className="shrink-0 rounded focus:outline-none focus:ring-1 focus:ring-[#FF6B00]"
                         >
                           <img
@@ -599,5 +730,106 @@ export function DailyTargetedLootModal({
     </div>
   );
 
-  return createPortal(modalNode, document.body);
+  const enlargedCalibratorNode =
+    devMode && enlargedCalibratorOpen && activeScreenshot ? (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Calibrate Targeted Loot Spots"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) {
+            setEnlargedCalibratorOpen(false);
+            setCalibratingIndex(null);
+            setSingleTargetId(null);
+          }
+        }}
+        className="fixed inset-0 z-[10000] bg-black/92 flex items-center justify-center p-4"
+      >
+        <div className="w-full max-w-[94vw] max-h-[94vh] rounded-lg border border-white/20 bg-[#0A0C12] shadow-2xl flex flex-col overflow-hidden">
+          <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#111622] border-b border-white/10 shrink-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <Crosshair className="w-4 h-4 text-[#FF6B00] shrink-0" aria-hidden="true" />
+              {activePickingLocation ? (
+                <span className="text-xs font-bold text-white truncate">
+                  Tap <span className="text-[#FF6B00]">{activePickingLocation.name}</span> on the map
+                  {calibratingIndex !== null && !singleTargetId
+                    ? ` (${calibratingIndex + 1}/${activeLocations.length})`
+                    : ''}
+                </span>
+              ) : (
+                <span className="text-xs font-bold text-white truncate">
+                  Zone Spot Calibration · {activeMapLabel}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => void handleResetSpots()}
+                title="Reset zone spots to default"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-white/15 bg-white/5 text-[11px] font-semibold text-slate-300 hover:text-white hover:bg-white/10"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEnlargedCalibratorOpen(false);
+                  setCalibratingIndex(null);
+                  setSingleTargetId(null);
+                }}
+                className="inline-flex items-center gap-1 px-3 py-1 rounded bg-[#FF6B00] text-[#0A0D14] text-[11px] font-bold hover:brightness-110"
+              >
+                <span>Done</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-auto flex items-center justify-center p-3 bg-[#050608]">
+            <div className="relative inline-block max-w-full">
+              <img
+                src={activeScreenshot}
+                alt="Enlarged targeted loot map for spot calibration"
+                onClick={(e) => void handleMapClick(e)}
+                className="max-w-[90vw] max-h-[80vh] w-auto h-auto block cursor-crosshair rounded border border-white/15 select-none"
+                draggable={false}
+              />
+              {activeLocations.map((loc) => {
+                const spot = zoneSpots[loc.id];
+                if (!spot) return null;
+                const isActive = activePickingLocation?.id === loc.id;
+                return (
+                  <div
+                    key={loc.id}
+                    style={{ left: `${spot.nx * 100}%`, top: `${spot.ny * 100}%` }}
+                    className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-0.5"
+                  >
+                    <div
+                      className={`rounded-full border-2 ${
+                        isActive
+                          ? 'w-6 h-6 border-[#FF6B00] bg-[#FF6B00]/30 ring-4 ring-[#FF6B00]/40'
+                          : zoneColors[loc.id] === 'green'
+                            ? 'w-4 h-4 border-emerald-400 bg-emerald-400/25'
+                            : 'w-4 h-4 border-white bg-white/20'
+                      }`}
+                    />
+                    <span className="px-1 py-0.2 rounded bg-black/80 text-[9px] font-semibold text-white whitespace-nowrap border border-white/15">
+                      {loc.name}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    ) : null;
+
+  return (
+    <>
+      {createPortal(modalNode, document.body)}
+      {enlargedCalibratorNode ? createPortal(enlargedCalibratorNode, document.body) : null}
+    </>
+  );
 }

@@ -8,6 +8,7 @@ import {
 import { ArcadeInviteToastWindow } from './components/ArcadeInviteToastWindow';
 import { BootStatusToastWindow } from './components/BootStatusToastWindow';
 import { MiniPinWindow } from './components/MiniPinWindow';
+import { LootSpotCalibratorWindow } from './components/LootSpotCalibratorWindow';
 import { ArcadeGamePopoutWindow } from './components/ArcadeGamePopoutWindow';
 import { ItemCompareSidePanel } from './components/ItemCompareSidePanel';
 import { PixelGamepadIcon } from './components/ArcadePixelSprites';
@@ -549,6 +550,9 @@ export default function App() {
   }
   if (popoutRoute === 'reshade-banner') {
     return <ReshadeBannerPopoutApp />;
+  }
+  if (popoutRoute === 'loot-calibrator') {
+    return <LootSpotCalibratorWindow />;
   }
 
   return <MainOverlayApp />;
