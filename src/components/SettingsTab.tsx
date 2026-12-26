@@ -25,8 +25,13 @@ import {
   Moon,
 } from 'lucide-react';
 import { useAppAdminStatus } from '../lib/contentOverrides';
+import { invoke } from '@tauri-apps/api/core';
+import { WebviewWindow } from '@tauri-apps/api/webviewWindow';
+import { CALIBRATOR_PAYLOAD_KEY } from './LootSpotCalibratorWindow';
+import { bmpDataUrlToJpeg, type UploadMapFocus } from './DailyTargetedLootModal';
 import {
   isTargetedLootDevMode,
+  loadCustomZoneSpots,
   setTargetedLootDevMode,
 } from '../lib/targetedLootMatcher';
 import {
@@ -153,6 +158,9 @@ export function SettingsTab({
   const [devModeEnabled, setDevModeEnabled] = useState<boolean>(() =>
     isTargetedLootDevMode()
   );
+  const [devMapFocus, setDevMapFocus] = useState<UploadMapFocus>('dc');
+  const [devCalibrating, setDevCalibrating] = useState(false);
+  const [devCalibrateMsg, setDevCalibrateMsg] = useState<string | null>(null);
   const [cacheClearedMsg, setCacheClearedMsg] = useState(false);
   const [customThemeOpen, setCustomThemeOpen] = useState(
     () => settings.themeAccent === 'custom'
@@ -1417,23 +1425,99 @@ export function SettingsTab({
                 ))}
               </div>
 
-              <div className="flex items-center justify-between gap-2 p-2 rounded bg-black/35 border border-white/[0.07]">
-                <div className="min-w-0">
-                  <div className="text-[10.5px] font-semibold text-white">
-                    Developer Mode (Tap Loot Spots)
+              <div className="p-2 rounded bg-black/35 border border-white/[0.07] space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-[10.5px] font-semibold text-white">
+                      Developer Mode (Unfinished Features)
+                    </div>
+                    <p className="text-[9.5px] text-slate-400 leading-snug">
+                      Reveals work-in-progress tools &amp; features hidden from regular users until you mark them ready for release.
+                    </p>
                   </div>
-                  <p className="text-[9.5px] text-slate-400 leading-snug">
-                    Shows target dots &amp; Tap Spots inside the Daily Targeted Loot uploader to calibrate zone icon positions.
-                  </p>
+                  <TacticalSwitch
+                    checked={devModeEnabled}
+                    ariaLabel="Toggle developer mode for unfinished features"
+                    onChange={(next) => {
+                      setDevModeEnabled(next);
+                      setTargetedLootDevMode(next);
+                      setDevCalibrateMsg(null);
+                    }}
+                  />
                 </div>
-                <TacticalSwitch
-                  checked={devModeEnabled}
-                  ariaLabel="Toggle developer mode for targeted loot spots"
-                  onChange={(next) => {
-                    setDevModeEnabled(next);
-                    setTargetedLootDevMode(next);
-                  }}
-                />
+
+                {devModeEnabled && (
+                  <div className="pt-2 border-t border-white/10 space-y-1.5">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+                      WIP · Drag-and-Drop Loot Map Spots
+                    </div>
+                    <p className="text-[9.5px] text-slate-400 leading-snug">
+                      Captures your open Mega Map (<span className="font-mono text-white">R</span>) and opens an enlarged window where you drag each zone onto its icon once. Saved permanently for daily scans.
+                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <select
+                        value={devMapFocus}
+                        onChange={(e) => setDevMapFocus(e.target.value as UploadMapFocus)}
+                        aria-label="Map to calibrate"
+                        className="flex-1 px-2 py-1 rounded bg-[#0A0D14] border border-white/15 text-[10.5px] text-white focus:outline-none focus:border-[#FF6B00]"
+                      >
+                        <option value="dc" className="bg-[#0A0D14]">Washington D.C. (+DZ)</option>
+                        <option value="central_park" className="bg-[#0A0D14]">Central Park</option>
+                        <option value="nyc" className="bg-[#0A0D14]">New York City</option>
+                        <option value="brooklyn" className="bg-[#0A0D14]">Brooklyn</option>
+                      </select>
+                      <button
+                        type="button"
+                        disabled={devCalibrating}
+                        onClick={() => {
+                          void (async () => {
+                            setDevCalibrating(true);
+                            setDevCalibrateMsg(null);
+                            try {
+                              const rawBmp = await invoke<string>('capture_game_screenshot');
+                              const jpeg = await bmpDataUrlToJpeg(rawBmp);
+                              localStorage.setItem(
+                                CALIBRATOR_PAYLOAD_KEY,
+                                JSON.stringify({
+                                  mapFocus: devMapFocus,
+                                  screenshot: jpeg,
+                                  spots: loadCustomZoneSpots(devMapFocus),
+                                })
+                              );
+                              const existing = await WebviewWindow.getByLabel('loot-calibrator');
+                              if (existing) await existing.close();
+                              new WebviewWindow('loot-calibrator', {
+                                url: '/?window=loot-calibrator',
+                                title: 'LootWatch — Drag Targeted Loot Spots',
+                                width: 1240,
+                                height: 780,
+                                center: true,
+                                decorations: true,
+                                resizable: true,
+                                alwaysOnTop: true,
+                              });
+                              setDevCalibrateMsg('Opened enlarged calibrator window.');
+                            } catch (err) {
+                              setDevCalibrateMsg(
+                                err instanceof Error
+                                  ? err.message
+                                  : 'Could not capture The Division 2 window.'
+                              );
+                            } finally {
+                              setDevCalibrating(false);
+                            }
+                          })();
+                        }}
+                        className="px-2.5 py-1 rounded bg-[#FF6B00] text-[#0A0D14] text-[10.5px] font-bold hover:brightness-110 disabled:opacity-50 shrink-0"
+                      >
+                        {devCalibrating ? 'Capturing…' : 'Open Calibrator'}
+                      </button>
+                    </div>
+                    {devCalibrateMsg && (
+                      <p className="text-[9.5px] text-amber-300 leading-snug">{devCalibrateMsg}</p>
+                    )}
+                  </div>
+                )}
               </div>
 
               <button
