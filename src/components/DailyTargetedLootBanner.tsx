@@ -11,6 +11,7 @@ import {
 import {
   DailyTargetedLootModal,
   FlameStreakBadge,
+  type UploadMapFocus,
 } from './DailyTargetedLootModal';
 
 interface DailyTargetedLootBannerProps {
@@ -24,6 +25,7 @@ export function DailyTargetedLootBanner({
   const [loaded, setLoaded] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const [modalInitialMap, setModalInitialMap] = useState<UploadMapFocus>('dc');
   const [dismissed, setDismissed] = useState<boolean>(() => isDailyPromptDismissed());
   const [userId, setUserId] = useState<string | undefined>(undefined);
   const [username, setUsername] = useState<string>('Agent');
@@ -168,15 +170,17 @@ export function DailyTargetedLootBanner({
           <div className="border-t border-white/10 bg-[#0B0F17] p-2 space-y-1.5">
             {(
               [
-                { key: 'dc', label: 'Washington D.C.' },
+                { key: 'dc', label: 'Washington D.C. (+ Dark Zones)' },
+                { key: 'central_park', label: 'Central Park' },
                 { key: 'nyc', label: 'NYC / Lower Manhattan' },
                 { key: 'brooklyn', label: 'Brooklyn' },
-                { key: 'central_park', label: 'Central Park' },
-                { key: 'dz', label: 'Dark Zones' },
-                { key: 'mode', label: 'Modes' },
               ] as const
             ).map((grp) => {
-              const items = (record?.entries ?? []).filter((e) => e.areaGroup === grp.key);
+              const items = (record?.entries ?? []).filter((e) =>
+                grp.key === 'dc'
+                  ? e.areaGroup === 'dc' || e.areaGroup === 'dz'
+                  : e.areaGroup === grp.key
+              );
               return (
                 <div
                   key={grp.key}
@@ -192,7 +196,10 @@ export function DailyTargetedLootBanner({
                       </span>
                       <button
                         type="button"
-                        onClick={() => setModalOpen(true)}
+                        onClick={() => {
+                          setModalInitialMap(grp.key);
+                          setModalOpen(true);
+                        }}
                         className="text-[9px] font-semibold text-[var(--accent-color)] hover:underline"
                       >
                         {items.length > 0 ? 'Update' : 'Upload'}
@@ -226,6 +233,7 @@ export function DailyTargetedLootBanner({
       {modalOpen && (
         <DailyTargetedLootModal
           existingRecord={record}
+          initialMapFocus={modalInitialMap}
           userId={userId}
           username={username}
           onPublished={(next) => setRecord(next)}
