@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { invoke } from '@tauri-apps/api/core';
-import { Camera, Flame, Upload, X, CheckCircle2, Loader2 } from 'lucide-react';
+import { Camera, Crosshair, Flame, RotateCcw, Upload, X, CheckCircle2, Loader2 } from 'lucide-react';
 import {
   publishTodayTargetedLoot,
   scanTargetedLootScreenshot,
@@ -11,8 +11,13 @@ import {
   type DailyTargetedLootRecord,
 } from '../services/dailyTargetedLoot';
 import {
+  clearCustomZoneSpots,
+  loadCustomZoneSpots,
+  matchSingleZoneLocally,
   matchTargetedLootLocally,
+  saveCustomZoneSpots,
   TARGETED_LOOT_ICON_MAP,
+  type CustomZoneSpot,
 } from '../lib/targetedLootMatcher';
 
 export type UploadMapFocus = 'dc' | 'central_park' | 'nyc' | 'brooklyn';
@@ -118,6 +123,11 @@ export function DailyTargetedLootModal({
   const [screenshotByMap, setScreenshotByMap] = useState<Record<string, string>>({});
   const [zoneThumbs, setZoneThumbs] = useState<Record<string, string>>({});
   const [zoneColors, setZoneColors] = useState<Record<string, 'green' | 'grey'>>({});
+  const [zoneSpots, setZoneSpots] = useState<Record<string, CustomZoneSpot>>(() =>
+    loadCustomZoneSpots(initialMapFocus)
+  );
+  const [calibratingIndex, setCalibratingIndex] = useState<number | null>(null);
+  const [singleTargetId, setSingleTargetId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const activeLocations = useMemo(() => {
@@ -151,7 +161,11 @@ export function DailyTargetedLootModal({
       setScreenshotByMap((prev) => ({ ...prev, [activeMap]: jpegDataUrl }));
 
       // 1. Run instant offline icon matching + grab zoomed zone thumbnails for visual verification
-      const localRes = await matchTargetedLootLocally(jpegDataUrl, activeMap);
+      const savedSpots = loadCustomZoneSpots(activeMap);
+      const localRes = await matchTargetedLootLocally(jpegDataUrl, activeMap, savedSpots);
+      if (Object.keys(localRes.resolvedSpots).length > 0) {
+        setZoneSpots(localRes.resolvedSpots);
+      }
       if (Object.keys(localRes.thumbnails).length > 0) {
         setZoneThumbs((prev) => ({ ...prev, ...localRes.thumbnails }));
       }
@@ -196,6 +210,72 @@ export function DailyTargetedLootModal({
     } finally {
       setScanning(false);
     }
+  };
+
+  const activePickingLocation =
+    singleTargetId
+      ? activeLocations.find((l) => l.id === singleTargetId) ?? null
+      : calibratingIndex !== null
+        ? activeLocations[calibratingIndex] ?? null
+        : null;
+
+  const handleMapClick = async (e: MouseEvent<HTMLImageElement>) => {
+    if (!activeScreenshot || !activePickingLocation) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+
+    const updatedSpots: Record<string, CustomZoneSpot> = {
+      ...loadCustomZoneSpots(activeMap),
+      [activePickingLocation.id]: { nx, ny },
+    };
+    saveCustomZoneSpots(activeMap, updatedSpots);
+    setZoneSpots((prev) => ({ ...prev, [activePickingLocation.id]: { nx, ny } }));
+
+    const single = await matchSingleZoneLocally(activeScreenshot, nx, ny);
+    if (single.thumbnail) {
+      setZoneThumbs((prev) => ({ ...prev, [activePickingLocation.id]: single.thumbnail }));
+    }
+    setZoneColors((prev) => ({ ...prev, [activePickingLocation.id]: single.color }));
+    if (single.match) {
+      setValues((prev) => ({ ...prev, [activePickingLocation.id]: single.match! }));
+    }
+
+    if (singleTargetId) {
+      setSingleTargetId(null);
+      setFeedback(
+        single.match
+          ? `Saved ${activePickingLocation.name} spot → matched ${single.match}.`
+          : `Saved ${activePickingLocation.name} spot — pick its loot below.`
+      );
+      return;
+    }
+
+    if (calibratingIndex !== null) {
+      const nextIdx = calibratingIndex + 1;
+      if (nextIdx >= activeLocations.length) {
+        setCalibratingIndex(null);
+        setFeedback('All zone spots saved! Future captures will use these exact spots.');
+      } else {
+        setCalibratingIndex(nextIdx);
+      }
+    }
+  };
+
+  const handleResetSpots = async () => {
+    clearCustomZoneSpots(activeMap);
+    setCalibratingIndex(null);
+    setSingleTargetId(null);
+    if (activeScreenshot) {
+      const localRes = await matchTargetedLootLocally(activeScreenshot, activeMap, {});
+      setZoneSpots(localRes.resolvedSpots);
+      setZoneThumbs((prev) => ({ ...prev, ...localRes.thumbnails }));
+      setZoneColors((prev) => ({ ...prev, ...localRes.colors }));
+      setValues((prev) => ({ ...prev, ...localRes.matches }));
+    } else {
+      setZoneSpots({});
+    }
+    setFeedback('Reset spots to default positions.');
   };
 
   const handlePublish = async () => {
@@ -272,7 +352,11 @@ export function DailyTargetedLootModal({
               id="daily-loot-map-select"
               value={activeMap}
               onChange={(e) => {
-                setActiveMap(e.target.value as UploadMapFocus);
+                const nextMap = e.target.value as UploadMapFocus;
+                setActiveMap(nextMap);
+                setZoneSpots(loadCustomZoneSpots(nextMap));
+                setCalibratingIndex(null);
+                setSingleTargetId(null);
                 setFeedback(null);
               }}
               className="flex-1 max-w-[230px] px-2.5 py-1.5 rounded bg-[#0A0D14] border border-white/15 text-xs font-semibold text-white focus:outline-none focus:border-[var(--accent-color)]"
@@ -308,11 +392,81 @@ export function DailyTargetedLootModal({
           </button>
 
           {activeScreenshot && (
-            <img
-              src={activeScreenshot}
-              alt="Captured targeted loot map"
-              className="w-full max-h-32 object-cover rounded border border-white/15 bg-black/40"
-            />
+            <div className="space-y-1.5">
+              <div className="relative rounded border border-white/15 bg-black/50 overflow-hidden">
+                <img
+                  src={activeScreenshot}
+                  alt="Captured targeted loot map"
+                  onClick={(e) => void handleMapClick(e)}
+                  className={`w-full h-auto block ${
+                    activePickingLocation ? 'cursor-crosshair' : ''
+                  }`}
+                />
+                {activeLocations.map((loc) => {
+                  const spot = zoneSpots[loc.id];
+                  if (!spot) return null;
+                  const isActive = activePickingLocation?.id === loc.id;
+                  return (
+                    <div
+                      key={loc.id}
+                      style={{ left: `${spot.nx * 100}%`, top: `${spot.ny * 100}%` }}
+                      title={loc.name}
+                      className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border ${
+                        isActive
+                          ? 'w-4 h-4 border-[#FF6B00] bg-[#FF6B00]/30 ring-2 ring-[#FF6B00]/50'
+                          : zoneColors[loc.id] === 'green'
+                            ? 'w-2.5 h-2.5 border-emerald-400 bg-emerald-400/25'
+                            : 'w-2.5 h-2.5 border-white/80 bg-white/20'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                {activePickingLocation ? (
+                  <span className="text-[10px] font-semibold text-[#FF6B00] truncate">
+                    Tap <strong className="text-white">{activePickingLocation.name}</strong>
+                    {calibratingIndex !== null && !singleTargetId
+                      ? ` (${calibratingIndex + 1}/${activeLocations.length})`
+                      : ''}
+                  </span>
+                ) : (
+                  <span className="text-[9.5px] text-slate-400 truncate">
+                    Dots show where each zone reads from.
+                  </span>
+                )}
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (activePickingLocation) {
+                        setCalibratingIndex(null);
+                        setSingleTargetId(null);
+                      } else {
+                        setSingleTargetId(null);
+                        setCalibratingIndex(0);
+                      }
+                    }}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[9.5px] font-semibold ${
+                      activePickingLocation
+                        ? 'bg-[#FF6B00]/20 border-[#FF6B00]/60 text-orange-200'
+                        : 'bg-white/5 border-white/15 text-slate-200 hover:bg-white/10'
+                    }`}
+                  >
+                    <Crosshair className="w-3 h-3" />
+                    <span>{activePickingLocation ? 'Done' : 'Tap Spots'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleResetSpots()}
+                    title="Reset zone spots to default"
+                    className="p-1 rounded border border-white/10 bg-white/5 text-slate-400 hover:text-white hover:bg-white/10"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
         </div>
 
@@ -331,20 +485,27 @@ export function DailyTargetedLootModal({
                 >
                   <div className="flex items-center gap-1.5 min-w-0 flex-1">
                     {thumb && (
-                      <img
-                        src={thumb}
-                        alt={`${loc.name} map icon`}
-                        title={
-                          detectedColor === 'green'
-                            ? `${loc.name} (green Gear Set icon)`
-                            : `${loc.name} (grey Brand/Weapon/Slot icon)`
-                        }
-                        className={`w-7 h-7 rounded object-cover shrink-0 border ${
-                          detectedColor === 'green'
-                            ? 'border-emerald-400/50'
-                            : 'border-white/20'
-                        }`}
-                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCalibratingIndex(null);
+                          setSingleTargetId(loc.id);
+                        }}
+                        title={`Click to re-pick ${loc.name} spot on the map above`}
+                        className="shrink-0 rounded focus:outline-none focus:ring-1 focus:ring-[#FF6B00]"
+                      >
+                        <img
+                          src={thumb}
+                          alt={`${loc.name} map icon`}
+                          className={`w-7 h-7 rounded object-cover border ${
+                            activePickingLocation?.id === loc.id
+                              ? 'border-[#FF6B00] ring-1 ring-[#FF6B00]'
+                              : detectedColor === 'green'
+                                ? 'border-emerald-400/50'
+                                : 'border-white/20'
+                          }`}
+                        />
+                      </button>
                     )}
                     <span className="text-[10.5px] font-medium text-slate-200 truncate">
                       {loc.name}

@@ -244,27 +244,253 @@ export interface LocalZoneMatchResult {
   matchedCount: number;
 }
 
+export interface CustomZoneSpot {
+  nx: number;
+  ny: number;
+}
+
+const CUSTOM_SPOTS_STORAGE_KEY = 'lootwatch_targeted_loot_custom_spots_v1';
+
+export function loadCustomZoneSpots(
+  mapFocus: 'dc' | 'central_park' | 'nyc' | 'brooklyn'
+): Record<string, CustomZoneSpot> {
+  try {
+    const raw = localStorage.getItem(CUSTOM_SPOTS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, Record<string, CustomZoneSpot>>;
+    return parsed?.[mapFocus] ?? {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveCustomZoneSpots(
+  mapFocus: 'dc' | 'central_park' | 'nyc' | 'brooklyn',
+  spots: Record<string, CustomZoneSpot>
+): void {
+  try {
+    const raw = localStorage.getItem(CUSTOM_SPOTS_STORAGE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Record<string, Record<string, CustomZoneSpot>>) : {};
+    parsed[mapFocus] = spots;
+    localStorage.setItem(CUSTOM_SPOTS_STORAGE_KEY, JSON.stringify(parsed));
+  } catch {
+    // ignore
+  }
+}
+
+export function clearCustomZoneSpots(
+  mapFocus: 'dc' | 'central_park' | 'nyc' | 'brooklyn'
+): void {
+  try {
+    const raw = localStorage.getItem(CUSTOM_SPOTS_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as Record<string, Record<string, CustomZoneSpot>>;
+    delete parsed[mapFocus];
+    localStorage.setItem(CUSTOM_SPOTS_STORAGE_KEY, JSON.stringify(parsed));
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Finds the horizontal/vertical content bounds inside a Mega Map capture so
+ * ultrawide black side borders do not shift normalized zone anchors off the map.
+ */
+function detectMapContentBox(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  H: number
+): { left: number; top: number; width: number; height: number } {
+  const stepX = Math.max(4, Math.floor(W / 120));
+  const stepY = Math.max(4, Math.floor(H / 80));
+  const imgData = ctx.getImageData(0, 0, W, H).data;
+
+  const isColActive = (x: number) => {
+    let bright = 0;
+    let total = 0;
+    for (let y = Math.floor(H * 0.12); y < Math.floor(H * 0.88); y += stepY) {
+      const idx = (y * W + x) * 4;
+      const lum = 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
+      if (lum > 24) bright++;
+      total++;
+    }
+    return total > 0 && bright / total > 0.16;
+  };
+
+  let left = 0;
+  while (left < Math.floor(W * 0.35) && !isColActive(left)) left += stepX;
+  let right = W - 1;
+  while (right > Math.floor(W * 0.65) && !isColActive(right)) right -= stepX;
+
+  const boxW = Math.max(Math.round(W * 0.45), right - left);
+  return { left, top: 0, width: boxW, height: H };
+}
+
 /**
  * Crops each zone anchor from the captured Mega Map, separates faded zone icons from
  * bright mission pins, generates a thumbnail preview for the review list, and matches
  * each zone icon locally against /icons/div2/*.png.
  */
+export async function matchSingleZoneOnCanvas(
+  srcCanvas: HTMLCanvasElement,
+  templates: TemplateDescriptor[],
+  nx: number,
+  ny: number
+): Promise<{
+  thumbnail: string;
+  match?: string;
+  score: number;
+  color: 'green' | 'grey';
+}> {
+  const srcCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
+  if (!srcCtx) return { thumbnail: '', score: 0, color: 'grey' };
+
+  const W = srcCanvas.width;
+  const H = srcCanvas.height;
+  const cx = nx * W;
+  const cy = ny * H;
+  const cropSize = Math.max(28, Math.round(Math.min(W, H) * 0.1));
+  const half = Math.floor(cropSize / 2);
+  const sx = Math.max(0, Math.min(W - cropSize, Math.round(cx - half)));
+  const sy = Math.max(0, Math.min(H - cropSize, Math.round(cy - half)));
+
+  const thumbCanvas = document.createElement('canvas');
+  thumbCanvas.width = 56;
+  thumbCanvas.height = 56;
+  const thumbCtx = thumbCanvas.getContext('2d');
+  let thumbnail = '';
+  if (thumbCtx) {
+    thumbCtx.clearRect(0, 0, 56, 56);
+    thumbCtx.drawImage(srcCanvas, sx, sy, cropSize, cropSize, 0, 0, 56, 56);
+    thumbnail = thumbCanvas.toDataURL('image/jpeg', 0.88);
+  }
+
+  const patchCanvas = document.createElement('canvas');
+  patchCanvas.width = TEMPLATE_SIZE;
+  patchCanvas.height = TEMPLATE_SIZE;
+  const patchCtx = patchCanvas.getContext('2d', { willReadFrequently: true });
+  if (!patchCtx || !templates.length) return { thumbnail, score: 0, color: 'grey' };
+
+  const sampleImg = srcCtx.getImageData(sx, sy, cropSize, cropSize).data;
+  let mutedGreenPixels = 0;
+  const totalPixels = cropSize * cropSize;
+  let lumSum = 0;
+  for (let i = 0; i < totalPixels; i++) {
+    const r = sampleImg[i * 4];
+    const g = sampleImg[i * 4 + 1];
+    const b = sampleImg[i * 4 + 2];
+    lumSum += 0.299 * r + 0.587 * g + 0.114 * b;
+    if (g > r + 15 && g >= b - 12 && g > 75 && g < 220 && r < 150) {
+      mutedGreenPixels++;
+    }
+  }
+  const meanLum = lumSum / totalPixels;
+  const isGreen = mutedGreenPixels / totalPixels > 0.045;
+  const color: 'green' | 'grey' = isGreen ? 'green' : 'grey';
+
+  const candidates = templates.filter((t) =>
+    isGreen ? t.category === 'gear_set' : t.category === 'grey'
+  );
+
+  let bestName = '';
+  let bestScore = -1;
+  const scales = [0.64, 0.78, 0.92, 1.05];
+  const offsets = [-0.1, 0, 0.1];
+
+  for (const sc of scales) {
+    const winSize = Math.max(16, Math.round(cropSize * sc));
+    for (const ox of offsets) {
+      for (const oy of offsets) {
+        const wx = Math.max(0, Math.min(W - winSize, Math.round(cx - winSize / 2 + ox * cropSize)));
+        const wy = Math.max(0, Math.min(H - winSize, Math.round(cy - winSize / 2 + oy * cropSize)));
+        patchCtx.clearRect(0, 0, TEMPLATE_SIZE, TEMPLATE_SIZE);
+        patchCtx.drawImage(srcCanvas, wx, wy, winSize, winSize, 0, 0, TEMPLATE_SIZE, TEMPLATE_SIZE);
+        const pd = patchCtx.getImageData(0, 0, TEMPLATE_SIZE, TEMPLATE_SIZE).data;
+
+        const feat = new Float32Array(TEMPLATE_SIZE * TEMPLATE_SIZE);
+        for (let i = 0; i < feat.length; i++) {
+          const r = pd[i * 4];
+          const g = pd[i * 4 + 1];
+          const b = pd[i * 4 + 2];
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          const isOrangePin = r > 180 && g > 70 && g < 150 && b < 70;
+          if (isGreen) {
+            const greenSignal = Math.max(0, g - Math.max(r, b * 0.88));
+            feat[i] = isOrangePin ? 0 : Math.min(70, greenSignal);
+          } else {
+            if (isOrangePin) {
+              feat[i] = 0;
+            } else if (lum > 235) {
+              feat[i] = 28;
+            } else {
+              feat[i] = Math.max(0, lum - meanLum * 0.95);
+            }
+          }
+        }
+
+        const featNorm = normalizeZeroMeanUnit(feat);
+        const edgeNorm = normalizeZeroMeanUnit(computeSobel(feat, TEMPLATE_SIZE));
+
+        for (const tmpl of candidates) {
+          const score = 0.56 * dot(featNorm, tmpl.alphaNorm) + 0.44 * dot(edgeNorm, tmpl.edgeNorm);
+          if (score > bestScore) {
+            bestScore = score;
+            bestName = tmpl.name;
+          }
+        }
+      }
+    }
+  }
+
+  return {
+    thumbnail,
+    match: bestName && bestScore >= 0.2 ? bestName : undefined,
+    score: Number(bestScore.toFixed(3)),
+    color,
+  };
+}
+
+export async function matchSingleZoneLocally(
+  dataUrl: string,
+  nx: number,
+  ny: number
+): Promise<{
+  thumbnail: string;
+  match?: string;
+  score: number;
+  color: 'green' | 'grey';
+}> {
+  const [img, templates] = await Promise.all([loadImage(dataUrl), getLootTemplates()]);
+  const srcCanvas = document.createElement('canvas');
+  srcCanvas.width = img.naturalWidth;
+  srcCanvas.height = img.naturalHeight;
+  const srcCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
+  if (!srcCtx) return { thumbnail: '', score: 0, color: 'grey' };
+  srcCtx.drawImage(img, 0, 0);
+  return matchSingleZoneOnCanvas(srcCanvas, templates, nx, ny);
+}
+
 export async function matchTargetedLootLocally(
   dataUrl: string,
-  mapFocus: 'dc' | 'central_park' | 'nyc' | 'brooklyn'
-): Promise<LocalZoneMatchResult> {
+  mapFocus: 'dc' | 'central_park' | 'nyc' | 'brooklyn',
+  customSpots?: Record<string, CustomZoneSpot>
+): Promise<LocalZoneMatchResult & { resolvedSpots: Record<string, CustomZoneSpot> }> {
   const matches: Record<string, string> = {};
   const thumbnails: Record<string, string> = {};
   const scores: Record<string, number> = {};
   const colors: Record<string, 'green' | 'grey'> = {};
+  const resolvedSpots: Record<string, CustomZoneSpot> = {};
 
-  if (mapFocus !== 'dc') {
-    return { matches, thumbnails, scores, colors, matchedCount: 0 };
+  const saved = customSpots ?? loadCustomZoneSpots(mapFocus);
+  const hasCustom = Object.keys(saved).length > 0;
+
+  if (mapFocus !== 'dc' && !hasCustom) {
+    return { matches, thumbnails, scores, colors, matchedCount: 0, resolvedSpots };
   }
 
   const [img, templates] = await Promise.all([loadImage(dataUrl), getLootTemplates()]);
   if (!templates.length) {
-    return { matches, thumbnails, scores, colors, matchedCount: 0 };
+    return { matches, thumbnails, scores, colors, matchedCount: 0, resolvedSpots };
   }
 
   const srcCanvas = document.createElement('canvas');
@@ -272,121 +498,40 @@ export async function matchTargetedLootLocally(
   srcCanvas.height = img.naturalHeight;
   const srcCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
   if (!srcCtx) {
-    return { matches, thumbnails, scores, colors, matchedCount: 0 };
+    return { matches, thumbnails, scores, colors, matchedCount: 0, resolvedSpots };
   }
   srcCtx.drawImage(img, 0, 0);
 
-  const thumbCanvas = document.createElement('canvas');
-  thumbCanvas.width = 56;
-  thumbCanvas.height = 56;
-  const thumbCtx = thumbCanvas.getContext('2d');
-
-  const patchCanvas = document.createElement('canvas');
-  patchCanvas.width = TEMPLATE_SIZE;
-  patchCanvas.height = TEMPLATE_SIZE;
-  const patchCtx = patchCanvas.getContext('2d', { willReadFrequently: true });
-  if (!patchCtx) {
-    return { matches, thumbnails, scores, colors, matchedCount: 0 };
-  }
-
   const W = img.naturalWidth;
   const H = img.naturalHeight;
+  const contentBox = detectMapContentBox(srcCtx, W, H);
 
-  for (const anchor of DC_ZONE_ANCHORS) {
-    const cx = anchor.nx * W;
-    const cy = anchor.ny * H;
-    const cropSize = Math.round(Math.min(W, H) * 0.115);
-    const half = Math.floor(cropSize / 2);
-    const sx = Math.max(0, Math.min(W - cropSize, Math.round(cx - half)));
-    const sy = Math.max(0, Math.min(H - cropSize, Math.round(cy - half)));
+  const targetIds =
+    mapFocus === 'dc'
+      ? DC_ZONE_ANCHORS.map((a) => a.locationId)
+      : Object.keys(saved);
 
-    // 1. Save a zoomed thumbnail of this zone so the user sees the real in-game icon
-    if (thumbCtx) {
-      thumbCtx.clearRect(0, 0, 56, 56);
-      thumbCtx.drawImage(srcCanvas, sx, sy, cropSize, cropSize, 0, 0, 56, 56);
-      thumbnails[anchor.locationId] = thumbCanvas.toDataURL('image/jpeg', 0.85);
+  for (const locationId of targetIds) {
+    let nx: number;
+    let ny: number;
+    const custom = saved[locationId];
+    if (custom) {
+      nx = custom.nx;
+      ny = custom.ny;
+    } else {
+      const anchor = DC_ZONE_ANCHORS.find((a) => a.locationId === locationId);
+      if (!anchor) continue;
+      nx = (contentBox.left + anchor.nx * contentBox.width) / W;
+      ny = anchor.ny;
     }
 
-    // 2. Sample crop to detect whether the faded zone icon is green (Gear Set) or grey
-    const sampleImg = srcCtx.getImageData(sx, sy, cropSize, cropSize).data;
-    let mutedGreenPixels = 0;
-    let totalPixels = cropSize * cropSize;
-    let lumSum = 0;
-    for (let i = 0; i < totalPixels; i++) {
-      const r = sampleImg[i * 4];
-      const g = sampleImg[i * 4 + 1];
-      const b = sampleImg[i * 4 + 2];
-      lumSum += 0.299 * r + 0.587 * g + 0.114 * b;
-      // Muted teal/green zone tint (not blinding neon mission green)
-      if (g > r + 16 && g >= b - 10 && g > 85 && g < 215 && r < 145) {
-        mutedGreenPixels++;
-      }
-    }
-    const meanLum = lumSum / totalPixels;
-    const isGreen = mutedGreenPixels / totalPixels > 0.045;
-    colors[anchor.locationId] = isGreen ? 'green' : 'grey';
-
-    const candidates = templates.filter((t) =>
-      isGreen ? t.category === 'gear_set' : t.category === 'grey'
-    );
-
-    // 3. Multi-scale local search around the zone center to handle slight zoom/pan variance
-    let bestName = '';
-    let bestScore = -1;
-    const scales = [0.68, 0.82, 0.96];
-    const offsets = [-0.14, 0, 0.14];
-
-    for (const sc of scales) {
-      const winSize = Math.max(16, Math.round(cropSize * sc));
-      for (const ox of offsets) {
-        for (const oy of offsets) {
-          const wx = Math.max(0, Math.min(W - winSize, Math.round(cx - winSize / 2 + ox * cropSize)));
-          const wy = Math.max(0, Math.min(H - winSize, Math.round(cy - winSize / 2 + oy * cropSize)));
-          patchCtx.clearRect(0, 0, TEMPLATE_SIZE, TEMPLATE_SIZE);
-          patchCtx.drawImage(srcCanvas, wx, wy, winSize, winSize, 0, 0, TEMPLATE_SIZE, TEMPLATE_SIZE);
-          const pd = patchCtx.getImageData(0, 0, TEMPLATE_SIZE, TEMPLATE_SIZE).data;
-
-          const feat = new Float32Array(TEMPLATE_SIZE * TEMPLATE_SIZE);
-          for (let i = 0; i < feat.length; i++) {
-            const r = pd[i * 4];
-            const g = pd[i * 4 + 1];
-            const b = pd[i * 4 + 2];
-            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-            // Suppress small blinding mission pin pixels (>238) and orange DZ gate pins
-            const isOrangePin = r > 180 && g > 70 && g < 150 && b < 70;
-            if (isGreen) {
-              // Isolate muted teal/green gear set silhouette
-              const greenSignal = Math.max(0, g - Math.max(r, b * 0.88));
-              feat[i] = isOrangePin ? 0 : Math.min(65, greenSignal);
-            } else {
-              // Isolate lighter faded grey emblem against darker local terrain
-              if (isOrangePin) {
-                feat[i] = 0;
-              } else if (lum > 235) {
-                feat[i] = 30;
-              } else {
-                feat[i] = Math.max(0, lum - meanLum * 0.96);
-              }
-            }
-          }
-
-          const featNorm = normalizeZeroMeanUnit(feat);
-          const edgeNorm = normalizeZeroMeanUnit(computeSobel(feat, TEMPLATE_SIZE));
-
-          for (const tmpl of candidates) {
-            const score = 0.58 * dot(featNorm, tmpl.alphaNorm) + 0.42 * dot(edgeNorm, tmpl.edgeNorm);
-            if (score > bestScore) {
-              bestScore = score;
-              bestName = tmpl.name;
-            }
-          }
-        }
-      }
-    }
-
-    scores[anchor.locationId] = Number(bestScore.toFixed(3));
-    if (bestName && bestScore >= 0.22) {
-      matches[anchor.locationId] = bestName;
+    resolvedSpots[locationId] = { nx, ny };
+    const single = await matchSingleZoneOnCanvas(srcCanvas, templates, nx, ny);
+    if (single.thumbnail) thumbnails[locationId] = single.thumbnail;
+    scores[locationId] = single.score;
+    colors[locationId] = single.color;
+    if (single.match) {
+      matches[locationId] = single.match;
     }
   }
 
@@ -396,5 +541,6 @@ export async function matchTargetedLootLocally(
     scores,
     colors,
     matchedCount: Object.keys(matches).length,
+    resolvedSpots,
   };
 }
