@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Camera,
   Flame,
@@ -170,6 +171,11 @@ export function DailyTargetedLootModal({
       const ctx = canvas.getContext('2d');
       ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
       stream.getTracks().forEach((t) => t.stop());
+      // Only keep real captured frames (ignore empty 0x0 or blank captures)
+      if (canvas.width <= 0 || canvas.height <= 0) {
+        setFeedback('Could not capture the game frame — press Win+Shift+S and paste (Ctrl+V).');
+        return;
+      }
       const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
       await runScanOnDataUrl(dataUrl);
     } catch {
@@ -235,7 +241,7 @@ export function DailyTargetedLootModal({
     }
   };
 
-  return (
+  const modalNode = (
     <div
       role="dialog"
       aria-modal="true"
@@ -243,10 +249,10 @@ export function DailyTargetedLootModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-2.5"
+      className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center p-3"
     >
-      <div className="w-full max-w-[430px] max-h-[82vh] rounded-md border border-white/15 bg-[#0E121B] shadow-2xl flex flex-col overflow-hidden">
-        {/* Crisp Header (never clipped) */}
+      <div className="w-full max-w-[440px] max-h-[85vh] rounded-md border border-white/15 bg-[#0E121B] shadow-2xl flex flex-col overflow-hidden">
+        {/* Crisp Header (always visible via Portal) */}
         <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[#0A0C12] border-b border-white/10 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <Flame className="w-4 h-4 text-[#FF6B00] shrink-0" aria-hidden="true" />
@@ -264,46 +270,38 @@ export function DailyTargetedLootModal({
           </button>
         </div>
 
-        {/* 1-at-a-Time Priority Map Switcher (D.C. +DZ first, Central Park second, NYC, Brooklyn) */}
-        <div className="grid grid-cols-4 gap-1 p-1.5 bg-[#0A0D14] border-b border-white/10 shrink-0">
-          {UPLOAD_MAP_TABS.map((tab) => {
-            const active = activeMap === tab.id;
-            const locsForTab =
-              tab.id === 'dc'
-                ? TARGETED_LOOT_LOCATIONS.filter((l) => l.group === 'dc' || l.group === 'dz')
-                : TARGETED_LOOT_LOCATIONS.filter((l) => l.group === tab.id);
-            const count = locsForTab.filter((l) => (values[l.id] || '').trim().length > 0).length;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  setActiveMap(tab.id);
-                  setFeedback(null);
-                }}
-                className={`px-1.5 py-1.5 rounded text-center border transition-colors ${
-                  active
-                    ? 'bg-[var(--accent-color)]/20 border-[var(--accent-color)]/70 text-white font-bold'
-                    : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
-                }`}
-              >
-                <div className="text-[9.5px] leading-tight truncate">{tab.label}</div>
-                <div className="text-[8px] font-mono text-slate-400 mt-0.5">
-                  {count > 0 ? `${count}/${locsForTab.length}` : tab.badge}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Capture Step (compact before upload) */}
+        {/* Clean Map Choice Dropdown + Capture Step */}
         <div className="px-3.5 py-2.5 bg-[#131826] border-b border-white/10 space-y-2 shrink-0">
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="daily-loot-map-select"
+              className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 shrink-0"
+            >
+              Map to Upload
+            </label>
+            <select
+              id="daily-loot-map-select"
+              value={activeMap}
+              onChange={(e) => {
+                setActiveMap(e.target.value as UploadMapFocus);
+                setFeedback(null);
+              }}
+              className="flex-1 max-w-[240px] px-2 py-1 rounded bg-[#0A0D14] border border-white/15 text-[11px] font-semibold text-white focus:outline-none focus:border-[var(--accent-color)]"
+            >
+              {UPLOAD_MAP_TABS.map((tab) => (
+                <option key={tab.id} value={tab.id} className="bg-[#0A0D14]">
+                  {tab.badge} · {tab.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div className="text-[10px] text-slate-300 leading-snug">
             Open{' '}
             <strong className="text-white">
               {UPLOAD_MAP_TABS.find((t) => t.id === activeMap)?.label}
             </strong>{' '}
-            in-game (<span className="font-mono text-white px-1 py-0.5 rounded bg-black/40 border border-white/15">R</span>) and capture or paste — edit any slot after.
+            in-game (<span className="font-mono text-white px-1 py-0.5 rounded bg-black/40 border border-white/15">R</span>) then capture, paste (<span className="font-mono text-white">Ctrl+V</span>), or choose a file.
           </div>
           <div className="flex items-center gap-1.5">
             <button
@@ -428,4 +426,6 @@ export function DailyTargetedLootModal({
       </div>
     </div>
   );
+
+  return createPortal(modalNode, document.body);
 }
