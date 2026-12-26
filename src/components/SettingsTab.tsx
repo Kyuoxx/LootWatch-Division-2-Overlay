@@ -155,12 +155,13 @@ export function SettingsTab({
 }: SettingsTabProps) {
   const [showDiagnosticsDev, setShowDiagnosticsDev] = useState(false);
   const adminStatus = useAppAdminStatus();
-  const [devModeEnabled, setDevModeEnabled] = useState<boolean>(() =>
-    isTargetedLootDevMode()
+  const [devModeEnabled, setDevModeEnabled] = useState<boolean>(
+    () => Boolean(settings.mapPinDragEditorEnabled) || isTargetedLootDevMode()
   );
   const [devMapFocus, setDevMapFocus] = useState<UploadMapFocus>('dc');
   const [devCalibrating, setDevCalibrating] = useState(false);
   const [devCalibrateMsg, setDevCalibrateMsg] = useState<string | null>(null);
+  const [showDevCapabilities, setShowDevCapabilities] = useState(false);
   const [cacheClearedMsg, setCacheClearedMsg] = useState(false);
   const [customThemeOpen, setCustomThemeOpen] = useState(
     () => settings.themeAccent === 'custom'
@@ -1282,23 +1283,196 @@ export function SettingsTab({
             </div>
 
             <div className="p-3 rounded bg-[#141720] border border-white/10 space-y-3">
-              {/* Combined Developer Edit Mode Toggle (Maps Drag + Live Content Overrides) */}
-              <div className="flex items-start justify-between gap-2 pb-3 border-b border-white/[0.08]">
-                <div className="space-y-0.5 min-w-0">
-                  <div className="text-[10.5px] font-semibold text-white">
-                    Developer Edit Mode (Maps, Items &amp; Walkthroughs)
+              {/* Single Unified Developer Mode Toggle (Live Editing + WIP Features) */}
+              <div className="space-y-2.5 pb-3 border-b border-white/[0.08]">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="space-y-0.5 min-w-0">
+                    <div
+                      className="relative inline-flex items-center gap-1.5"
+                      onMouseEnter={() => setShowDevCapabilities(true)}
+                      onMouseLeave={() => setShowDevCapabilities(false)}
+                    >
+                      <span
+                        tabIndex={0}
+                        onFocus={() => setShowDevCapabilities(true)}
+                        onBlur={() => setShowDevCapabilities(false)}
+                        className="text-[11px] font-bold text-white cursor-help border-b border-dotted border-white/40 hover:border-[var(--accent-color)] hover:text-[var(--accent-color)] transition-colors"
+                      >
+                        Developer Mode
+                      </span>
+                      <span
+                        className={`px-1.5 py-0.2 rounded text-[8.5px] font-mono font-bold uppercase border ${
+                          devModeEnabled
+                            ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
+                            : 'bg-white/[0.05] border-white/15 text-slate-400'
+                        }`}
+                      >
+                        {devModeEnabled ? 'ON' : 'OFF'}
+                      </span>
+
+                      {showDevCapabilities && (
+                        <div
+                          role="tooltip"
+                          className="absolute left-0 top-full mt-1.5 z-50 w-[290px] rounded-md border border-white/20 bg-[#0B0E16] p-2.5 shadow-2xl space-y-1.5 text-[10px] leading-snug"
+                        >
+                          <div className="text-[9.5px] font-bold uppercase tracking-wider text-[#FF6B00]">
+                            Unlocked while Developer Mode is ON
+                          </div>
+                          <ul className="space-y-1 text-slate-200 list-disc pl-3.5">
+                            <li>
+                              <strong className="text-white">Map Pin Drag &amp; Edit:</strong> Rearrange map markers live &amp; edit marker details.
+                            </li>
+                            <li>
+                              <strong className="text-white">Items &amp; Walkthroughs Editor:</strong> Show Edit buttons on catalog items, builds &amp; guide steps.
+                            </li>
+                            <li>
+                              <strong className="text-white">Targeted Loot Calibrator:</strong> Open the enlarged drag-and-drop window to set fixed zone icon spots.
+                            </li>
+                            <li>
+                              <strong className="text-white">Unfinished / WIP Features:</strong> Preview new tools hidden from regular users until ready for release.
+                            </li>
+                            <li>
+                              <strong className="text-white">Theme &amp; Feed Debuggers:</strong> Force seasonal themes, inspect raw payloads &amp; reset local caches.
+                            </li>
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                    <p className="text-[10px] text-slate-400 leading-snug">
+                      Master switch for live editing, manual rearranging, and unfinished work-in-progress features. Hover <strong className="text-slate-300">Developer Mode</strong> for the full list of abilities.
+                    </p>
                   </div>
-                  <p className="text-[10px] text-slate-400 leading-snug">
-                    One toggle for all live editing: drag map pins into place and show Edit buttons on map markers, items, and walkthrough steps. Writes are locked to authorized Discord admins via Supabase RLS.
-                  </p>
+                  <TacticalSwitch
+                    checked={devModeEnabled}
+                    ariaLabel="Toggle Developer Mode"
+                    onChange={(next) => {
+                      setDevModeEnabled(next);
+                      setTargetedLootDevMode(next);
+                      onUpdateSettings({ mapPinDragEditorEnabled: next });
+                      setDevCalibrateMsg(null);
+                    }}
+                  />
                 </div>
-                <TacticalSwitch
-                  checked={Boolean(settings.mapPinDragEditorEnabled)}
-                  ariaLabel="Developer Edit Mode"
-                  onChange={(next) =>
-                    onUpdateSettings({ mapPinDragEditorEnabled: next })
-                  }
-                />
+
+                {devModeEnabled && (
+                  <div className="p-2.5 rounded bg-black/35 border border-white/10 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                        Developer Tools &amp; WIP Controls
+                      </span>
+                      <span className="text-[9px] font-mono text-emerald-300">
+                        Admin Verified
+                      </span>
+                    </div>
+
+                    {/* Targeted Loot Map Spot Calibrator */}
+                    <div className="space-y-1.5 pb-2 border-b border-white/[0.07]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-semibold text-white">
+                          Drag-and-Drop Loot Map Spots
+                        </span>
+                        <span className="text-[9px] font-mono text-slate-400">
+                          {Object.keys(loadCustomZoneSpots(devMapFocus)).length} saved
+                        </span>
+                      </div>
+                      <p className="text-[9.5px] text-slate-400 leading-snug">
+                        Captures your Mega Map (<span className="font-mono text-white">R</span>) and opens an enlarged window to drag zone pins onto their icons once.
+                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <select
+                          value={devMapFocus}
+                          onChange={(e) => {
+                            setDevMapFocus(e.target.value as UploadMapFocus);
+                            setDevCalibrateMsg(null);
+                          }}
+                          aria-label="Map to calibrate"
+                          className="flex-1 px-2 py-1 rounded bg-[#0A0D14] border border-white/15 text-[10.5px] text-white focus:outline-none focus:border-[#FF6B00]"
+                        >
+                          <option value="dc" className="bg-[#0A0D14]">Washington D.C. (+DZ)</option>
+                          <option value="central_park" className="bg-[#0A0D14]">Central Park</option>
+                          <option value="nyc" className="bg-[#0A0D14]">New York City</option>
+                          <option value="brooklyn" className="bg-[#0A0D14]">Brooklyn</option>
+                        </select>
+                        <button
+                          type="button"
+                          disabled={devCalibrating}
+                          onClick={() => {
+                            void (async () => {
+                              setDevCalibrating(true);
+                              setDevCalibrateMsg(null);
+                              try {
+                                const rawBmp = await invoke<string>('capture_game_screenshot');
+                                const jpeg = await bmpDataUrlToJpeg(rawBmp);
+                                localStorage.setItem(
+                                  CALIBRATOR_PAYLOAD_KEY,
+                                  JSON.stringify({
+                                    mapFocus: devMapFocus,
+                                    screenshot: jpeg,
+                                    spots: loadCustomZoneSpots(devMapFocus),
+                                  })
+                                );
+                                const existing = await WebviewWindow.getByLabel('loot-calibrator');
+                                if (existing) await existing.close();
+                                new WebviewWindow('loot-calibrator', {
+                                  url: '/?window=loot-calibrator',
+                                  title: 'LootWatch — Drag Targeted Loot Spots',
+                                  width: 1240,
+                                  height: 780,
+                                  center: true,
+                                  decorations: true,
+                                  resizable: true,
+                                  alwaysOnTop: true,
+                                });
+                                setDevCalibrateMsg('Opened enlarged calibrator window.');
+                              } catch (err) {
+                                setDevCalibrateMsg(
+                                  err instanceof Error
+                                    ? err.message
+                                    : 'Could not capture The Division 2 window.'
+                                );
+                              } finally {
+                                setDevCalibrating(false);
+                              }
+                            })();
+                          }}
+                          className="px-2.5 py-1 rounded bg-[#FF6B00] text-[#0A0D14] text-[10.5px] font-bold hover:brightness-110 disabled:opacity-50 shrink-0"
+                        >
+                          {devCalibrating ? 'Capturing…' : 'Open Calibrator'}
+                        </button>
+                      </div>
+                      {devCalibrateMsg && (
+                        <p className="text-[9.5px] text-amber-300 leading-snug">{devCalibrateMsg}</p>
+                      )}
+                    </div>
+
+                    {/* Quick Manual Edit & Rearrange Actions */}
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={onForceRefresh}
+                        disabled={isRefreshing}
+                        className="px-2 py-1.5 rounded border border-white/15 bg-white/[0.04] hover:bg-white/[0.09] text-[10px] font-semibold text-slate-200 flex items-center justify-center gap-1 disabled:opacity-50"
+                      >
+                        <RefreshCw className={`w-3 h-3 ${isRefreshing ? 'animate-spin' : ''}`} />
+                        <span>Sync All Feeds</span>
+                      </button>
+                      {onTogglePrototypeMode && (
+                        <button
+                          type="button"
+                          onClick={onTogglePrototypeMode}
+                          className={`px-2 py-1.5 rounded border text-[10px] font-semibold flex items-center justify-center gap-1 ${
+                            prototypeMode
+                              ? 'border-purple-400/55 bg-purple-500/20 text-purple-200'
+                              : 'border-white/15 bg-white/[0.04] hover:bg-white/[0.09] text-slate-200'
+                          }`}
+                        >
+                          <Sparkles className="w-3 h-3" />
+                          <span>Prototype: {prototypeMode ? 'ON' : 'OFF'}</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Seasonal Theme Debugger (Force Preview) */}
@@ -1423,101 +1597,6 @@ export function SettingsTab({
                     )}
                   </div>
                 ))}
-              </div>
-
-              <div className="p-2 rounded bg-black/35 border border-white/[0.07] space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="text-[10.5px] font-semibold text-white">
-                      Developer Mode (Unfinished Features)
-                    </div>
-                    <p className="text-[9.5px] text-slate-400 leading-snug">
-                      Reveals work-in-progress tools &amp; features hidden from regular users until you mark them ready for release.
-                    </p>
-                  </div>
-                  <TacticalSwitch
-                    checked={devModeEnabled}
-                    ariaLabel="Toggle developer mode for unfinished features"
-                    onChange={(next) => {
-                      setDevModeEnabled(next);
-                      setTargetedLootDevMode(next);
-                      setDevCalibrateMsg(null);
-                    }}
-                  />
-                </div>
-
-                {devModeEnabled && (
-                  <div className="pt-2 border-t border-white/10 space-y-1.5">
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-amber-300">
-                      WIP · Drag-and-Drop Loot Map Spots
-                    </div>
-                    <p className="text-[9.5px] text-slate-400 leading-snug">
-                      Captures your open Mega Map (<span className="font-mono text-white">R</span>) and opens an enlarged window where you drag each zone onto its icon once. Saved permanently for daily scans.
-                    </p>
-                    <div className="flex items-center gap-1.5">
-                      <select
-                        value={devMapFocus}
-                        onChange={(e) => setDevMapFocus(e.target.value as UploadMapFocus)}
-                        aria-label="Map to calibrate"
-                        className="flex-1 px-2 py-1 rounded bg-[#0A0D14] border border-white/15 text-[10.5px] text-white focus:outline-none focus:border-[#FF6B00]"
-                      >
-                        <option value="dc" className="bg-[#0A0D14]">Washington D.C. (+DZ)</option>
-                        <option value="central_park" className="bg-[#0A0D14]">Central Park</option>
-                        <option value="nyc" className="bg-[#0A0D14]">New York City</option>
-                        <option value="brooklyn" className="bg-[#0A0D14]">Brooklyn</option>
-                      </select>
-                      <button
-                        type="button"
-                        disabled={devCalibrating}
-                        onClick={() => {
-                          void (async () => {
-                            setDevCalibrating(true);
-                            setDevCalibrateMsg(null);
-                            try {
-                              const rawBmp = await invoke<string>('capture_game_screenshot');
-                              const jpeg = await bmpDataUrlToJpeg(rawBmp);
-                              localStorage.setItem(
-                                CALIBRATOR_PAYLOAD_KEY,
-                                JSON.stringify({
-                                  mapFocus: devMapFocus,
-                                  screenshot: jpeg,
-                                  spots: loadCustomZoneSpots(devMapFocus),
-                                })
-                              );
-                              const existing = await WebviewWindow.getByLabel('loot-calibrator');
-                              if (existing) await existing.close();
-                              new WebviewWindow('loot-calibrator', {
-                                url: '/?window=loot-calibrator',
-                                title: 'LootWatch — Drag Targeted Loot Spots',
-                                width: 1240,
-                                height: 780,
-                                center: true,
-                                decorations: true,
-                                resizable: true,
-                                alwaysOnTop: true,
-                              });
-                              setDevCalibrateMsg('Opened enlarged calibrator window.');
-                            } catch (err) {
-                              setDevCalibrateMsg(
-                                err instanceof Error
-                                  ? err.message
-                                  : 'Could not capture The Division 2 window.'
-                              );
-                            } finally {
-                              setDevCalibrating(false);
-                            }
-                          })();
-                        }}
-                        className="px-2.5 py-1 rounded bg-[#FF6B00] text-[#0A0D14] text-[10.5px] font-bold hover:brightness-110 disabled:opacity-50 shrink-0"
-                      >
-                        {devCalibrating ? 'Capturing…' : 'Open Calibrator'}
-                      </button>
-                    </div>
-                    {devCalibrateMsg && (
-                      <p className="text-[9.5px] text-amber-300 leading-snug">{devCalibrateMsg}</p>
-                    )}
-                  </div>
-                )}
               </div>
 
               <button
