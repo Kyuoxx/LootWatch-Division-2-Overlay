@@ -238,10 +238,13 @@ export function SearchTab({
   const [collapsedAllGroups, setCollapsedAllGroups] = useState<Record<string, boolean>>({});
 
   const toggleAllGroup = (groupId: string) => {
-    setCollapsedAllGroups((prev) => ({
-      ...prev,
-      [groupId]: !prev[groupId],
-    }));
+    setCollapsedAllGroups((prev) => {
+      const current = prev[groupId] ?? groupId !== 'exotic_weapons';
+      return {
+        ...prev,
+        [groupId]: !current,
+      };
+    });
   };
 
   const results = useMemo(() => {
@@ -1187,7 +1190,8 @@ export function SearchTab({
         <div className="space-y-2.5">
           {allCategoryGroups.map((group) => {
             const isSearching = query.trim().length > 0;
-            const isCollapsed = !isSearching && Boolean(collapsedAllGroups[group.id]);
+            const isCollapsed =
+              !isSearching && (collapsedAllGroups[group.id] ?? group.id !== 'exotic_weapons');
             return (
               <section
                 key={group.id}
@@ -1233,7 +1237,7 @@ export function SearchTab({
                         if (subItems.length === 0) return null;
                         const subId = `he_sub_${key}`;
                         const subCollapsed =
-                          !isSearching && Boolean(collapsedAllGroups[subId]);
+                          !isSearching && (collapsedAllGroups[subId] ?? true);
                         return (
                           <div
                             key={subId}
