@@ -1476,6 +1476,7 @@ fn cleanup_legacy_game_watchers() {
 }
 
 #[cfg(target_os = "windows")]
+#[allow(dead_code)]
 fn is_game_launch_trigger_registered() -> bool {
     false
 }
@@ -1492,6 +1493,7 @@ fn unregister_game_launch_trigger_internal(_keep_disabled_marker: bool) -> Resul
 }
 
 #[cfg(target_os = "windows")]
+#[allow(dead_code)]
 fn unregister_game_launch_trigger() -> Result<(), String> {
     cleanup_legacy_game_watchers();
     Ok(())
@@ -3586,7 +3588,7 @@ pub fn run() {
                                 .map(|g| *g)
                                 .unwrap_or(0.0);
                             let max_base_w = (ww * 0.30).round().max(440.0);
-                            let max_allowed_w = max_base_w + ext.max(0.0);
+                            let _max_allowed_w = max_base_w + ext.max(0.0);
                             let max_allowed_h = wh.max(560.0);
                             let locked_base_w = state
                                 .saved_window_bounds

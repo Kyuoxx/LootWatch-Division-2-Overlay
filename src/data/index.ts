@@ -433,6 +433,18 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: 'v1.1.1 — Daily Targeted Loot Capture, Flame Streaks & Smoother Overlay',
+    date: '2026-12-26',
+    highlights: [
+      'Community Daily Targeted Loot & Growing Flame Streaks: Washington D.C. (+ Dark Zones) leads the new Daily Targeted Loot section with a daily reset notification (12:00 AM PST / 08:00 UTC), "Uploaded by <Name>" tagline, and a flame streak badge that grows bigger and brighter the more consecutive days you upload first. Quick swap pills let you view or upload Central Park, New York City, and Brooklyn.',
+      'One-Click Silent Game Screenshot Capture: Click "Capture & Auto-Log Map" inside the uploader to silently grab The Division 2 window with zero monitor picker or browser dialog, preview the map, and review/adjust any zone before publishing.',
+      'Cleaner Collapsible Happening Now Layout: Escalation Targeted Loot is now a collapsible pullout with Caches & Schematics tucked neatly inside its own sub-list, and Daily Targeted Loot right underneath.',
+      'Faster Startup & Instant Search Tab: Lazy-loaded Walkthroughs, collapsed secondary Search category groups by default (cutting initial mount from ~1,500+ rows to ~30 rows), and restored WebView2 hardware compositing to fix grey/blank screens.',
+      'Working Auto-Launch Toggle & Taskbar Fix: Reconnected the "Auto-Launch When The Division 2 Starts" switch cleanly to Windows Startup (--wait-for-game, zero VBS scripts), fixed minimized/taskbar resize locking, and replaced choppy window-shrinking animations with a clean 120ms opacity fade.',
+      'Unified Side-Panel Chrome: Walkthrough Guide, Build Breakdown, and Item Details now share the exact same crisp header bar, and Exotic walkthroughs properly display "Exotic Guide".',
+    ],
+  },
+  {
     version: 'v1.1.0 — Season Track, Exotic Guides, Zone Focus Maps & Defender-Clean Startup',
     date: '2026-12-25',
     highlights: [
