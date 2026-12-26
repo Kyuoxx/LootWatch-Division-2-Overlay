@@ -1622,17 +1622,43 @@ fn register_game_launch_trigger() -> Result<(), String> {
 }
 
 #[tauri::command]
-fn get_game_launch_trigger_enabled() -> bool {
-    is_game_launch_trigger_registered()
+fn get_game_launch_trigger_enabled(app: tauri::AppHandle) -> bool {
+    #[cfg(desktop)]
+    {
+        use tauri_plugin_autostart::ManagerExt;
+        return app.autolaunch().is_enabled().unwrap_or(false);
+    }
+    #[cfg(not(desktop))]
+    {
+        let _ = app;
+        false
+    }
 }
 
 #[tauri::command]
-fn set_game_launch_trigger_enabled(enabled: bool) -> Result<bool, String> {
-    if enabled {
-        register_game_launch_trigger()?;
-        Ok(false)
-    } else {
-        unregister_game_launch_trigger()?;
+fn set_game_launch_trigger_enabled(
+    app: tauri::AppHandle,
+    enabled: bool,
+) -> Result<bool, String> {
+    cleanup_legacy_game_watchers();
+    #[cfg(desktop)]
+    {
+        use tauri_plugin_autostart::ManagerExt;
+        let manager = app.autolaunch();
+        if enabled {
+            manager
+                .enable()
+                .map_err(|e| format!("Failed to enable Windows startup auto-launch: {e}"))?;
+        } else {
+            manager
+                .disable()
+                .map_err(|e| format!("Failed to disable Windows startup auto-launch: {e}"))?;
+        }
+        return Ok(manager.is_enabled().unwrap_or(enabled));
+    }
+    #[cfg(not(desktop))]
+    {
+        let _ = (app, enabled);
         Ok(false)
     }
 }

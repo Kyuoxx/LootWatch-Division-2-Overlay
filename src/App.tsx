@@ -1622,6 +1622,7 @@ function MainOverlayApp() {
       const res = await setGameLaunchTriggerEnabled(enabled);
       if (res.ok) {
         handleUpdateSettings({
+          startWithWindows: res.enabled,
           autoLaunchWithGame: res.enabled,
           autoOpenOnGameStart: res.enabled,
         });

@@ -574,7 +574,7 @@ export function SettingsTab({
                 settings.autoOpenOnGameStart && (
                   <p className="text-[10px] text-emerald-400 leading-snug flex items-center gap-1">
                     <CheckCircle2 className="w-3 h-3 shrink-0" aria-hidden="true" />
-                    <span>LootWatchWatcher active (zero-Admin WMI watcher ready)</span>
+                    <span>Auto-launch active (waits silently in tray for The Division 2)</span>
                   </p>
                 )
               )}
