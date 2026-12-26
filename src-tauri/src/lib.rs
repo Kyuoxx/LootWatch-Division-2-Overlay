@@ -3494,6 +3494,9 @@ pub fn run() {
                         let lw = (new_size.width as f64) / scale;
                         let lh = (new_size.height as f64) / scale;
                         if let Some(main_win) = window.app_handle().get_webview_window("main") {
+                            if main_win.is_minimized().unwrap_or(false) || lw < 120.0 || lh < 120.0 {
+                                return;
+                            }
                             if main_win.is_maximized().unwrap_or(false) {
                                 let _ = main_win.unmaximize();
                             }
