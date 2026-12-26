@@ -908,10 +908,10 @@ export function LootWatchHud({
         settings.reduceAnimations ? 'hud-reduced-motion' : ''
       } ${
         fullViewport
-          ? `w-screen h-screen rounded-r-2xl rounded-l-none border-l-0 will-change-transform transition-[transform,opacity] ${
+          ? `w-screen h-screen rounded-r-2xl rounded-l-none border-l-0 transition-opacity ${
               drawerSlideOpen
-                ? 'translate-x-0 opacity-100 duration-[220ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
-                : '-translate-x-full opacity-0 duration-[150ms] ease-in pointer-events-none'
+                ? 'opacity-100 duration-[140ms] ease-out'
+                : 'opacity-0 duration-[110ms] ease-in pointer-events-none'
             }`
           : `rounded-md transition-[opacity,transform,border-color,box-shadow] duration-[200ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
               isOverlayVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.98] pointer-events-none'

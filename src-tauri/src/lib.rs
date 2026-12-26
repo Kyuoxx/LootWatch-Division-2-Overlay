@@ -903,8 +903,8 @@ fn hide_main_window_with_fade(app: &tauri::AppHandle, window: &WebviewWindow) {
 
     let app_handle = app.clone();
     tauri::async_runtime::spawn(async move {
-        // Wait for the 150ms CSS translate-x retract slide to complete smoothly before hiding
-        tokio::time::sleep(Duration::from_millis(175)).await;
+        // Wait for the 110ms CSS opacity fade to complete smoothly before hiding
+        tokio::time::sleep(Duration::from_millis(125)).await;
         let cur_gen = app_handle
             .state::<OverlayState>()
             .visibility_anim_gen
