@@ -25,6 +25,7 @@ export function DailyTargetedLootBanner({
   const [loaded, setLoaded] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const [activeViewMap, setActiveViewMap] = useState<UploadMapFocus>('dc');
   const [modalInitialMap, setModalInitialMap] = useState<UploadMapFocus>('dc');
   const [dismissed, setDismissed] = useState<boolean>(() => isDailyPromptDismissed());
   const [userId, setUserId] = useState<string | undefined>(undefined);
@@ -60,7 +61,23 @@ export function DailyTargetedLootBanner({
     };
   }, []);
 
-  const showPromptNotification = loaded && !record && !dismissed;
+  const dcEntries = (record?.entries ?? []).filter(
+    (e) => e.areaGroup === 'dc' || e.areaGroup === 'dz'
+  );
+  const showPromptNotification = loaded && dcEntries.length === 0 && !dismissed;
+
+  const VIEW_MAP_PILLS: Array<{ id: UploadMapFocus; label: string }> = [
+    { id: 'dc', label: 'Washington D.C.' },
+    { id: 'central_park', label: 'Central Park' },
+    { id: 'nyc', label: 'New York City' },
+    { id: 'brooklyn', label: 'Brooklyn' },
+  ];
+
+  const activeEntries = (record?.entries ?? []).filter((e) =>
+    activeViewMap === 'dc'
+      ? e.areaGroup === 'dc' || e.areaGroup === 'dz'
+      : e.areaGroup === activeViewMap
+  );
 
   return (
     <>
@@ -143,7 +160,7 @@ export function DailyTargetedLootBanner({
             <span className="text-[11px] font-bold text-white truncate">
               Daily Targeted Loot
             </span>
-            {record ? (
+            {record && dcEntries.length > 0 ? (
               <FlameStreakBadge
                 streak={record.streakCount}
                 uploadedByName={record.uploadedByName}
@@ -151,81 +168,95 @@ export function DailyTargetedLootBanner({
             ) : (
               <span className="text-[9.5px] text-amber-300 font-medium inline-flex items-center gap-1">
                 <Flame className="w-3 h-3" aria-hidden="true" />
-                <span>Waiting for today&apos;s upload</span>
+                <span>Waiting for D.C. upload</span>
               </span>
             )}
           </button>
 
           <button
             type="button"
-            onClick={() => setModalOpen(true)}
+            onClick={() => {
+              setModalInitialMap(activeViewMap);
+              setModalOpen(true);
+            }}
             className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-[9.5px] font-semibold text-slate-200 hover:text-white shrink-0"
           >
             <Upload className="w-2.5 h-2.5" aria-hidden="true" />
-            <span>{record ? 'Update' : 'Upload'}</span>
+            <span>{activeEntries.length > 0 ? 'Update' : 'Upload'}</span>
           </button>
         </div>
 
         {expanded && (
-          <div className="border-t border-white/10 bg-[#0B0F17] p-2 space-y-1.5">
-            {(
-              [
-                { key: 'dc', label: 'Washington D.C. (+ Dark Zones)' },
-                { key: 'central_park', label: 'Central Park' },
-                { key: 'nyc', label: 'NYC / Lower Manhattan' },
-                { key: 'brooklyn', label: 'Brooklyn' },
-              ] as const
-            ).map((grp) => {
-              const items = (record?.entries ?? []).filter((e) =>
-                grp.key === 'dc'
-                  ? e.areaGroup === 'dc' || e.areaGroup === 'dz'
-                  : e.areaGroup === grp.key
-              );
-              return (
-                <div
-                  key={grp.key}
-                  className="rounded border border-white/[0.08] bg-[#121622] px-2 py-1.5 space-y-1"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold text-slate-200 truncate">
-                      {grp.label}
-                    </span>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="text-[9px] font-mono text-slate-400">
-                        {items.length} set
+          <div className="border-t border-white/10 bg-[#0B0F17] p-2 space-y-2">
+            {/* Washington D.C. is primary; pills let you swap to side maps */}
+            <div className="flex items-center gap-1 flex-wrap">
+              {VIEW_MAP_PILLS.map((pill) => {
+                const isSelected = activeViewMap === pill.id;
+                const count = (record?.entries ?? []).filter((e) =>
+                  pill.id === 'dc'
+                    ? e.areaGroup === 'dc' || e.areaGroup === 'dz'
+                    : e.areaGroup === pill.id
+                ).length;
+                return (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => setActiveViewMap(pill.id)}
+                    className={`px-2 py-0.5 rounded border text-[9.5px] font-semibold transition-colors ${
+                      isSelected
+                        ? 'bg-[var(--accent-color)]/20 border-[var(--accent-color)]/60 text-white'
+                        : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {pill.label}
+                    {count > 0 && (
+                      <span className="ml-1 font-mono text-[8.5px] text-slate-300">
+                        ({count})
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setModalInitialMap(grp.key);
-                          setModalOpen(true);
-                        }}
-                        className="text-[9px] font-semibold text-[var(--accent-color)] hover:underline"
-                      >
-                        {items.length > 0 ? 'Update' : 'Upload'}
-                      </button>
-                    </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeEntries.length === 0 ? (
+              <div className="flex items-center justify-between gap-2 px-2 py-2 rounded bg-[#121622] border border-white/[0.07] text-[10px] text-slate-400">
+                <span>
+                  No {VIEW_MAP_PILLS.find((p) => p.id === activeViewMap)?.label} targeted loot uploaded yet.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setModalInitialMap(activeViewMap);
+                    setModalOpen(true);
+                  }}
+                  className="text-[var(--accent-color)] font-semibold hover:underline shrink-0"
+                >
+                  Upload
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-0.5 max-h-60 overflow-y-auto hud-scroll pr-1">
+                {activeEntries.map((entry) => (
+                  <div
+                    key={entry.locationId}
+                    className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-[#141926] border border-white/[0.07] text-[10px]"
+                  >
+                    <span className="text-slate-300 truncate">
+                      {entry.locationName}
+                      {entry.areaGroup === 'dz' && (
+                        <span className="ml-1 text-[8px] font-bold text-rose-300 uppercase">
+                          DZ
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-[var(--accent-color)] font-semibold shrink-0 truncate max-w-[155px]">
+                      {entry.targetLoot}
+                    </span>
                   </div>
-                  {items.length > 0 && (
-                    <div className="grid grid-cols-1 gap-0.5">
-                      {items.map((entry) => (
-                        <div
-                          key={entry.locationId}
-                          className="flex items-center justify-between gap-2 px-1.5 py-0.5 rounded bg-black/25 text-[9.5px]"
-                        >
-                          <span className="text-slate-300 truncate">
-                            {entry.locationName}
-                          </span>
-                          <span className="text-[var(--accent-color)] font-semibold shrink-0 truncate max-w-[155px]">
-                            {entry.targetLoot}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                ))}
+              </div>
+            )}
           </div>
         )}
       </section>

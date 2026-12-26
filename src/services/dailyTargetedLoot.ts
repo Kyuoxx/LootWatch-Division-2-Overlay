@@ -226,8 +226,12 @@ export async function publishTodayTargetedLoot(params: {
         .eq('reset_cycle_id', cycleId)
         .maybeSingle();
 
-      if (!existing) {
-        // First upload of the day — increment this user's flame streak!
+      const hasDcEntries = cleanEntries.some(
+        (e) => e.areaGroup === 'dc' || e.areaGroup === 'dz'
+      );
+
+      if (!existing && hasDcEntries) {
+        // First Washington D.C. upload of the day — increment this user's flame streak!
         const { data: stRow } = await supabase
           .from('targeted_loot_streaks')
           .select('current_streak, longest_streak, last_first_upload_cycle')
@@ -251,7 +255,7 @@ export async function publishTodayTargetedLoot(params: {
           },
           { onConflict: 'user_id' }
         );
-      } else {
+      } else if (existing) {
         streakCount = Number(existing.streak_count || streakCount);
       }
 
