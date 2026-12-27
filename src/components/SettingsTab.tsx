@@ -748,60 +748,87 @@ export function SettingsTab({
               : 'bg-[#13161F] border-white/10'
           }`}
         >
-          <div className="flex items-start justify-between gap-3">
-            <div className="space-y-0.5 min-w-0">
-              <div className="flex items-center gap-2">
-                <h3
-                  className={`text-xs font-semibold ${
-                    prototypeMode ? 'text-purple-200' : 'text-white'
-                  }`}
-                >
-                  Prototype Gear Mode
-                </h3>
-                <span
-                  className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase border ${
-                    prototypeMode
-                      ? 'bg-purple-500/25 border-purple-400/60 text-purple-200'
-                      : 'bg-white/[0.05] border-white/15 text-slate-400'
-                  }`}
-                >
-                  {prototypeMode ? 'On · Purple' : 'Off · Standard'}
-                </span>
-              </div>
-              <p className="text-[10.5px] text-slate-300 leading-relaxed">
-                Switches eligible items in Search and Item Details to display their{' '}
-                <span className="font-semibold text-purple-300">Prototype</span> stats and
-                highlights them in Prototype Purple. Stays enabled across restarts until you
-                turn it off here.
-              </p>
+          <div className="space-y-0.5 min-w-0">
+            <div className="flex items-center gap-2">
+              <h3
+                className={`text-xs font-semibold ${
+                  prototypeMode ? 'text-purple-200' : 'text-white'
+                }`}
+              >
+                Prototype Gear Mode
+              </h3>
+              <span
+                className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase border ${
+                  prototypeMode
+                    ? 'bg-purple-500/25 border-purple-400/60 text-purple-200'
+                    : 'bg-white/[0.05] border-white/15 text-slate-400'
+                }`}
+              >
+                {prototypeMode ? 'Prototype Active' : 'Standard Active'}
+              </span>
             </div>
-            <TacticalSwitch
-              checked={prototypeMode}
-              ariaLabel="Toggle Prototype Gear Mode"
-              onChange={onTogglePrototypeMode}
-            />
+            <p className="text-[10.5px] text-slate-300 leading-relaxed">
+              Click a mode below to switch eligible items in Search and Item Details between standard Lv.40 caps and{' '}
+              <span className="font-semibold text-purple-300">Prototype</span> stats. Stays saved across restarts.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1.5 border-t border-white/[0.08] text-[10px]">
-            <div className="rounded bg-black/25 border border-white/[0.07] px-2.5 py-1.5 space-y-0.5">
-              <div className="font-semibold text-slate-200">
-                Non-Prototype (Standard Lv.40)
+            <button
+              type="button"
+              onClick={() => {
+                if (prototypeMode) onTogglePrototypeMode();
+              }}
+              aria-pressed={!prototypeMode}
+              className={`text-left rounded border px-2.5 py-2 space-y-0.5 transition-all cursor-pointer ${
+                !prototypeMode
+                  ? 'bg-white/[0.08] border-[var(--accent-color)] ring-1 ring-[var(--accent-color)]/40'
+                  : 'bg-black/25 border-white/[0.08] hover:bg-white/[0.05] hover:border-white/25 opacity-75 hover:opacity-100'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-slate-100">
+                  Non-Prototype (Standard Lv.40)
+                </span>
+                {!prototypeMode && (
+                  <span className="px-1 py-0.2 rounded bg-[var(--accent-color)]/20 border border-[var(--accent-color)]/50 text-[8.5px] font-mono font-bold text-[var(--accent-color)] uppercase shrink-0">
+                    Active
+                  </span>
+                )}
               </div>
               <div className="text-slate-400 leading-snug">
                 Normal drop rolls with standard Lv.40 stat caps and default rarity colors
                 (Exotic orange, Gear Set green, Named/High-End gold).
               </div>
-            </div>
-            <div className="rounded bg-purple-950/35 border border-purple-400/35 px-2.5 py-1.5 space-y-0.5">
-              <div className="font-semibold text-purple-300">
-                Prototype Gear (1.5× Ceiling)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (!prototypeMode) onTogglePrototypeMode();
+              }}
+              aria-pressed={prototypeMode}
+              className={`text-left rounded border px-2.5 py-2 space-y-0.5 transition-all cursor-pointer ${
+                prototypeMode
+                  ? 'bg-purple-950/50 border-purple-400 ring-1 ring-purple-400/50'
+                  : 'bg-purple-950/20 border-purple-400/25 hover:bg-purple-950/35 hover:border-purple-400/50 opacity-75 hover:opacity-100'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-purple-200">
+                  Prototype Gear (1.5× Ceiling)
+                </span>
+                {prototypeMode && (
+                  <span className="px-1 py-0.2 rounded bg-purple-500/30 border border-purple-400/60 text-[8.5px] font-mono font-bold text-purple-200 uppercase shrink-0">
+                    Active
+                  </span>
+                )}
               </div>
               <div className="text-purple-100/80 leading-snug">
                 Higher Prototype ceiling rolls (up to 1.5× max cap). Every affected item
                 turns <span className="font-semibold text-purple-200">Prototype Purple</span>{' '}
                 and shows both Prototype &amp; Standard max rolls.
               </div>
-            </div>
+            </button>
           </div>
         </section>
       )}
@@ -1137,32 +1164,17 @@ export function SettingsTab({
                   Reduce Animations (Max FPS)
                 </div>
                 <p className="text-[10px] text-slate-400 leading-snug">
-                  Minimizes transitions and particle pulses for zero-distraction gameplay.
+                  Minimizes transitions, pauses particle pulses, and switches the scrolling bottom reset ticker to a static bar for maximum FPS.
                 </p>
               </div>
               <TacticalSwitch
-                checked={Boolean(settings.reduceAnimations)}
-                ariaLabel="Reduce Animations"
-                onChange={(next) => onUpdateSettings({ reduceAnimations: next })}
+                checked={Boolean(settings.reduceAnimations || settings.staticTimerBar)}
+                ariaLabel="Reduce Animations (Max FPS)"
+                onChange={(next) =>
+                  onUpdateSettings({ reduceAnimations: next, staticTimerBar: next })
+                }
               />
             </div>
-          </div>
-
-          {/* Static Timer Bar (Zero Animation) for maximum FPS */}
-          <div className="flex items-start justify-between gap-3 pt-2.5 border-t border-white/[0.07]">
-            <div className="space-y-0.5 min-w-0">
-              <div className="text-[11px] font-medium text-slate-200">
-                Use Static Timer Bar (Zero Animation)
-              </div>
-              <p className="text-[10px] text-slate-400 leading-snug">
-                Replaces the scrolling bottom reset ticker with a stationary bar for maximum FPS.
-              </p>
-            </div>
-            <TacticalSwitch
-              checked={settings.staticTimerBar}
-              ariaLabel="Use Static Timer Bar (Zero Animation)"
-              onChange={(next) => onUpdateSettings({ staticTimerBar: next })}
-            />
           </div>
 
           {/* Auto-Hide Overlay When Game Is Focused (Default: ON) */}
