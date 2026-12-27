@@ -3171,6 +3171,55 @@ fn close_compare_window(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Opens (or focuses) the enlarged `loot-calibrator` desktop window for drag-and-drop
+/// targeted loot spot calibration (Developer Mode only).
+#[tauri::command]
+fn open_loot_calibrator_window(app: tauri::AppHandle) -> Result<(), String> {
+    if let Some(win) = app.get_webview_window("loot-calibrator") {
+        let _ = win.unminimize();
+        let _ = win.set_size(tauri::LogicalSize::new(1240.0, 780.0));
+        let _ = win.center();
+        win.show()
+            .map_err(|e| format!("Failed to show calibrator window: {e}"))?;
+        let _ = win.set_always_on_top(true);
+        let _ = win.set_focus();
+        return Ok(());
+    }
+
+    let win = WebviewWindowBuilder::new(
+        &app,
+        "loot-calibrator",
+        WebviewUrl::App("index.html?window=loot-calibrator".into()),
+    )
+    .title("LootWatch — Drag Targeted Loot Spots")
+    .inner_size(1240.0, 780.0)
+    .min_inner_size(820.0, 520.0)
+    .center()
+    .resizable(true)
+    .transparent(false)
+    .background_color(Color(5, 6, 8, 255))
+    .decorations(true)
+    .always_on_top(true)
+    .skip_taskbar(false)
+    .focused(true)
+    .build()
+    .map_err(|e| format!("Failed to create calibrator window: {e}"))?;
+
+    let _ = win.show();
+    let _ = win.set_always_on_top(true);
+    let _ = win.set_focus();
+    Ok(())
+}
+
+/// Closes the standalone `loot-calibrator` window cleanly.
+#[tauri::command]
+fn close_loot_calibrator_window(app: tauri::AppHandle) -> Result<(), String> {
+    if let Some(win) = app.get_webview_window("loot-calibrator") {
+        let _ = win.close();
+    }
+    Ok(())
+}
+
 /// Spawns a sleek 340x64 borderless, always-on-top, click-through ReShade-style top-left
 /// notification banner (`label: "reshade-banner"`) at primary monitor (x: 16, y: 16) once
 /// The Division 2's main game window reaches the interactive menu phase.
@@ -4149,7 +4198,9 @@ pub fn run() {
             open_arcade_game_window,
             close_arcade_game_window,
             open_compare_window,
-            close_compare_window
+            close_compare_window,
+            open_loot_calibrator_window,
+            close_loot_calibrator_window
         ])
         .run(tauri::generate_context!())
         .expect("Error while running LootWatch Tauri overlay");

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   RefreshCw,
   Plus,
@@ -11,6 +11,7 @@ import { Division2AutoIcon } from './Division2AutoIcon';
 import { SecretVendorsBanner } from './SecretVendorsBanner';
 import { SeasonTrackBanner } from './SeasonTrackBanner';
 import { DailyTargetedLootBanner } from './DailyTargetedLootBanner';
+import { isTargetedLootDevMode } from '../lib/targetedLootMatcher';
 import type {
   FeedSyncStatus,
   ProtoTrackCache,
@@ -448,8 +449,23 @@ export function HappeningNowTab({
         )}
       </section>
 
-      {/* 3. Daily Targeted Loot (D.C., NYC / Manhattan, Brooklyn & Central Park) */}
-      <DailyTargetedLootBanner compact={compact} />
+      {/* 3. Daily Targeted Loot (WIP — hidden behind Developer Mode until ready for full release) */}
+      <DailyTargetedLootGate compact={compact} />
     </div>
   );
+}
+
+function DailyTargetedLootGate({ compact }: { compact: boolean }) {
+  const [enabled, setEnabled] = useState<boolean>(() => isTargetedLootDevMode());
+  useEffect(() => {
+    const sync = () => setEnabled(isTargetedLootDevMode());
+    window.addEventListener('lw-dev-mode-changed', sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('lw-dev-mode-changed', sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+  if (!enabled) return null;
+  return <DailyTargetedLootBanner compact={compact} />;
 }

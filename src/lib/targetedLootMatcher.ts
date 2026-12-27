@@ -263,6 +263,7 @@ export function isTargetedLootDevMode(): boolean {
 export function setTargetedLootDevMode(enabled: boolean): void {
   try {
     localStorage.setItem(DEV_MODE_STORAGE_KEY, enabled ? '1' : '0');
+    window.dispatchEvent(new CustomEvent('lw-dev-mode-changed', { detail: { enabled } }));
   } catch {
     // ignore
   }

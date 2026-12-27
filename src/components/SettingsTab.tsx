@@ -26,9 +26,9 @@ import {
 } from 'lucide-react';
 import { useAppAdminStatus } from '../lib/contentOverrides';
 import { invoke } from '@tauri-apps/api/core';
-import { WebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { CALIBRATOR_PAYLOAD_KEY } from './LootSpotCalibratorWindow';
 import { bmpDataUrlToJpeg, type UploadMapFocus } from './DailyTargetedLootModal';
+import { supabase } from '../services/supabase';
 import {
   isTargetedLootDevMode,
   loadCustomZoneSpots,
@@ -1411,24 +1411,13 @@ export function SettingsTab({
                                     spots: loadCustomZoneSpots(devMapFocus),
                                   })
                                 );
-                                const existing = await WebviewWindow.getByLabel('loot-calibrator');
-                                if (existing) await existing.close();
-                                new WebviewWindow('loot-calibrator', {
-                                  url: '/?window=loot-calibrator',
-                                  title: 'LootWatch — Drag Targeted Loot Spots',
-                                  width: 1240,
-                                  height: 780,
-                                  center: true,
-                                  decorations: true,
-                                  resizable: true,
-                                  alwaysOnTop: true,
-                                });
+                                await invoke('open_loot_calibrator_window');
                                 setDevCalibrateMsg('Opened enlarged calibrator window.');
                               } catch (err) {
                                 setDevCalibrateMsg(
                                   err instanceof Error
                                     ? err.message
-                                    : 'Could not capture The Division 2 window.'
+                                    : String(err || 'Could not open calibrator window.')
                                 );
                               } finally {
                                 setDevCalibrating(false);
@@ -1437,7 +1426,7 @@ export function SettingsTab({
                           }}
                           className="px-2.5 py-1 rounded bg-[#FF6B00] text-[#0A0D14] text-[10.5px] font-bold hover:brightness-110 disabled:opacity-50 shrink-0"
                         >
-                          {devCalibrating ? 'Capturing…' : 'Open Calibrator'}
+                          {devCalibrating ? 'Opening…' : 'Open Calibrator'}
                         </button>
                       </div>
                       {devCalibrateMsg && (
@@ -1445,36 +1434,14 @@ export function SettingsTab({
                       )}
                     </div>
 
-                    {/* Quick Manual Edit & Rearrange Actions */}
-                    <div className="grid grid-cols-2 gap-1.5">
-                      <button
-                        type="button"
-                        onClick={onForceRefresh}
-                        disabled={isRefreshing}
-                        className="px-2 py-1.5 rounded border border-white/15 bg-white/[0.04] hover:bg-white/[0.09] text-[10px] font-semibold text-slate-200 flex items-center justify-center gap-1 disabled:opacity-50"
-                      >
-                        <RefreshCw className={`w-3 h-3 ${isRefreshing ? 'animate-spin' : ''}`} />
-                        <span>Sync All Feeds</span>
-                      </button>
-                      {onTogglePrototypeMode && (
-                        <button
-                          type="button"
-                          onClick={onTogglePrototypeMode}
-                          className={`px-2 py-1.5 rounded border text-[10px] font-semibold flex items-center justify-center gap-1 ${
-                            prototypeMode
-                              ? 'border-purple-400/55 bg-purple-500/20 text-purple-200'
-                              : 'border-white/15 bg-white/[0.04] hover:bg-white/[0.09] text-slate-200'
-                          }`}
-                        >
-                          <Sparkles className="w-3 h-3" />
-                          <span>Prototype: {prototypeMode ? 'ON' : 'OFF'}</span>
-                        </button>
-                      )}
-                    </div>
+                    {/* Profile Tags Manager (DEV / TESTER) */}
+                    <AdminProfileTagsPanel />
                   </div>
                 )}
               </div>
 
+              {devModeEnabled && (
+                <>
               {/* Seasonal Theme Debugger (Force Preview) */}
               <div className="space-y-2 pb-3 border-b border-white/[0.08]">
                 <div className="flex items-center justify-between gap-2">
@@ -1609,6 +1576,8 @@ export function SettingsTab({
                   {cacheClearedMsg ? 'Local Cache Reset!' : 'Reset Local Cache'}
                 </span>
               </button>
+                </>
+              )}
             </div>
           </section>
           )}
@@ -1635,6 +1604,128 @@ export function SettingsTab({
           )}
         </button>
       </div>
+    </div>
+  );
+}
+
+interface AdminProfileRow {
+  id: string;
+  username: string | null;
+  app_tag: 'DEV' | 'TESTER' | null;
+}
+
+function AdminProfileTagsPanel() {
+  const [rows, setRows] = useState<AdminProfileRow[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+
+  const loadProfiles = async () => {
+    if (!supabase) return;
+    setLoading(true);
+    setStatusMsg(null);
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('id, username, app_tag')
+      .order('username', { ascending: true });
+    if (error) {
+      setStatusMsg(error.message);
+    } else if (data) {
+      setRows(data as AdminProfileRow[]);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    void loadProfiles();
+  }, []);
+
+  const setTag = async (userId: string, nextTag: 'DEV' | 'TESTER' | null) => {
+    if (!supabase) return;
+    setStatusMsg(null);
+    const { error } = await supabase.rpc('admin_set_profile_app_tag', {
+      target_user_id: userId,
+      new_tag: nextTag,
+    });
+    if (error) {
+      setStatusMsg(error.message);
+      return;
+    }
+    setRows((prev) =>
+      prev.map((r) => (r.id === userId ? { ...r, app_tag: nextTag } : r))
+    );
+    setStatusMsg(`Updated tag to ${nextTag ?? 'None'}.`);
+  };
+
+  return (
+    <div className="space-y-1.5 pt-0.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[10px] font-semibold text-white">
+          Profile Tags (DEV / TESTER)
+        </span>
+        <button
+          type="button"
+          onClick={() => void loadProfiles()}
+          disabled={loading}
+          className="text-[9.5px] font-mono text-slate-400 hover:text-white disabled:opacity-50"
+        >
+          {loading ? 'Loading…' : 'Refresh'}
+        </button>
+      </div>
+      <p className="text-[9.5px] text-slate-400 leading-snug">
+        Assign <span className="text-[#FF6B00] font-semibold">DEV</span> or{' '}
+        <span className="text-cyan-300 font-semibold">TESTER</span> badges shown on player profiles.
+      </p>
+      <div className="space-y-1 max-h-40 overflow-y-auto hud-scroll">
+        {rows.map((row) => (
+          <div
+            key={row.id}
+            className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-[#0C1018] border border-white/10"
+          >
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-[10.5px] font-medium text-white truncate">
+                {row.username || 'Agent'}
+              </span>
+              {row.app_tag === 'DEV' && (
+                <span className="px-1 py-0.2 rounded bg-[#FF6B00]/20 border border-[#FF6B00]/50 text-[#FF8C3B] text-[8.5px] font-mono font-bold">
+                  DEV
+                </span>
+              )}
+              {row.app_tag === 'TESTER' && (
+                <span className="px-1 py-0.2 rounded bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-[8.5px] font-mono font-bold">
+                  TESTER
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => void setTag(row.id, row.app_tag === 'TESTER' ? null : 'TESTER')}
+                className={`px-1.5 py-0.5 rounded border text-[9px] font-bold ${
+                  row.app_tag === 'TESTER'
+                    ? 'bg-cyan-500/25 border-cyan-400/60 text-cyan-200'
+                    : 'bg-white/5 border-white/15 text-slate-300 hover:bg-white/10'
+                }`}
+              >
+                Tester
+              </button>
+              <button
+                type="button"
+                onClick={() => void setTag(row.id, row.app_tag === 'DEV' ? null : 'DEV')}
+                className={`px-1.5 py-0.5 rounded border text-[9px] font-bold ${
+                  row.app_tag === 'DEV'
+                    ? 'bg-[#FF6B00]/25 border-[#FF6B00]/60 text-orange-200'
+                    : 'bg-white/5 border-white/15 text-slate-300 hover:bg-white/10'
+                }`}
+              >
+                Dev
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+      {statusMsg && (
+        <p className="text-[9.5px] text-emerald-300 leading-snug">{statusMsg}</p>
+      )}
     </div>
   );
 }

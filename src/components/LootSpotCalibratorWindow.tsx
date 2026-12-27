@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type DragEvent, type PointerEvent } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { invoke } from '@tauri-apps/api/core';
 import { emit } from '@tauri-apps/api/event';
 import { Check, GripVertical, MapPin, RotateCcw, X } from 'lucide-react';
 import { TARGETED_LOOT_LOCATIONS } from '../services/dailyTargetedLoot';
@@ -130,6 +131,12 @@ export function LootSpotCalibratorWindow() {
       await emit('loot-calibrator-updated', { mapFocus });
     } catch {
       // ignore
+    }
+    try {
+      await invoke('close_loot_calibrator_window');
+      return;
+    } catch {
+      // fallback
     }
     try {
       await getCurrentWindow().close();

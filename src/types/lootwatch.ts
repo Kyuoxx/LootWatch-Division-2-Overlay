@@ -223,6 +223,7 @@ export interface AgentProfile {
   favorite_role?: FavoriteRole;
   favorite_weapon?: string;
   favorite_gear?: string;
+  app_tag?: 'DEV' | 'TESTER' | null;
   showcased_build_ids: string[];
   featured_items: FeaturedProfileItem[];
   updated_at?: string;
@@ -299,6 +300,7 @@ export interface FriendRecord {
   favorite_role?: FavoriteRole;
   favorite_weapon?: string;
   favorite_gear?: string;
+  app_tag?: 'DEV' | 'TESTER' | null;
   status: 'accepted' | 'pending';
   is_incoming?: boolean;
 }

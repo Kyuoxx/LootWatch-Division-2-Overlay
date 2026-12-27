@@ -1291,6 +1291,10 @@ export async function fetchProfile(
     favorite_role: loadout.favorite_role ?? fallback.favorite_role,
     favorite_weapon: loadout.favorite_weapon ?? fallback.favorite_weapon,
     favorite_gear: loadout.favorite_gear ?? fallback.favorite_gear,
+    app_tag:
+      finalRow.app_tag === 'DEV' || finalRow.app_tag === 'TESTER'
+        ? finalRow.app_tag
+        : null,
     showcased_build_ids: parseStringList(finalRow.showcased_build_ids),
     featured_items: hydrateFeaturedItems(featuredIds),
   };
