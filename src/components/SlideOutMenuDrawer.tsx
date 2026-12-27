@@ -58,6 +58,62 @@ const ROLE_OPTIONS: Array<{
   },
 ];
 
+import {
+  formatCoopDuration,
+  loadSquadStats,
+  recordCoopTick,
+  type SquadmateCoopStat,
+} from '../lib/squadTracker';
+import { updateProfileBannerMeta } from '../services/supabase';
+
+const BANNER_THEMES: Array<{
+  id: string;
+  label: string;
+  swatch: string;
+  bgClass: string;
+}> = [
+  { id: 'obsidian', label: 'Obsidian', swatch: '#0B0E16', bgClass: 'bg-gradient-to-br from-[#0F131D] to-[#0A0C12]' },
+  { id: 'shd', label: 'SHD Ember', swatch: '#FF6B00', bgClass: 'bg-gradient-to-br from-[#2B1406] via-[#170F0A] to-[#0A0C12]' },
+  { id: 'rogue', label: 'Rogue Crimson', swatch: '#EF4444', bgClass: 'bg-gradient-to-br from-[#2A0B10] via-[#180C10] to-[#0A0C12]' },
+  { id: 'frost', label: 'White Tusk Frost', swatch: '#38BDF8', bgClass: 'bg-gradient-to-br from-[#0B1F30] via-[#0F1622] to-[#090C12]' },
+  { id: 'emerald', label: 'SHD Tech', swatch: '#10B981', bgClass: 'bg-gradient-to-br from-[#08221A] via-[#0C1714] to-[#090C12]' },
+  { id: 'gold', label: 'Division Gold', swatch: '#F59E0B', bgClass: 'bg-gradient-to-br from-[#261B07] via-[#16120B] to-[#090C12]' },
+  { id: 'hunter', label: 'Hunter Violet', swatch: '#A855F7', bgClass: 'bg-gradient-to-br from-[#1E0F2D] via-[#130D1B] to-[#090C12]' },
+];
+
+const PRESET_PINNED_TAGS: string[] = [
+  'DPS Main',
+  'Raid Ready',
+  'Incursion',
+  'DZ Hunter',
+  'Solo',
+  'Speedrunner',
+  'Loot Goblin',
+  'Sherpa',
+  'LFG',
+  'Chill',
+  'Theorycrafter',
+  'Hardcore',
+];
+
+function ProfileAppTagBadge({ tag }: { tag?: 'DEV' | 'TESTER' | null }) {
+  if (tag === 'DEV') {
+    return (
+      <span className="px-1.5 py-0.2 rounded bg-[#FF6B00]/20 border border-[#FF6B00]/60 text-[#FF9447] text-[8.5px] font-mono font-bold uppercase tracking-wider shrink-0">
+        DEV
+      </span>
+    );
+  }
+  if (tag === 'TESTER') {
+    return (
+      <span className="px-1.5 py-0.2 rounded bg-cyan-500/20 border border-cyan-400/55 text-cyan-200 text-[8.5px] font-mono font-bold uppercase tracking-wider shrink-0">
+        TESTER
+      </span>
+    );
+  }
+  return null;
+}
+
 function RoleIcon({ role, className = 'w-3 h-3' }: { role: string; className?: string }) {
   switch (role) {
     case 'Tank':
@@ -206,6 +262,43 @@ export function SlideOutMenuDrawer({
   const [gearQuery, setGearQuery] = useState('');
   const [weaponPickerOpen, setWeaponPickerOpen] = useState(false);
   const [gearPickerOpen, setGearPickerOpen] = useState(false);
+  const [squadStats, setSquadStats] = useState<Record<string, SquadmateCoopStat>>(() =>
+    loadSquadStats()
+  );
+  const [ubisoftDraft, setUbisoftDraft] = useState<string>(profile.ubisoft_connect ?? '');
+  const [bannerTheme, setBannerTheme] = useState<string>(profile.banner_theme ?? 'obsidian');
+  const [pinnedTags, setPinnedTags] = useState<string[]>(profile.pinned_tags ?? []);
+  const [profileSaveMsg, setProfileSaveMsg] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    setUbisoftDraft(profile.ubisoft_connect ?? '');
+  }, [profile.ubisoft_connect]);
+  React.useEffect(() => {
+    if (profile.banner_theme) setBannerTheme(profile.banner_theme);
+  }, [profile.banner_theme]);
+  React.useEffect(() => {
+    if (profile.pinned_tags) setPinnedTags(profile.pinned_tags);
+  }, [profile.pinned_tags]);
+
+  // Automatically record co-op squad sessions when you & accepted friends play Division 2 together.
+  React.useEffect(() => {
+    if (!isLoggedIn || !profile.is_playing_division_2) return;
+    const tick = () => {
+      const playingTogether = friends
+        .filter((f) => f.status === 'accepted' && getFriendPresence(f).isTrulyOnline && f.is_playing_division_2)
+        .map((f) => ({ friendUserId: f.friend_user_id, displayName: f.display_name }));
+      if (playingTogether.length > 0) {
+        setSquadStats(recordCoopTick(playingTogether, 1));
+      }
+    };
+    tick();
+    const id = window.setInterval(tick, 60_000);
+    return () => window.clearInterval(id);
+  }, [isLoggedIn, profile.is_playing_division_2, friends]);
+
+  const activeBannerTheme =
+    BANNER_THEMES.find((t) => t.id === bannerTheme) ?? BANNER_THEMES[0];
+
   const profileStorageKey = `lootwatch_agent_showcase_v1_${profile.id || 'guest'}`;
   const [agentShowcase, setAgentShowcase] = useState<{
     border: string;
@@ -498,7 +591,7 @@ export function SlideOutMenuDrawer({
         {/* Discord Profile Banner Strip (Border frames avatar AND name cleanly) */}
         <div className="p-2.5 border-b border-white/10 shrink-0">
           {isLoggedIn ? (
-            <div className={`space-y-2 rounded-md border-2 p-2.5 bg-black/25 ${activeBorderMeta.ring}`}>
+            <div className={`space-y-2 rounded-md border-2 p-2.5 ${activeBannerTheme.bgClass} ${activeBorderMeta.ring}`}>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 {profile.avatar_url ? (
@@ -516,9 +609,17 @@ export function SlideOutMenuDrawer({
                   </div>
                 )}
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-white truncate">
-                    {profile.display_name}
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="text-xs font-semibold text-white truncate">
+                      {profile.display_name}
+                    </span>
+                    <ProfileAppTagBadge tag={profile.app_tag} />
                   </div>
+                  {(ubisoftDraft.trim() || profile.ubisoft_connect) && (
+                    <div className="text-[9.5px] font-mono text-sky-300/90 truncate">
+                      Ubi: {ubisoftDraft.trim() || profile.ubisoft_connect}
+                    </div>
+                  )}
                   <div
                     className={`text-[10px] truncate flex items-center gap-1.5 ${
                       profile.is_playing_division_2
@@ -565,17 +666,27 @@ export function SlideOutMenuDrawer({
               </button>
             </div>
 
-            {/* Compact read-only Favorites badge (editable inside Customize Profile tab) */}
-            {(agentShowcase.favoriteActivity || agentShowcase.favoriteBuild) && (
-              <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-white/[0.07] text-[9.5px] text-slate-300">
-                <span className="px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/10 truncate max-w-[160px]">
+            {/* Compact read-only Favorites & Pinned Tags badge strip */}
+            {(agentShowcase.favoriteActivity ||
+              agentShowcase.favoriteBuild ||
+              pinnedTags.length > 0) && (
+              <div className="flex flex-wrap items-center gap-1 pt-1 border-t border-white/[0.07] text-[9.5px] text-slate-300">
+                <span className="px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/10 truncate max-w-[155px]">
                   Fav: <strong className="text-white">{agentShowcase.favoriteActivity}</strong>
                 </span>
                 {agentShowcase.favoriteBuild && (
-                  <span className="px-1.5 py-0.5 rounded bg-[var(--accent-color)]/15 border border-[var(--accent-color)]/35 text-[var(--accent-color)] truncate max-w-[150px]">
+                  <span className="px-1.5 py-0.5 rounded bg-[var(--accent-color)]/15 border border-[var(--accent-color)]/35 text-[var(--accent-color)] truncate max-w-[140px]">
                     {agentShowcase.favoriteBuild}
                   </span>
                 )}
+                {pinnedTags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="px-1.5 py-0.5 rounded bg-black/40 border border-white/15 text-[8.5px] font-mono font-semibold text-slate-200"
+                  >
+                    {tag}
+                  </span>
+                ))}
               </div>
             )}
             </div>
@@ -1101,12 +1212,22 @@ export function SlideOutMenuDrawer({
                               />
                             </div>
 
-                            {/* Name + Live Division 2 Activity + Arcade W-L */}
+                            {/* Name + App Tag + Live Division 2 Activity + Arcade W-L + Squad Time */}
                             <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-1.5">
+                              <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className="text-xs font-semibold text-white group-hover:text-[#FF8C3A] transition-colors truncate">
                                   {friend.display_name}
                                 </span>
+                                <ProfileAppTagBadge tag={friend.app_tag} />
+                                {squadStats[friend.friend_user_id]?.minutes > 0 && (
+                                  <span
+                                    title={`Co-op time together: ${squadStats[friend.friend_user_id].sessions} session(s)`}
+                                    className="px-1 py-0.2 rounded bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 font-mono text-[8.5px] font-bold shrink-0"
+                                  >
+                                    {squadStats[friend.friend_user_id].sessions}× ·{' '}
+                                    {formatCoopDuration(squadStats[friend.friend_user_id].minutes)}
+                                  </span>
+                                )}
                                 <span
                                   title={`Queue Arcade Record vs ${friend.display_name}: ${totalWins} Wins, ${totalLosses} Losses`}
                                   className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#0B0E16] border border-white/12 font-mono tabular-nums text-[9px] font-bold shrink-0"
@@ -1115,6 +1236,11 @@ export function SlideOutMenuDrawer({
                                   <span className="text-slate-500">-</span>
                                   <span className="text-amber-400">{totalLosses}L</span>
                                 </span>
+                                {friend.ubisoft_connect && (
+                                  <span className="text-[9px] font-mono text-sky-300/80 truncate">
+                                    Ubi: {friend.ubisoft_connect}
+                                  </span>
+                                )}
                                 {friend.status === 'pending' && (
                                   <span className="text-[9px] font-mono text-amber-300 shrink-0">
                                     {friend.is_incoming ? 'Incoming' : 'Pending'}
@@ -1308,6 +1434,109 @@ export function SlideOutMenuDrawer({
                       </button>
                     ))}
                   </div>
+                </div>
+
+                {/* Custom Banner Theme */}
+                <div className="space-y-1 pt-1 border-t border-white/[0.06]">
+                  <div className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
+                    Banner Theme
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {BANNER_THEMES.map((theme) => (
+                      <button
+                        key={theme.id}
+                        type="button"
+                        onClick={() => {
+                          setBannerTheme(theme.id);
+                          void updateProfileBannerMeta(profile.id, { banner_theme: theme.id });
+                        }}
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9.5px] ${
+                          bannerTheme === theme.id
+                            ? 'bg-white/15 border-white/40 text-white font-semibold'
+                            : 'bg-black/25 border-white/10 text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: theme.swatch }}
+                        />
+                        {theme.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Preset Pinned Tags (up to 3) */}
+                <div className="space-y-1 pt-1 border-t border-white/[0.06]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
+                      Pinned Banner Tags (max 3)
+                    </span>
+                    <span className="text-[9px] font-mono text-slate-500">
+                      {pinnedTags.length}/3
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {PRESET_PINNED_TAGS.map((tag) => {
+                      const active = pinnedTags.includes(tag);
+                      return (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => {
+                            const next = active
+                              ? pinnedTags.filter((t) => t !== tag)
+                              : pinnedTags.length < 3
+                                ? [...pinnedTags, tag]
+                                : [...pinnedTags.slice(1), tag];
+                            setPinnedTags(next);
+                            void updateProfileBannerMeta(profile.id, { pinned_tags: next });
+                          }}
+                          className={`px-1.5 py-0.5 rounded border text-[9px] font-mono transition-colors ${
+                            active
+                              ? 'bg-[var(--accent-color)]/20 border-[var(--accent-color)]/60 text-white font-semibold'
+                              : 'bg-black/25 border-white/10 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          {tag}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Ubisoft Connect Handle */}
+                <div className="space-y-1 pt-1 border-t border-white/[0.06]">
+                  <div className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
+                    Ubisoft Connect Name (In-Game ID)
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={ubisoftDraft}
+                      onChange={(e) => setUbisoftDraft(e.target.value)}
+                      placeholder="Your exact Ubisoft Connect handle..."
+                      className="flex-1 px-2 py-1 rounded bg-black/40 border border-white/15 text-white text-[10px] placeholder:text-slate-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void (async () => {
+                          setProfileSaveMsg(null);
+                          const res = await updateProfileBannerMeta(profile.id, {
+                            ubisoft_connect: ubisoftDraft,
+                          });
+                          setProfileSaveMsg(res.error ? res.error : 'Saved!');
+                        })();
+                      }}
+                      className="px-2.5 py-1 rounded bg-[var(--accent-color)] text-[#0A0D14] text-[10px] font-bold hover:brightness-110 shrink-0"
+                    >
+                      Save
+                    </button>
+                  </div>
+                  {profileSaveMsg && (
+                    <div className="text-[9px] text-emerald-300">{profileSaveMsg}</div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-1.5">

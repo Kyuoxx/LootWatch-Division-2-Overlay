@@ -2210,8 +2210,12 @@ fn sync_discord_rich_presence(app: &tauri::AppHandle, probe_if_game_stopped: boo
                 .discord_activity_state
                 .lock()
                 .map(|g| g.clone())
-                .unwrap_or_else(|_| "Playing The Division 2".to_string());
-            let activity_detail = AUTO_PRESENCE_DISCORD_STATE.to_string();
+                .unwrap_or_else(|_| "In Main Menu".to_string());
+            let activity_detail = state
+                .discord_activity_detail
+                .lock()
+                .map(|g| g.clone())
+                .unwrap_or_default();
 
             let Ok(mut client_guard) = state.discord_rpc_client.lock() else {
                 return;

@@ -224,6 +224,9 @@ export interface AgentProfile {
   favorite_weapon?: string;
   favorite_gear?: string;
   app_tag?: 'DEV' | 'TESTER' | null;
+  ubisoft_connect?: string | null;
+  banner_theme?: string | null;
+  pinned_tags?: string[];
   showcased_build_ids: string[];
   featured_items: FeaturedProfileItem[];
   updated_at?: string;
@@ -301,6 +304,9 @@ export interface FriendRecord {
   favorite_weapon?: string;
   favorite_gear?: string;
   app_tag?: 'DEV' | 'TESTER' | null;
+  ubisoft_connect?: string | null;
+  banner_theme?: string | null;
+  pinned_tags?: string[];
   status: 'accepted' | 'pending';
   is_incoming?: boolean;
 }

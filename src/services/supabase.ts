@@ -1295,6 +1295,9 @@ export async function fetchProfile(
       finalRow.app_tag === 'DEV' || finalRow.app_tag === 'TESTER'
         ? finalRow.app_tag
         : null,
+    ubisoft_connect: finalRow.ubisoft_connect ? String(finalRow.ubisoft_connect) : null,
+    banner_theme: finalRow.banner_theme ? String(finalRow.banner_theme) : null,
+    pinned_tags: parseStringList(finalRow.pinned_tags).slice(0, 3),
     showcased_build_ids: parseStringList(finalRow.showcased_build_ids),
     featured_items: hydrateFeaturedItems(featuredIds),
   };
@@ -1647,6 +1650,17 @@ export async function fetchFriendships(userId: string): Promise<FriendRecord[]> 
       favorite_role: loadout.favorite_role,
       favorite_weapon: loadout.favorite_weapon,
       favorite_gear: loadout.favorite_gear,
+      app_tag:
+        otherProfile?.app_tag === 'DEV' || otherProfile?.app_tag === 'TESTER'
+          ? otherProfile.app_tag
+          : null,
+      ubisoft_connect: otherProfile?.ubisoft_connect
+        ? String(otherProfile.ubisoft_connect)
+        : null,
+      banner_theme: otherProfile?.banner_theme
+        ? String(otherProfile.banner_theme)
+        : null,
+      pinned_tags: parseStringList(otherProfile?.pinned_tags).slice(0, 3),
       status: row.status === 'pending' ? 'pending' : 'accepted',
       is_incoming: !isRequester && row.status === 'pending',
     };
@@ -1733,10 +1747,42 @@ export async function sendFriendRequest(
       favorite_role: targetLoadout.favorite_role,
       favorite_weapon: targetLoadout.favorite_weapon,
       favorite_gear: targetLoadout.favorite_gear,
+      app_tag:
+        target.app_tag === 'DEV' || target.app_tag === 'TESTER'
+          ? target.app_tag
+          : null,
+      ubisoft_connect: target.ubisoft_connect
+        ? String(target.ubisoft_connect)
+        : null,
+      banner_theme: target.banner_theme ? String(target.banner_theme) : null,
+      pinned_tags: parseStringList(target.pinned_tags).slice(0, 3),
       status: 'pending',
       is_incoming: false,
     },
   };
+}
+
+export async function updateProfileBannerMeta(
+  userId: string,
+  meta: {
+    ubisoft_connect?: string | null;
+    banner_theme?: string | null;
+    pinned_tags?: string[];
+  }
+): Promise<{ error?: string }> {
+  if (!supabase || !userId || userId === 'local-agent') return {};
+  const payload: Record<string, unknown> = {};
+  if ('ubisoft_connect' in meta) {
+    payload.ubisoft_connect = meta.ubisoft_connect?.trim() || null;
+  }
+  if ('banner_theme' in meta) {
+    payload.banner_theme = meta.banner_theme?.trim() || null;
+  }
+  if ('pinned_tags' in meta) {
+    payload.pinned_tags = (meta.pinned_tags ?? []).slice(0, 3);
+  }
+  const { error } = await supabase.from('profiles').update(payload).eq('id', userId);
+  return error ? { error: error.message } : {};
 }
 
 export async function acceptFriendRequest(friendshipId: string): Promise<{ error?: string }> {
