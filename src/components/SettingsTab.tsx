@@ -172,6 +172,7 @@ export function SettingsTab({
   const [previewBootToast, setPreviewBootToast] = useState(false);
   const [previewArcadeToast, setPreviewArcadeToast] = useState(false);
   const [previewSquadTierIdx, setPreviewSquadTierIdx] = useState<number | null>(null);
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const [cacheClearedMsg, setCacheClearedMsg] = useState(false);
   const [customThemeOpen, setCustomThemeOpen] = useState(
     () => settings.themeAccent === 'custom'
@@ -756,22 +757,36 @@ export function SettingsTab({
 
 
           <div className="pt-2.5 border-t border-white/[0.07] space-y-2">
-            <button
-              type="button"
-              onClick={onResetDiscordPrompt}
-              className="w-full py-1.5 px-2.5 rounded text-[11px] font-medium bg-white/[0.04] hover:bg-white/[0.08] text-slate-200 border border-white/10 transition-colors"
-            >
-              Show &ldquo;Link Discord&rdquo; Startup Recommendation Again
-            </button>
-
             {onSignOut && (
-              <button
-                type="button"
-                onClick={onSignOut}
-                className="w-full py-1.5 px-2.5 rounded text-[11px] font-semibold bg-rose-500/12 hover:bg-rose-500/22 text-rose-300 border border-rose-500/35 transition-colors"
-              >
-                Sign Out of Discord
-              </button>
+              confirmingSignOut ? (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmingSignOut(false);
+                      onSignOut();
+                    }}
+                    className="flex-1 py-1.5 px-2.5 rounded text-[11px] font-bold bg-rose-500/25 hover:bg-rose-500/35 text-rose-200 border border-rose-400/60 transition-colors"
+                  >
+                    Confirm Sign Out
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingSignOut(false)}
+                    className="py-1.5 px-3 rounded text-[11px] font-semibold bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 border border-white/15 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingSignOut(true)}
+                  className="w-full py-1.5 px-2.5 rounded text-[11px] font-semibold bg-rose-500/12 hover:bg-rose-500/22 text-rose-300 border border-rose-500/35 transition-colors"
+                >
+                  Sign Out of Discord
+                </button>
+              )
             )}
 
           </div>
