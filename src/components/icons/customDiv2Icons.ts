@@ -325,6 +325,18 @@ export const CUSTOM_DIV2_ICONS: Record<string, string> = {
   'yaahl': '/icons/div2/yaahl.png',
   'yaahl gear': '/icons/div2/yaahl_gear.png',
   'zwiadowka sp z o o': '/icons/div2/zwiadowka_sp_z_o_o.png',
+  'ceska': '/icons/div2/ceska_vyroba.png',
+  'ceska vyroba': '/icons/div2/ceska_vyroba.png',
+  'ceska vyroba s r o': '/icons/div2/ceska_vyroba.png',
+  'core strength': '/icons/div2/core_strength.png',
+  'edelweiss': '/icons/div2/edelweiss_gpz.png',
+  'edelweiss gpz': '/icons/div2/edelweiss_gpz.png',
+  'firewall': '/icons/div2/firewall.png',
+  'ortiz reficere': '/icons/div2/ortiz_reficere.png',
+  'walker': '/icons/div2/walker_harris.png',
+  'walker harris': '/icons/div2/walker_harris.png',
+  'walker harris and co': '/icons/div2/walker_harris.png',
+  'walker harris co': '/icons/div2/walker_harris.png',
   // Exact normalized brand & gear set aliases pointing to existing real PNGs
   '5 11 tactical': '/icons/div2/511.png',
   'airaldi holdings': '/icons/div2/airaldi.png',
@@ -504,6 +516,7 @@ function findVerifiedSpecializationIcon(name: string): string | null {
   if (s.includes('sharpshooter')) return '/icons/div2/sharpshooter.png';
   if (s.includes('survivalist')) return '/icons/div2/survivalist.png';
   if (s.includes('demolitionist')) return '/icons/div2/demolitionist.png';
+  if (s.includes('firewall')) return '/icons/div2/firewall.png';
   return null;
 }
 
