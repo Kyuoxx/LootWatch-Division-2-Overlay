@@ -1229,7 +1229,7 @@ export function SlideOutMenuDrawer({
                         SHD Squadmates
                       </h3>
                       <span className="text-[9.5px] text-slate-500">
-                        Tap friend for loadout &amp; Arcade
+                        Tap friend for details
                       </span>
                     </div>
                     {friends.map((friend) => {
@@ -1294,14 +1294,6 @@ export function SlideOutMenuDrawer({
                                     {formatCoopDuration(squadStats[friend.friend_user_id].minutes)}
                                   </span>
                                 )}
-                                <span
-                                  title={`Queue Arcade Record vs ${friend.display_name}: ${totalWins} Wins, ${totalLosses} Losses`}
-                                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#0B0E16] border border-white/12 font-mono tabular-nums text-[9px] font-bold shrink-0"
-                                >
-                                  <span className="text-emerald-400">{totalWins}W</span>
-                                  <span className="text-slate-500">-</span>
-                                  <span className="text-amber-400">{totalLosses}L</span>
-                                </span>
                                 {friend.ubisoft_connect && (
                                   <span className="text-[9px] font-mono text-sky-300/80 truncate">
                                     Ubi: {friend.ubisoft_connect}
@@ -1349,7 +1341,36 @@ export function SlideOutMenuDrawer({
                                 Decline
                               </button>
                             </div>
-                          ) : null}
+                          ) : (
+                            (() => {
+                              const streak = squadStats[friend.friend_user_id]?.streakDays ?? 0;
+                              const flameClass =
+                                streak >= 30
+                                  ? 'w-4 h-4 text-yellow-300 drop-shadow-[0_0_6px_rgba(253,224,71,0.8)]'
+                                  : streak >= 14
+                                    ? 'w-4 h-4 text-rose-400'
+                                    : streak >= 7
+                                      ? 'w-3.5 h-3.5 text-[#FF6B00]'
+                                      : streak >= 3
+                                        ? 'w-3.5 h-3.5 text-orange-400'
+                                        : 'w-3 h-3 text-amber-400';
+                              return (
+                                <span
+                                  title={
+                                    streak > 0
+                                      ? `${streak}-day co-op streak`
+                                      : 'No active co-op streak yet'
+                                  }
+                                  className="px-2 py-1 rounded bg-[#0C0F17] border border-white/12 font-mono tabular-nums text-[10px] font-bold shrink-0 inline-flex items-center gap-1"
+                                >
+                                  <Flame className={flameClass} aria-hidden="true" />
+                                  <span className={streak > 0 ? 'text-white' : 'text-slate-500'}>
+                                    {streak}d
+                                  </span>
+                                </span>
+                              );
+                            })()
+                          )}
                         </div>
                       );
                     })}
