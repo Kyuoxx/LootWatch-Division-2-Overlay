@@ -3252,10 +3252,10 @@ fn spawn_reshade_banner(app: &tauri::AppHandle) -> Result<(), String> {
             let size = main.outer_size().ok()?;
             let right_edge = ((pos.x + size.width as i32) as f64) / scale + 16.0;
             let top_edge = (pos.y as f64) / scale + 16.0;
-            if right_edge + 390.0 <= origin_x + screen_w {
+            if right_edge + 340.0 <= origin_x + screen_w {
                 Some((right_edge, top_edge))
             } else {
-                Some((origin_x + screen_w - 390.0 - 16.0, origin_y + 16.0))
+                Some((origin_x + screen_w - 340.0 - 16.0, origin_y + 16.0))
             }
         })
         .unwrap_or((origin_x + 16.0, origin_y + 16.0));
@@ -3280,7 +3280,7 @@ fn spawn_reshade_banner(app: &tauri::AppHandle) -> Result<(), String> {
 
     if let Some(existing) = app.get_webview_window("reshade-banner") {
         let _ = existing.set_position(Position::Logical(LogicalPosition::new(toast_x, toast_y)));
-        let _ = existing.set_size(Size::Logical(LogicalSize::new(390.0, 78.0)));
+        let _ = existing.set_size(Size::Logical(LogicalSize::new(340.0, 64.0)));
         let _ = existing.set_ignore_cursor_events(true);
         let _ = existing.set_always_on_top(true);
         let _ = apply_native_window_opacity(&existing, 0.97);
@@ -3292,7 +3292,7 @@ fn spawn_reshade_banner(app: &tauri::AppHandle) -> Result<(), String> {
             WebviewUrl::App(banner_url.into()),
         )
         .title("LootWatch is Active")
-        .inner_size(390.0, 78.0)
+        .inner_size(340.0, 64.0)
         .position(toast_x, toast_y)
         .resizable(false)
         .transparent(false)
