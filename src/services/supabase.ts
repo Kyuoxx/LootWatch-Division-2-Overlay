@@ -1785,6 +1785,12 @@ export async function updateProfileBannerMeta(
   return error ? { error: error.message } : {};
 }
 
+export async function deleteSharedBuild(sharedBuildId: string): Promise<{ error?: string }> {
+  if (!supabase || !sharedBuildId) return {};
+  const { error } = await supabase.from('shared_builds').delete().eq('id', sharedBuildId);
+  return error ? { error: error.message } : {};
+}
+
 export async function acceptFriendRequest(friendshipId: string): Promise<{ error?: string }> {
   if (!supabase) return {};
   const { error } = await supabase
