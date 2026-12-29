@@ -3227,17 +3227,38 @@ fn spawn_reshade_banner(app: &tauri::AppHandle) -> Result<(), String> {
         .fetch_add(1, Ordering::SeqCst)
         + 1;
 
-    let (toast_x, toast_y) = app
+    let (origin_x, origin_y, screen_w) = app
         .primary_monitor()
         .ok()
         .flatten()
         .map(|monitor| {
             let scale = monitor.scale_factor().max(1.0);
-            let origin_x = (monitor.position().x as f64) / scale;
-            let origin_y = (monitor.position().y as f64) / scale;
-            (origin_x + 16.0, origin_y + 16.0)
+            (
+                (monitor.position().x as f64) / scale,
+                (monitor.position().y as f64) / scale,
+                (monitor.size().width as f64) / scale,
+            )
         })
-        .unwrap_or((16.0, 16.0));
+        .unwrap_or((0.0, 0.0, 1920.0));
+
+    // When the main overlay is hidden (normal gameplay), dock top-left.
+    // When the main overlay is open, shift cleanly beside its right edge so it never overlaps.
+    let (toast_x, toast_y) = app
+        .get_webview_window("main")
+        .filter(|main| main.is_visible().unwrap_or(false) && !main.is_minimized().unwrap_or(false))
+        .and_then(|main| {
+            let scale = main.scale_factor().unwrap_or(1.0).max(0.5);
+            let pos = main.outer_position().ok()?;
+            let size = main.outer_size().ok()?;
+            let right_edge = ((pos.x + size.width as i32) as f64) / scale + 16.0;
+            let top_edge = (pos.y as f64) / scale + 16.0;
+            if right_edge + 390.0 <= origin_x + screen_w {
+                Some((right_edge, top_edge))
+            } else {
+                Some((origin_x + screen_w - 390.0 - 16.0, origin_y + 16.0))
+            }
+        })
+        .unwrap_or((origin_x + 16.0, origin_y + 16.0));
 
     let app_version = app.package_info().version.to_string();
     let hotkey_label = app
