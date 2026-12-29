@@ -44,8 +44,13 @@ body,
   color: var(--theme-text, #F1F5F9);
 }
 
-.hud-theme-shell > header {
+.hud-theme-shell > header,
+.hud-theme-shell header {
   background: var(--theme-header-bg, transparent);
+}
+
+.hud-theme-shell header.lw-plain-header {
+  background: #0A0C12 !important;
 }
 
 .hud-light {

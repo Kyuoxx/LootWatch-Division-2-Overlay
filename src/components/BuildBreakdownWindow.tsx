@@ -246,7 +246,7 @@ export function BuildBreakdownWindow({
       <header
         data-tauri-drag-region={!embedded ? true : undefined}
         onMouseDown={!embedded ? onMouseDownDrag : undefined}
-        className={`flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-white/10 shrink-0 bg-[#0A0C12] ${
+        className={`lw-plain-header flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-white/10 shrink-0 bg-[#0A0C12] ${
           embedded ? '' : 'select-none cursor-grab active:cursor-grabbing'
         }`}
       >
