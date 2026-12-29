@@ -300,6 +300,55 @@ export function SlideOutMenuDrawer({
   const activeBannerTheme =
     BANNER_THEMES.find((t) => t.id === bannerTheme) ?? BANNER_THEMES[0];
 
+  const activityMinutesKey = `lootwatch_activity_minutes_v1_${profile.id || 'guest'}`;
+  const [activityMinutes, setActivityMinutes] = useState<Record<string, number>>(() => {
+    try {
+      const raw = localStorage.getItem(activityMinutesKey);
+      return raw ? (JSON.parse(raw) as Record<string, number>) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  // Automatically log minutes spent in each real detected in-game activity
+  React.useEffect(() => {
+    if (!isLoggedIn || !profile.is_playing_division_2) return;
+    const raw = (discordActivityStatus || '').trim();
+    if (
+      !raw ||
+      /^(offline|paused|in main menu|idle|waiting|in app|afk|playing the division 2|matchmaking queue)/i.test(
+        raw
+      )
+    ) {
+      return;
+    }
+    const tick = () => {
+      setActivityMinutes((prev) => {
+        const next = { ...prev, [raw]: (prev[raw] ?? 0) + 1 };
+        try {
+          localStorage.setItem(activityMinutesKey, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    };
+    const id = window.setInterval(tick, 60_000);
+    return () => window.clearInterval(id);
+  }, [isLoggedIn, profile.is_playing_division_2, discordActivityStatus, activityMinutesKey]);
+
+  const topTrackedActivity = useMemo(() => {
+    let bestName = '';
+    let bestMins = 0;
+    for (const [name, mins] of Object.entries(activityMinutes)) {
+      if (mins > bestMins) {
+        bestName = name;
+        bestMins = mins;
+      }
+    }
+    return bestName ? { name: bestName, minutes: bestMins } : null;
+  }, [activityMinutes]);
+
   const profileStorageKey = `lootwatch_agent_showcase_v1_${profile.id || 'guest'}`;
   const [agentShowcase, setAgentShowcase] = useState<{
     border: string;
@@ -667,20 +716,16 @@ export function SlideOutMenuDrawer({
               </button>
             </div>
 
-            {/* Compact read-only Favorites & Pinned Tags badge strip */}
-            {(agentShowcase.favoriteActivity || pinnedTags.length > 0) && (
+            {/* Compact read-only Auto-Tracked Favorite Activity badge */}
+            {topTrackedActivity && (
               <div className="flex flex-wrap items-center gap-1 pt-1 border-t border-white/[0.07] text-[9.5px] text-slate-300">
-                <span className="px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/10 truncate max-w-[180px]">
-                  Fav: <strong className="text-white">{agentShowcase.favoriteActivity}</strong>
-                </span>
-                {pinnedTags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="px-1.5 py-0.5 rounded bg-black/40 border border-white/15 text-[8.5px] font-mono font-semibold text-slate-200"
-                  >
-                    {tag}
+                <span className="px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/10 truncate max-w-[240px]">
+                  Most Played:{' '}
+                  <strong className="text-white">{topTrackedActivity.name}</strong>{' '}
+                  <span className="font-mono text-emerald-300">
+                    ({formatCoopDuration(topTrackedActivity.minutes)})
                   </span>
-                ))}
+                </span>
               </div>
             )}
             </div>
@@ -1475,24 +1520,27 @@ export function SlideOutMenuDrawer({
                   )}
                 </div>
 
-                <label className="block space-y-1 min-w-0 pt-0.5">
-                  <span className="text-[9.5px] uppercase tracking-wider text-slate-400 font-semibold">
-                    Favorite Activity
+                <div className="space-y-1 pt-0.5">
+                  <span className="block text-[9.5px] uppercase tracking-wider text-slate-400 font-semibold">
+                    Most Played Activity (Auto-Tracked)
                   </span>
-                  <select
-                    value={agentShowcase.favoriteActivity}
-                    onChange={(e) =>
-                      updateShowcase({ favoriteActivity: e.target.value })
-                    }
-                    className="w-full px-2 py-1.5 rounded bg-black/45 border border-white/15 text-white text-[10.5px] focus:outline-none focus:border-[var(--accent-color)]"
-                  >
-                    {ACTIVITY_OPTIONS.map((act) => (
-                      <option key={act} value={act} className="bg-[#111520]">
-                        {act}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  <div className="px-2.5 py-1.5 rounded bg-black/40 border border-white/10 flex items-center justify-between gap-2 text-[10.5px]">
+                    {topTrackedActivity ? (
+                      <>
+                        <span className="font-semibold text-white truncate">
+                          {topTrackedActivity.name}
+                        </span>
+                        <span className="font-mono text-[9.5px] text-emerald-300 shrink-0">
+                          {formatCoopDuration(topTrackedActivity.minutes)}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-slate-500 italic text-[10px]">
+                        Automatically tracked from your real Division 2 playtime…
+                      </span>
+                    )}
+                  </div>
+                </div>
               </section>
 
               {/* 2. Banner Appearance (Borders & Themes) */}
@@ -1563,46 +1611,7 @@ export function SlideOutMenuDrawer({
                 </div>
               </section>
 
-              {/* 3. Pinned Banner Tags (exact 4×3 grid) */}
-              <section className="p-3 rounded-md bg-[#111520] border border-white/10 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-white tracking-wide">
-                    Pinned Banner Tags
-                  </span>
-                  <span className="px-1.5 py-0.5 rounded bg-black/40 border border-white/10 text-[9px] font-mono text-slate-300">
-                    {pinnedTags.length}/3 selected
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {PRESET_PINNED_TAGS.map((tag) => {
-                    const active = pinnedTags.includes(tag);
-                    return (
-                      <button
-                        key={tag}
-                        type="button"
-                        onClick={() => {
-                          const next = active
-                            ? pinnedTags.filter((t) => t !== tag)
-                            : pinnedTags.length < 3
-                              ? [...pinnedTags, tag]
-                              : [...pinnedTags.slice(1), tag];
-                          setPinnedTags(next);
-                          void updateProfileBannerMeta(profile.id, { pinned_tags: next });
-                        }}
-                        className={`px-2 py-1.5 rounded border text-[9.5px] font-mono transition-colors text-center truncate ${
-                          active
-                            ? 'bg-[var(--accent-color)]/20 border-[var(--accent-color)]/65 text-white font-semibold'
-                            : 'bg-black/30 border-white/10 text-slate-400 hover:text-white hover:border-white/25'
-                        }`}
-                      >
-                        {tag}
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-
-              {/* 4. Recent Activities (Auto-Logged) */}
+              {/* 3. Recent Activities (Auto-Logged) */}
               <section className="p-3 rounded-md bg-[#111520] border border-white/10 space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold text-white tracking-wide">
