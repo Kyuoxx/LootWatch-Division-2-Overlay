@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Flame,
   X,
   Users,
   UserCog,
@@ -1018,15 +1019,49 @@ export function SlideOutMenuDrawer({
                               </div>
                             </div>
 
-                            <div className="px-2 py-1 rounded bg-[#0C0F17] border border-white/12 font-mono tabular-nums text-[10.5px] font-bold shrink-0">
-                              <span className="text-emerald-400">{totalW}W</span>
-                              <span className="text-slate-500"> - </span>
-                              <span className="text-amber-400">{totalL}L</span>
-                            </div>
+                            {(() => {
+                              const st = squadStats[selectedFriend.friend_user_id];
+                              const streak = st?.streakDays ?? 0;
+                              const flameClass =
+                                streak >= 30
+                                  ? 'w-4 h-4 text-yellow-300 drop-shadow-[0_0_6px_rgba(253,224,71,0.8)]'
+                                  : streak >= 14
+                                    ? 'w-4 h-4 text-rose-400'
+                                    : streak >= 7
+                                      ? 'w-3.5 h-3.5 text-[#FF6B00]'
+                                      : streak >= 3
+                                        ? 'w-3.5 h-3.5 text-orange-400'
+                                        : 'w-3 h-3 text-amber-400';
+                              return (
+                                <div
+                                  title={
+                                    streak > 0
+                                      ? `${streak}-day co-op streak`
+                                      : 'No active co-op streak yet'
+                                  }
+                                  className="px-2 py-1 rounded bg-[#0C0F17] border border-white/12 font-mono tabular-nums text-[10.5px] font-bold shrink-0 inline-flex items-center gap-1"
+                                >
+                                  <Flame className={flameClass} aria-hidden="true" />
+                                  <span className={streak > 0 ? 'text-white' : 'text-slate-500'}>
+                                    {streak}d
+                                  </span>
+                                </div>
+                              );
+                            })()}
                           </div>
 
-                          {/* Clean Recent Activity bar */}
-                          <div className="pt-1.5 border-t border-white/[0.07] text-[10px]">
+                          {/* Arcade Record + Recent Activity rows */}
+                          <div className="pt-1.5 border-t border-white/[0.07] space-y-1.5 text-[10px]">
+                            <div className="px-2.5 py-1.5 rounded bg-[#0C101A] border border-white/10 min-w-0 flex items-center justify-between gap-2">
+                              <span className="text-[8.5px] uppercase tracking-wider text-slate-400 font-semibold shrink-0">
+                                Arcade Record
+                              </span>
+                              <span className="font-mono tabular-nums text-[10.5px] font-bold shrink-0">
+                                <span className="text-emerald-400">{totalW}W</span>
+                                <span className="text-slate-500"> - </span>
+                                <span className="text-amber-400">{totalL}L</span>
+                              </span>
+                            </div>
                             <div className="px-2.5 py-1.5 rounded bg-[#0C101A] border border-white/10 min-w-0 flex items-center justify-between gap-2">
                               <span className="text-[8.5px] uppercase tracking-wider text-slate-400 font-semibold shrink-0">
                                 Recent Activity
