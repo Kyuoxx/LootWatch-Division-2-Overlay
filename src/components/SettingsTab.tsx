@@ -6,6 +6,7 @@ import { SquadLinkupToast } from './SquadLinkupToast';
 import { scanAndUpdateLivePresence } from '../services/presenceScanner';
 import {
   Palette,
+  Radio,
   RefreshCw,
   Sliders,
   Code2,
@@ -595,8 +596,73 @@ export function SettingsTab({
             </div>
           </div>
 
+          {/* Auto-Hide Overlay When Game Is Focused (Default: ON) */}
+          <div className="flex items-start justify-between gap-3 pt-2.5 border-t border-white/[0.07]">
+            <div className="space-y-0.5 min-w-0">
+              <div className="text-[11px] font-medium text-slate-200">
+                Auto-Hide Overlay When Game Is Focused
+              </div>
+              <p className="text-[10px] text-slate-400 leading-snug">
+                Smoothly hides LootWatch when clicking back into The Division 2 (paused during Alt+K HUD lock; press{' '}
+                <span className="font-mono text-slate-300">{settings.toggleHotkey}</span> to return).
+              </p>
+            </div>
+            <TacticalSwitch
+              checked={settings.autoHideOnGameFocus}
+              ariaLabel="Auto-Hide Overlay When Game Is Focused"
+              onChange={(next) => onUpdateSettings({ autoHideOnGameFocus: next })}
+            />
+          </div>
+
+          {/* When The Division 2 Closes: Close App Completely (Default) vs Hide to System Tray */}
+          <div className="space-y-1.5 pt-2.5 border-t border-white/[0.07]">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-[11px] font-medium text-slate-200">
+                When The Division 2 Closes
+              </div>
+              <span className="font-mono text-[9.5px] text-slate-400">
+                3s after exit
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {(
+                [
+                  { id: 'exit', label: 'Close App Completely' },
+                  { id: 'hide', label: 'Hide to System Tray' },
+                ] as Array<{ id: GameExitAction; label: string }>
+              ).map((opt) => {
+                const active = settings.onGameExitAction === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() =>
+                      onUpdateSettings({ onGameExitAction: opt.id })
+                    }
+                    className={`px-2 py-1.5 rounded border text-[10.5px] font-medium transition-colors text-center ${
+                      active
+                        ? 'bg-[var(--accent-color)]/18 border-[var(--accent-color)] text-white font-semibold'
+                        : 'bg-black/30 border-white/10 text-slate-300 hover:border-white/25 hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Discord (All Discord controls grouped together) */}
+      <section className="space-y-2">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
+          <Radio className="w-3.5 h-3.5 text-indigo-400" aria-hidden="true" />
+          <span>Discord</span>
+        </div>
+        <div className="p-3 rounded bg-[#141720] border border-white/10 space-y-3">
           {/* Discord Rich Presence Activity (Default: ON) + Application ID & Live Status */}
-          <div className="space-y-2.5 pt-2.5 border-t border-white/[0.07]">
+          <div className="space-y-2.5 ">
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1 min-w-0">
                 <div className="flex items-center flex-wrap gap-1.5">
@@ -688,42 +754,8 @@ export function SettingsTab({
             )}
           </div>
 
-          {/* When The Division 2 Closes: Close App Completely (Default) vs Hide to System Tray */}
-          <div className="space-y-1.5 pt-2.5 border-t border-white/[0.07]">
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-[11px] font-medium text-slate-200">
-                When The Division 2 Closes
-              </div>
-              <span className="font-mono text-[9.5px] text-slate-400">
-                3s after exit
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-1.5">
-              {(
-                [
-                  { id: 'exit', label: 'Close App Completely' },
-                  { id: 'hide', label: 'Hide to System Tray' },
-                ] as Array<{ id: GameExitAction; label: string }>
-              ).map((opt) => {
-                const active = settings.onGameExitAction === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() =>
-                      onUpdateSettings({ onGameExitAction: opt.id })
-                    }
-                    className={`px-2 py-1.5 rounded border text-[10.5px] font-medium transition-colors text-center ${
-                      active
-                        ? 'bg-[var(--accent-color)]/18 border-[var(--accent-color)] text-white font-semibold'
-                        : 'bg-black/30 border-white/10 text-slate-300 hover:border-white/25 hover:text-white'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
+
+          <div className="pt-2.5 border-t border-white/[0.07] space-y-2">
             <button
               type="button"
               onClick={onResetDiscordPrompt}
@@ -741,6 +773,7 @@ export function SettingsTab({
                 Sign Out of Discord
               </button>
             )}
+
           </div>
         </div>
       </section>
@@ -843,7 +876,7 @@ export function SettingsTab({
       <section className="space-y-2">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
           <Palette className="w-3.5 h-3.5 text-[var(--accent-color)]" />
-          <span>Themes &amp; Display</span>
+          <span>Customization &amp; Display</span>
         </div>
 
         <div className="p-3 rounded bg-[#141720] border border-white/10 space-y-3.5">
@@ -1183,23 +1216,6 @@ export function SettingsTab({
             </div>
           </div>
 
-          {/* Auto-Hide Overlay When Game Is Focused (Default: ON) */}
-          <div className="flex items-start justify-between gap-3 pt-2.5 border-t border-white/[0.07]">
-            <div className="space-y-0.5 min-w-0">
-              <div className="text-[11px] font-medium text-slate-200">
-                Auto-Hide Overlay When Game Is Focused
-              </div>
-              <p className="text-[10px] text-slate-400 leading-snug">
-                Smoothly hides LootWatch when clicking back into The Division 2 (paused during Alt+K HUD lock; press{' '}
-                <span className="font-mono text-slate-300">{settings.toggleHotkey}</span> to return).
-              </p>
-            </div>
-            <TacticalSwitch
-              checked={settings.autoHideOnGameFocus}
-              ariaLabel="Auto-Hide Overlay When Game Is Focused"
-              onChange={(next) => onUpdateSettings({ autoHideOnGameFocus: next })}
-            />
-          </div>
         </div>
       </section>
 
@@ -1282,13 +1298,7 @@ export function SettingsTab({
                 />
               </label>
 
-              <button
-                type="button"
-                onClick={onResetDiscordPrompt}
-                className="w-full py-1.5 px-2.5 rounded text-[11px] font-medium bg-white/[0.05] hover:bg-white/[0.1] text-slate-200 border border-white/10 text-left"
-              >
-                Show &quot;Link Discord&quot; Startup Recommendation Again
-              </button>
+  
             </div>
           </section>
 
