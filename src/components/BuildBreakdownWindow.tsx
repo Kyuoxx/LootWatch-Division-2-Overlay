@@ -252,45 +252,14 @@ export function BuildBreakdownWindow({
       >
         <div
           data-tauri-drag-region={!embedded ? true : undefined}
-          className={`flex items-center gap-2.5 min-w-0 ${!embedded ? 'pointer-events-none' : ''}`}
+          className={`flex items-center gap-2 min-w-0 ${!embedded ? 'pointer-events-none' : ''}`}
         >
-          <Division2AutoIcon
-            name={build.specialization}
-            category="specialization"
-            size="sm"
-          />
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <h1
-                className="text-sm font-bold text-white tracking-tight truncate"
-                style={{ fontFamily: 'var(--font-display)' }}
-              >
-                {build.name}
-              </h1>
-              {build.is_showcased && (
-                <Star className="w-3 h-3 text-[var(--accent-color)] shrink-0" />
-              )}
-            </div>
-            <div className="text-[10px] text-slate-400 flex items-center gap-1.5 truncate">
-              <span className="text-[var(--accent-color)] font-semibold">
-                {build.role}
-              </span>
-              <span>·</span>
-              <span>{build.specialization}</span>
-              <span>·</span>
-              <span className="font-mono tabular-nums">
-                <span className="text-red-400">{build.core_red}R</span>/
-                <span className="text-sky-400">{build.core_blue}B</span>/
-                <span className="text-amber-300">{build.core_yellow}Y</span>
-              </span>
-              {build.mode_tag && (
-                <>
-                  <span>·</span>
-                  <span className="text-slate-300 truncate">{build.mode_tag}</span>
-                </>
-              )}
-            </div>
-          </div>
+          <span
+            className="text-xs font-bold tracking-wider uppercase text-slate-200 truncate"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            Build Breakdown
+          </span>
         </div>
 
         <div

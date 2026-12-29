@@ -185,14 +185,12 @@ export function WalkthroughPopoutWindow({
             className="w-4 h-4 text-[var(--accent-color)] shrink-0"
             aria-hidden="true"
           />
-          <div className="min-w-0 leading-tight">
-            <div className="text-[12px] font-bold text-white truncate">
-              {guide.title}
-            </div>
-            <div className="text-[10px] text-slate-400 truncate">
-              {categoryLabel} · {guide.area}
-            </div>
-          </div>
+          <span
+            className="text-xs font-bold tracking-wider uppercase text-slate-200 truncate"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            {categoryLabel}
+          </span>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
