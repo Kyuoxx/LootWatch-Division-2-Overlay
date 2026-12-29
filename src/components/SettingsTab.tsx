@@ -83,6 +83,7 @@ interface SettingsTabProps {
   onForceRefresh: () => void;
   isRefreshing: boolean;
   onResetDiscordPrompt: () => void;
+  onSignOut?: () => void;
   onClearCache: () => void;
   onOpenChangelog: () => void;
   onOpenSetupWizard: () => void;
@@ -146,6 +147,7 @@ export function SettingsTab({
   onForceRefresh,
   isRefreshing,
   onResetDiscordPrompt,
+  onSignOut,
   onClearCache,
   onOpenChangelog,
   onOpenSetupWizard,
@@ -722,6 +724,23 @@ export function SettingsTab({
                 );
               })}
             </div>
+            <button
+              type="button"
+              onClick={onResetDiscordPrompt}
+              className="w-full py-1.5 px-2.5 rounded text-[11px] font-medium bg-white/[0.04] hover:bg-white/[0.08] text-slate-200 border border-white/10 transition-colors"
+            >
+              Show &ldquo;Link Discord&rdquo; Startup Recommendation Again
+            </button>
+
+            {onSignOut && (
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="w-full py-1.5 px-2.5 rounded text-[11px] font-semibold bg-rose-500/12 hover:bg-rose-500/22 text-rose-300 border border-rose-500/35 transition-colors"
+              >
+                Sign Out of Discord
+              </button>
+            )}
           </div>
         </div>
       </section>

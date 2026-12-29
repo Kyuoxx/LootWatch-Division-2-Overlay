@@ -1328,6 +1328,7 @@ export function LootWatchHud({
                   onForceRefresh={onForceRefresh}
                   isRefreshing={isRefreshing}
                   onResetDiscordPrompt={onResetDiscordPrompt}
+                  onSignOut={onSignOut}
                   onOpenSetupWizard={onOpenSetupWizard}
                   prototypeMode={prototypeMode}
                   onTogglePrototypeMode={handleTogglePrototypeMode}

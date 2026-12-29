@@ -157,7 +157,7 @@ const POLAR_ENABLED_STORAGE_KEY = 'lootwatch_polar_light_enabled';
 const MAP_FILTER_STATE_STORAGE_KEY = 'lootwatch_map_filter_state';
 
 const MIN_ZOOM = 1.0;
-const MAX_ZOOM = 4.0;
+const MAX_ZOOM = 10.0;
 const ZOOM_STEP = 0.35;
 
 /** Exact percentage coordinates & landmarks for all 20 Polar Light Event Polarizers. */
@@ -933,6 +933,15 @@ export function MapsTab({
   const adminStatus = useAppAdminStatus();
   const contentOverrides = useContentOverrides();
   const [zoomUi, setZoomUi] = useState(1);
+  const [markerScale, setMarkerScale] = useState<number>(() => {
+    try {
+      const raw = Number(localStorage.getItem('lootwatch_map_marker_scale_v1'));
+      if (Number.isFinite(raw) && raw >= 0.35 && raw <= 1.6) return raw;
+    } catch {
+      // ignore
+    }
+    return 1;
+  });
   const [isPanning, setIsPanning] = useState(false);
   const [imgLoadedSize, setImgLoadedSize] = useState<{ w: number; h: number } | null>(null);
 
@@ -1314,6 +1323,8 @@ export function MapsTab({
   const draftOverridesRef = useRef(draftOverrides);
   draftOverridesRef.current = draftOverrides;
   const dragEditorActiveRef = useRef(dragEditorActive);
+  const markerScaleRef = useRef(markerScale);
+  markerScaleRef.current = markerScale;
   dragEditorActiveRef.current = dragEditorActive;
   const cloudMapIdRef = useRef(activeMap.cloudMapId);
   cloudMapIdRef.current = activeMap.cloudMapId;
@@ -1448,9 +1459,11 @@ export function MapsTab({
     const zoomFactor = Math.min(1, Math.max(0, (z - MIN_ZOOM) / (MAX_ZOOM - MIN_ZOOM)));
     const densityTierBase =
       pins.length > 400 ? 3.8 : pins.length > 120 ? 5.2 : pins.length > 50 ? 6.5 : 7.8;
-    const baseScreenRadius = miniMode
-      ? densityTierBase + zoomFactor * 2.5
-      : densityTierBase + zoomFactor * 3.5;
+    const baseScreenRadius =
+      (miniMode
+        ? densityTierBase + zoomFactor * 2.5
+        : densityTierBase + zoomFactor * 3.5) *
+      Math.max(0.35, Math.min(1.6, markerScaleRef.current));
     const pxScale = Math.max(0.05, displayPerCanvas * scale);
     const r = Math.max(1.5, baseScreenRadius / pxScale);
     const outlineW = Math.max(0.6, (pins.length > 400 ? 0.9 : 1.35) / pxScale);
@@ -2721,6 +2734,36 @@ export function MapsTab({
           }
           aria-label={activeMap.imageAlt}
         />
+
+        {/* Floating Pin Size Slider (compact, bottom-left of map) */}
+        <div
+          className="absolute bottom-2.5 left-2.5 z-30 flex items-center gap-1.5 px-2 py-1 rounded-md border border-white/20 bg-[#0D0F14]/90 shadow-lg text-[9.5px] font-mono text-slate-300"
+          role="group"
+          aria-label="Marker icon size"
+        >
+          <span>Icon</span>
+          <input
+            type="range"
+            min={0.35}
+            max={1.6}
+            step={0.05}
+            value={markerScale}
+            onChange={(e) => {
+              const next = Number(e.target.value);
+              setMarkerScale(next);
+              markerScaleRef.current = next;
+              try {
+                localStorage.setItem('lootwatch_map_marker_scale_v1', String(next));
+              } catch {
+                // ignore
+              }
+              scheduleDraw();
+            }}
+            aria-label="Adjust map marker icon size"
+            className="w-16 accent-[#FF6B00] cursor-pointer"
+          />
+          <span className="w-7 text-right text-white">{Math.round(markerScale * 100)}%</span>
+        </div>
 
         {/* Floating + / − Zoom & Reset Controls */}
         <div

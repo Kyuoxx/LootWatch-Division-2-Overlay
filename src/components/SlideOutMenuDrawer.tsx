@@ -782,14 +782,6 @@ export function SlideOutMenuDrawer({
                   </div>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={onSignOut}
-                className="flex items-center gap-1 px-2 py-1 rounded text-[10px] font-medium bg-white/[0.06] text-slate-300 hover:text-red-400"
-              >
-                <LogOut className="w-3 h-3" />
-                <span>Sign Out</span>
-              </button>
             </div>
 
             {/* Compact read-only Auto-Tracked Favorite Activity badge */}
