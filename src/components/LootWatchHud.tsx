@@ -1133,22 +1133,22 @@ export function LootWatchHud({
                 })}
               </div>
 
-              {/* Compact Arcade Button directly above the Settings divider + Settings + Pinned Local Clock */}
+              {/* 8-Bit Pixel Arcade Button directly above the Settings divider */}
               <div className="mt-auto pt-1">
                 <button
                   type="button"
                   onClick={onOpenArcadeMenu}
-                  title="Open 8-Bit Queue Arcade (Battleship, Tic-Tac-Toe & 8-Ball Pool)"
+                  title="Open 8-Bit Queue Arcade"
                   aria-label="Open 8-Bit Arcade"
-                  className={`mx-1.5 mb-1.5 w-[calc(100%-12px)] py-1.5 px-1 rounded flex flex-col items-center justify-center gap-0.5 border transition-colors cursor-pointer ${
+                  className={`pixel-btn mx-1.5 mb-1.5 w-[calc(100%-12px)] py-2 px-1 flex flex-col items-center justify-center gap-1 border-2 transition-colors cursor-pointer ${
                     arcadeOpen
-                      ? 'bg-[#FF6B00] text-[#090D16] border-amber-300'
-                      : 'bg-[#121826] hover:bg-[#1B2438] text-[#FF8C3A] hover:text-white border-[#FF6B00]/50'
+                      ? 'bg-[#FF6B00] text-[#090D16] border-amber-200 shadow-[0_0_0_1px_#090D16,inset_0_-2px_0_rgba(0,0,0,0.3)]'
+                      : 'bg-[#0B101C] hover:bg-[#161F33] text-[#FF8C3A] hover:text-amber-200 border-[#FF6B00] shadow-[0_0_0_1px_#090D16,inset_0_-2px_0_rgba(255,107,0,0.28)]'
                   }`}
                 >
-                  <PixelGamepadIcon className="w-3.5 h-3 shrink-0" />
-                  <span className="text-[10px] font-semibold leading-none tracking-tight whitespace-nowrap">
-                    Arcade
+                  <PixelGamepadIcon className="w-4 h-3.5 shrink-0" />
+                  <span className="font-pixel text-[6.5px] leading-none tracking-tight whitespace-nowrap">
+                    ARCADE
                   </span>
                 </button>
 
