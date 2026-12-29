@@ -844,6 +844,49 @@ export function SlideOutMenuDrawer({
         <div className="flex-1 overflow-y-auto hud-scroll p-3 space-y-3.5">
           {accountTab === 'friends' ? (
             <>
+              {/* Recommended Ubisoft Connect Link Card */}
+              <section className="p-3 rounded-md bg-[#111520] border border-[var(--accent-color)]/35 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-white tracking-wide">
+                    Ubisoft Connect
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded bg-[var(--accent-color)]/18 border border-[var(--accent-color)]/50 text-[var(--accent-color)] font-mono text-[8.5px] font-bold uppercase tracking-wider shrink-0">
+                    Recommended
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-300 leading-snug">
+                  Add your exact in-game name so squadmates see who to invite in{' '}
+                  <strong className="text-white">The Division 2</strong>, display it under your Discord name, and track co-op sessions accurately. No password needed.
+                </p>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={ubisoftDraft}
+                    onChange={(e) => setUbisoftDraft(e.target.value)}
+                    placeholder="In-game Ubisoft Connect handle..."
+                    className="flex-1 min-w-0 px-2.5 py-1.5 rounded bg-black/45 border border-white/15 text-white text-[10.5px] placeholder:text-slate-500 focus:outline-none focus:border-[var(--accent-color)]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void (async () => {
+                        setProfileSaveMsg(null);
+                        const res = await updateProfileBannerMeta(profile.id, {
+                          ubisoft_connect: ubisoftDraft,
+                        });
+                        setProfileSaveMsg(res.error ? res.error : 'Saved!');
+                      })();
+                    }}
+                    className="px-3 py-1.5 rounded bg-[var(--accent-color)] text-[#0A0D14] text-[10.5px] font-bold hover:brightness-110 shrink-0"
+                  >
+                    Save
+                  </button>
+                </div>
+                {profileSaveMsg && (
+                  <div className="text-[9.5px] text-emerald-300 font-medium">{profileSaveMsg}</div>
+                )}
+              </section>
+
               <form onSubmit={(e) => void handleFriendSubmit(e)} className="space-y-1">
                 <div className="flex gap-1.5">
                   <input
@@ -1532,44 +1575,7 @@ export function SlideOutMenuDrawer({
             </div>
           ) : (
             <div className="space-y-3">
-              {/* 1. Ubisoft Connect */}
-              <section className="p-3 rounded-md bg-[#111520] border border-white/10 space-y-2">
-                <div className="text-[11px] font-bold text-white tracking-wide">
-                  Ubisoft Connect
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex items-center gap-1.5">
-                    <input
-                      type="text"
-                      value={ubisoftDraft}
-                      onChange={(e) => setUbisoftDraft(e.target.value)}
-                      placeholder="In-game Ubisoft Connect handle..."
-                      className="flex-1 min-w-0 px-2.5 py-1.5 rounded bg-black/45 border border-white/15 text-white text-[10.5px] placeholder:text-slate-500 focus:outline-none focus:border-[var(--accent-color)]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void (async () => {
-                          setProfileSaveMsg(null);
-                          const res = await updateProfileBannerMeta(profile.id, {
-                            ubisoft_connect: ubisoftDraft,
-                          });
-                          setProfileSaveMsg(res.error ? res.error : 'Saved!');
-                        })();
-                      }}
-                      className="px-3 py-1.5 rounded bg-[var(--accent-color)] text-[#0A0D14] text-[10.5px] font-bold hover:brightness-110 shrink-0"
-                    >
-                      Save
-                    </button>
-                  </div>
-                  {profileSaveMsg && (
-                    <div className="text-[9.5px] text-emerald-300 font-medium">{profileSaveMsg}</div>
-                  )}
-                </div>
-              </section>
-
-              {/* 2. Banner Appearance (Borders & Themes) */}
+              {/* 1. Banner Appearance (Borders & Themes) */}
               <section className="p-3 rounded-md bg-[#111520] border border-white/10 space-y-3">
                 <div className="text-[11px] font-bold text-white tracking-wide">
                   Banner Appearance
