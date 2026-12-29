@@ -46,22 +46,22 @@ export function BootStatusToastWindow({
       role="status"
       aria-live="polite"
       className={`${
-        fullViewport ? 'w-screen h-screen' : 'w-[340px] h-[64px]'
-      } relative bg-[#0B0D12] border border-white/15 border-l-[4px] border-l-[#FF6B00] rounded-r-md px-3.5 flex items-center gap-3 select-none overflow-hidden shadow-2xl ${
+        fullViewport ? 'w-screen h-screen' : 'w-[390px] h-[78px]'
+      } relative bg-[#0B0D12]/97 border border-white/15 border-l-[4px] border-l-[#FF6B00] rounded-r-md px-4 flex items-center gap-3.5 select-none overflow-hidden shadow-2xl ${
         exiting ? 'animate-reshade-out' : 'animate-reshade-in'
       }`}
     >
       {/* Subtle SHD orange top-left accent glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#FF6B00]/16 to-transparent"
+        className="pointer-events-none absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#FF6B00]/22 to-transparent"
       />
 
       {/* Crisp SHD Emblem + Glowing Green Active Dot */}
-      <div className="relative shrink-0 flex items-center justify-center w-8 h-8 rounded bg-white/[0.04] border border-white/10">
+      <div className="relative shrink-0 flex items-center justify-center w-10 h-10 rounded-md bg-white/[0.05] border border-white/12">
         <svg
-          width="20"
-          height="20"
+          width="24"
+          height="24"
           viewBox="0 0 24 24"
           fill="none"
           aria-hidden="true"
@@ -86,20 +86,20 @@ export function BootStatusToastWindow({
       </div>
 
       {/* ReShade-style Two-Line Readout */}
-      <div className="relative min-w-0 flex-1 leading-tight">
+      <div className="relative min-w-0 flex-1 leading-tight space-y-0.5">
         <div className="flex items-center gap-1.5 min-w-0">
           <span
             aria-hidden="true"
-            className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)] shrink-0"
+            className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)] shrink-0"
           />
           <div
-            className="text-[13.5px] font-bold tracking-wide text-white truncate"
+            className="text-[15px] font-bold tracking-wide text-white truncate"
             style={{ fontFamily: 'var(--font-display)' }}
           >
             LootWatch v{cleanVersion} is Active
           </div>
         </div>
-        <div className="text-[10.5px] font-medium text-slate-300 truncate mt-0.5">
+        <div className="text-[11px] font-medium text-slate-300 truncate">
           Press{' '}
           <span className="font-mono font-semibold text-[#FF8C3A]">
             {toggleHotkey}

@@ -3259,7 +3259,7 @@ fn spawn_reshade_banner(app: &tauri::AppHandle) -> Result<(), String> {
 
     if let Some(existing) = app.get_webview_window("reshade-banner") {
         let _ = existing.set_position(Position::Logical(LogicalPosition::new(toast_x, toast_y)));
-        let _ = existing.set_size(Size::Logical(LogicalSize::new(340.0, 64.0)));
+        let _ = existing.set_size(Size::Logical(LogicalSize::new(390.0, 78.0)));
         let _ = existing.set_ignore_cursor_events(true);
         let _ = existing.set_always_on_top(true);
         let _ = apply_native_window_opacity(&existing, 0.97);
@@ -3271,7 +3271,7 @@ fn spawn_reshade_banner(app: &tauri::AppHandle) -> Result<(), String> {
             WebviewUrl::App(banner_url.into()),
         )
         .title("LootWatch is Active")
-        .inner_size(340.0, 64.0)
+        .inner_size(390.0, 78.0)
         .position(toast_x, toast_y)
         .resizable(false)
         .transparent(false)
@@ -3982,17 +3982,23 @@ pub fn run() {
                             });
                         }
 
-                        // Wait until "Tom Clancy's The Division 2" has a visible main DirectX window
-                        // AND has passed its initial splash/loading phase (~10s after appearing, or
-                        // once it becomes the active foreground window after brief settle) before
-                        // firing the ReShade-style top-left banner.
+                        // Only pop the Online Banner once the player is ACTUALLY in-game (past the main menu).
                         if is_running && !reshade_banner_shown_for_session && has_visible_window {
                             let seen_at = *main_window_first_seen.get_or_insert_with(Instant::now);
                             let elapsed = seen_at.elapsed();
-                            let is_fg = is_foreground_window_division2(&watcher_handle);
-                            if elapsed >= Duration::from_secs(10)
-                                || (is_fg && elapsed >= Duration::from_secs(3))
-                            {
+                            let current_act = state
+                                .discord_activity_state
+                                .lock()
+                                .map(|g| g.clone())
+                                .unwrap_or_default();
+                            let act_lower = current_act.to_lowercase();
+                            let is_actually_in_game = !act_lower.is_empty()
+                                && !act_lower.contains("main menu")
+                                && !act_lower.contains("offline")
+                                && !act_lower.contains("paused")
+                                && !act_lower.contains("idle")
+                                && !act_lower.starts_with("afk");
+                            if is_actually_in_game && elapsed >= Duration::from_secs(4) {
                                 reshade_banner_shown_for_session = true;
                                 let app_banner = watcher_handle.clone();
                                 let _ = watcher_handle.run_on_main_thread(move || {

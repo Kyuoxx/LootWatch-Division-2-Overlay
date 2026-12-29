@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BootStatusToastWindow } from './BootStatusToastWindow';
 import { ArcadeInviteToastWindow } from './ArcadeInviteToastWindow';
+import { SquadLinkupToast } from './SquadLinkupToast';
 import { scanAndUpdateLivePresence } from '../services/presenceScanner';
 import {
   Palette,
@@ -167,6 +168,7 @@ export function SettingsTab({
   const [showDevCapabilities, setShowDevCapabilities] = useState(false);
   const [previewBootToast, setPreviewBootToast] = useState(false);
   const [previewArcadeToast, setPreviewArcadeToast] = useState(false);
+  const [previewSquadTierIdx, setPreviewSquadTierIdx] = useState<number | null>(null);
   const [cacheClearedMsg, setCacheClearedMsg] = useState(false);
   const [customThemeOpen, setCustomThemeOpen] = useState(
     () => settings.themeAccent === 'custom'
@@ -1461,6 +1463,29 @@ export function SettingsTab({
                           Arcade Invite Toast
                         </button>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPreviewSquadTierIdx((prev) =>
+                            prev === null ? 0 : (prev + 1) % 4
+                          );
+                        }}
+                        className="w-full px-2 py-1.5 rounded border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-semibold text-slate-100"
+                      >
+                        Squad Link-Up Toast (Click to Cycle 4 Tiers)
+                      </button>
+                      {previewSquadTierIdx !== null &&
+                        createPortal(
+                          <div className="fixed bottom-4 right-4 z-[99999]">
+                            <SquadLinkupToast
+                              friendName="Supokux"
+                              sessions={[0, 3, 8, 18][previewSquadTierIdx]}
+                              minutes={[0, 80, 340, 850][previewSquadTierIdx]}
+                              onClose={() => setPreviewSquadTierIdx(null)}
+                            />
+                          </div>,
+                          document.body
+                        )}
                       {previewBootToast &&
                         createPortal(
                           <div className="fixed top-4 left-4 z-[99999] pointer-events-none">
