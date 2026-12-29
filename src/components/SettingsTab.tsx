@@ -1231,6 +1231,54 @@ export function SettingsTab({
             </div>
           </div>
 
+
+              <div className="space-y-1.5">
+                <div className="text-[10.5px] font-semibold text-slate-300">
+                  Live Sync Diagnostics
+                </div>
+                {(
+                  [
+                    { title: 'ProtoTrack.gg', st: syncStatuses.prototrack },
+                    { title: 'DivGaming', st: syncStatuses.divgaming },
+                    { title: 'Supabase Realtime', st: syncStatuses.supabase },
+                  ] as const
+                ).map(({ title, st }) => (
+                  <div
+                    key={title}
+                    className="p-2 rounded bg-black/35 border border-white/[0.07] space-y-0.5"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                      <span className="font-semibold text-white">{title}</span>
+                      <span
+                        className={`font-mono text-[10px] ${
+                          st.live ? 'text-emerald-400' : 'text-amber-300'
+                        }`}
+                      >
+                        {st.label}
+                      </span>
+                    </div>
+                    <p className="text-[10px] text-slate-400 leading-snug">
+                      {st.detail}
+                    </p>
+                    {st.sourceUrl && (
+                      <div className="font-mono text-[9.5px] text-slate-500 truncate">
+                        Source: {st.sourceUrl}
+                      </div>
+                    )}
+                    {st.rawSnippet && (
+                      <details className="pt-1">
+                        <summary className="cursor-pointer text-[9.5px] font-mono text-indigo-300 hover:text-indigo-200 select-none">
+                          Inspect Raw Live HTML / Payload Snippet
+                        </summary>
+                        <pre className="mt-1 p-2 rounded bg-[#080A0F] border border-white/10 text-[9px] font-mono text-slate-300 overflow-x-auto max-h-40 whitespace-pre-wrap break-all">
+                          {st.rawSnippet}
+                        </pre>
+                      </details>
+                    )}
+                  </div>
+                ))}
+              </div>
+
         </div>
       </section>
 
@@ -1697,52 +1745,6 @@ export function SettingsTab({
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <div className="text-[10.5px] font-semibold text-slate-300">
-                  Live Sync Diagnostics
-                </div>
-                {(
-                  [
-                    { title: 'ProtoTrack.gg', st: syncStatuses.prototrack },
-                    { title: 'DivGaming', st: syncStatuses.divgaming },
-                    { title: 'Supabase Realtime', st: syncStatuses.supabase },
-                  ] as const
-                ).map(({ title, st }) => (
-                  <div
-                    key={title}
-                    className="p-2 rounded bg-black/35 border border-white/[0.07] space-y-0.5"
-                  >
-                    <div className="flex items-center justify-between gap-2 text-[10.5px]">
-                      <span className="font-semibold text-white">{title}</span>
-                      <span
-                        className={`font-mono text-[10px] ${
-                          st.live ? 'text-emerald-400' : 'text-amber-300'
-                        }`}
-                      >
-                        {st.label}
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-slate-400 leading-snug">
-                      {st.detail}
-                    </p>
-                    {st.sourceUrl && (
-                      <div className="font-mono text-[9.5px] text-slate-500 truncate">
-                        Source: {st.sourceUrl}
-                      </div>
-                    )}
-                    {st.rawSnippet && (
-                      <details className="pt-1">
-                        <summary className="cursor-pointer text-[9.5px] font-mono text-indigo-300 hover:text-indigo-200 select-none">
-                          Inspect Raw Live HTML / Payload Snippet
-                        </summary>
-                        <pre className="mt-1 p-2 rounded bg-[#080A0F] border border-white/10 text-[9px] font-mono text-slate-300 overflow-x-auto max-h-40 whitespace-pre-wrap break-all">
-                          {st.rawSnippet}
-                        </pre>
-                      </details>
-                    )}
-                  </div>
-                ))}
-              </div>
 
               <button
                 type="button"
