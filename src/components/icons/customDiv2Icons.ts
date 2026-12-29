@@ -445,6 +445,19 @@ const ITEM_ICON_ALIASES: Record<string, string> = {
   'smg': 'submachine gun',
   'chest': 'chest pieces',
   'chest piece': 'chest pieces',
+  'body armor': 'chest pieces',
+  'masks': 'mask',
+  'backpacks': 'backpack',
+  'holsters': 'holster',
+  'vest': 'chest pieces',
+  'vests': 'chest pieces',
+  'assault rifles': 'assaultrifle',
+  'marksman rifles': 'marksman rifle',
+  'submachine guns': 'submachine gun',
+  'light machine guns': 'light machine gun',
+  'shotguns': 'shotgun',
+  'sidearms': 'sidearm',
+  'skill mods': 'skill and skill mods',
   'striker s battlegear': 'strikers battlegear',
   'hunter s fury': 'hunters fury',
   'negotiator s dilemma': 'negotiators dilemma',
@@ -453,6 +466,46 @@ const ITEM_ICON_ALIASES: Record<string, string> = {
   'sawyer s kneepads': 'sawyers kneepads',
   'dodge city gunslinger s holster': 'dodge city gunslingers holster',
 };
+
+/** Maps any skill or skill variant name to its verified official Division 2 skill family PNG. */
+function findVerifiedSkillIcon(name: string): string | null {
+  const s = normalizeIconName(name);
+  if (!s) return null;
+  if (s.includes('hive')) return '/icons/div2/hive.png';
+  if (s.includes('chem')) return '/icons/div2/chemlauncher.png';
+  if (s.includes('drone')) return '/icons/div2/drone.png';
+  if (s.includes('turret')) return '/icons/div2/turret.png';
+  if (s.includes('seeker')) return '/icons/div2/seekermine.png';
+  if (s.includes('shield') || s.includes('bulwark') || s.includes('crusader') || s.includes('deflector') || s.includes('striker shield')) {
+    return '/icons/div2/shield.png';
+  }
+  if (s.includes('firefly') || s.includes('blinder') || s.includes('burster') || s.includes('demolisher')) {
+    return '/icons/div2/firefly.png';
+  }
+  if (s.includes('pulse') || s.includes('achilles') || s.includes('banshee') || s.includes('jammer') || s.includes('scanner')) {
+    return '/icons/div2/pulse.png';
+  }
+  if (s.includes('sticky') || s.includes('emp sticky') || s.includes('burn sticky')) {
+    return '/icons/div2/stickybomb.png';
+  }
+  if (s.includes('trap') || s.includes('shrapnel') || s.includes('repair trap') || s.includes('shock trap')) {
+    return '/icons/div2/trap.png';
+  }
+  if (s.includes('decoy')) return '/icons/div2/decoy.png';
+  return null;
+}
+
+/** Matches specialization names even when a feed appends extra descriptors. */
+function findVerifiedSpecializationIcon(name: string): string | null {
+  const s = normalizeIconName(name);
+  if (!s) return null;
+  if (s.includes('gunner')) return '/icons/div2/gunner.png';
+  if (s.includes('technician')) return '/icons/div2/technician.png';
+  if (s.includes('sharpshooter')) return '/icons/div2/sharpshooter.png';
+  if (s.includes('survivalist')) return '/icons/div2/survivalist.png';
+  if (s.includes('demolitionist')) return '/icons/div2/demolitionist.png';
+  return null;
+}
 
 function normalizeIconName(raw: string): string {
   return raw
@@ -540,10 +593,24 @@ export function findCustomDiv2Icon(
   }
 
   if (!PNG_ALLOWED_CATEGORIES.has(category)) {
-    return null;
+    return findVerifiedClassOrSlotIcon(slot ?? '', name);
   }
   if (category === 'talent') {
     return findCustomTalentIcon(name);
+  }
+  if (category === 'skill') {
+    const normSkill = normalizeIconName(name);
+    const exact = CUSTOM_DIV2_ICONS[normSkill];
+    if (exact) return exact;
+    const skillAlias = ITEM_ICON_ALIASES[normSkill];
+    if (skillAlias && CUSTOM_DIV2_ICONS[skillAlias]) return CUSTOM_DIV2_ICONS[skillAlias];
+    return findVerifiedSkillIcon(name);
+  }
+  if (category === 'specialization') {
+    const normSpec = normalizeIconName(name);
+    const exact = CUSTOM_DIV2_ICONS[normSpec];
+    if (exact) return exact;
+    return findVerifiedSpecializationIcon(name);
   }
   const norm = normalizeIconName(name);
   if (!norm) return null;
@@ -555,5 +622,5 @@ export function findCustomDiv2Icon(
   if (stripped && CUSTOM_DIV2_ICONS[stripped]) return CUSTOM_DIV2_ICONS[stripped];
   const compact = stripped.replace(/\s+/g, '');
   if (compact && CUSTOM_DIV2_ICONS[compact]) return CUSTOM_DIV2_ICONS[compact];
-  return null;
+  return findVerifiedClassOrSlotIcon(slot ?? '', name);
 }
