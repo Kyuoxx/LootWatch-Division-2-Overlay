@@ -106,6 +106,42 @@
                                     "shadow":  false,
                                     "visible":  false,
                                     "focus":  true
+                                },
+                                {
+                                    "label":  "reshade-banner",
+                                    "title":  "LootWatch Active",
+                                    "url":  "index.html?window=reshade-banner",
+                                    "width":  340,
+                                    "height":  64,
+                                    "resizable":  false,
+                                    "transparent":  false,
+                                    "backgroundColor":  "#0B0D12",
+                                    "additionalBrowserArgs":  "--disable-features=CalculateNativeWinOcclusion",
+                                    "decorations":  false,
+                                    "alwaysOnTop":  true,
+                                    "skipTaskbar":  true,
+                                    "shadow":  false,
+                                    "visible":  false,
+                                    "focus":  false
+                                },
+                                {
+                                    "label":  "loot-calibrator",
+                                    "title":  "LootWatch — Drag Targeted Loot Spots",
+                                    "url":  "index.html?window=loot-calibrator",
+                                    "width":  1240,
+                                    "height":  780,
+                                    "minWidth":  820,
+                                    "minHeight":  520,
+                                    "resizable":  true,
+                                    "transparent":  false,
+                                    "backgroundColor":  "#050608",
+                                    "additionalBrowserArgs":  "--disable-features=CalculateNativeWinOcclusion",
+                                    "decorations":  true,
+                                    "alwaysOnTop":  true,
+                                    "skipTaskbar":  false,
+                                    "shadow":  false,
+                                    "visible":  false,
+                                    "focus":  true
                                 }
                             ],
                 "security":  {

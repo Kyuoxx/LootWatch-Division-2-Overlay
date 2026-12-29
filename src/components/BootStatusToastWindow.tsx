@@ -26,19 +26,29 @@ export function BootStatusToastWindow({
       return () => window.clearTimeout(fadeTimer);
     }
     let disposed = false;
-    let unlisten: (() => void) | undefined;
+    let unlistenExit: (() => void) | undefined;
+    let unlistenShow: (() => void) | undefined;
     void listen<boolean>('reshade-banner-exit', () => {
       if (!disposed) {
         setExiting(true);
       }
     }).then((fn) => {
       if (disposed) fn();
-      else unlisten = fn;
+      else unlistenExit = fn;
+    });
+    void listen<boolean>('reshade-banner-show', () => {
+      if (!disposed) {
+        setExiting(false);
+      }
+    }).then((fn) => {
+      if (disposed) fn();
+      else unlistenShow = fn;
     });
     return () => {
       disposed = true;
       window.clearTimeout(fadeTimer);
-      unlisten?.();
+      unlistenExit?.();
+      unlistenShow?.();
     };
   }, [autoFadeMs]);
 

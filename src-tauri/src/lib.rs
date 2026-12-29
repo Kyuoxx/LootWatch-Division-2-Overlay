@@ -3208,9 +3208,9 @@ async fn open_loot_calibrator_window(app: tauri::AppHandle) -> Result<(), String
 
 /// Closes the standalone `loot-calibrator` window cleanly.
 #[tauri::command]
-fn close_loot_calibrator_window(app: tauri::AppHandle) -> Result<(), String> {
+async fn close_loot_calibrator_window(app: tauri::AppHandle) -> Result<(), String> {
     if let Some(win) = app.get_webview_window("loot-calibrator") {
-        let _ = win.close();
+        let _ = win.hide();
     }
     Ok(())
 }
@@ -3284,6 +3284,7 @@ fn spawn_reshade_banner(app: &tauri::AppHandle) -> Result<(), String> {
         let _ = existing.set_ignore_cursor_events(true);
         let _ = existing.set_always_on_top(true);
         let _ = apply_native_window_opacity(&existing, 0.97);
+        let _ = existing.emit("reshade-banner-show", true);
         let _ = existing.show();
     } else {
         let toast = WebviewWindowBuilder::new(
@@ -3349,7 +3350,6 @@ fn spawn_reshade_banner(app: &tauri::AppHandle) -> Result<(), String> {
         let _ = app_handle.run_on_main_thread(move || {
             if let Some(toast_win) = destroy_handle.get_webview_window("reshade-banner") {
                 let _ = toast_win.hide();
-                let _ = toast_win.destroy();
             }
         });
     });
@@ -3792,6 +3792,8 @@ pub fn run() {
                 || window.label() == "mini-pin-window"
                 || window.label() == "arcade-game"
                 || window.label() == "compare-window"
+                || window.label() == "loot-calibrator"
+                || window.label() == "reshade-banner"
             {
                 if let WindowEvent::CloseRequested { api, .. } = event {
                     api.prevent_close();
