@@ -9,6 +9,7 @@ import { ArcadeInviteToastWindow } from './components/ArcadeInviteToastWindow';
 import { BootStatusToastWindow } from './components/BootStatusToastWindow';
 import { MiniPinWindow } from './components/MiniPinWindow';
 import { LootSpotCalibratorWindow } from './components/LootSpotCalibratorWindow';
+import { SquadLinkupToast } from './components/SquadLinkupToast';
 import { ArcadeGamePopoutWindow } from './components/ArcadeGamePopoutWindow';
 import { ItemCompareSidePanel } from './components/ItemCompareSidePanel';
 import { PixelGamepadIcon } from './components/ArcadePixelSprites';
@@ -385,6 +386,56 @@ function ArcadeInviteToastPopoutApp() {
  * Standalone frameless, click-through top-left ReShade-style Tauri v2 WebviewWindow
  * (`label: 'reshade-banner'`) spawned at (16, 16) once The Division 2 reaches its menu.
  */
+function SquadLinkupToastPopoutApp() {
+  const [payload, setPayload] = useState<{
+    friendName: string;
+    sessions: number;
+    minutes: number;
+    tick: number;
+  }>(() => {
+    try {
+      const raw = localStorage.getItem('lootwatch_squad_toast_payload_v1');
+      if (raw) return { ...(JSON.parse(raw) as { friendName: string; sessions: number; minutes: number }), tick: Date.now() };
+    } catch {
+      // ignore
+    }
+    return { friendName: 'Squadmate', sessions: 0, minutes: 0, tick: Date.now() };
+  });
+
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    void import('@tauri-apps/api/event').then(({ listen }) =>
+      listen('squad-linkup-toast-show', () => {
+        try {
+          const raw = localStorage.getItem('lootwatch_squad_toast_payload_v1');
+          if (raw) {
+            const parsed = JSON.parse(raw) as { friendName: string; sessions: number; minutes: number };
+            setPayload({ ...parsed, tick: Date.now() });
+          }
+        } catch {
+          // ignore
+        }
+      }).then((fn) => {
+        unlisten = fn;
+      })
+    );
+    return () => {
+      unlisten?.();
+    };
+  }, []);
+
+  return (
+    <div className="w-screen h-screen bg-[#0B0D12] overflow-hidden">
+      <SquadLinkupToast
+        key={payload.tick}
+        friendName={payload.friendName}
+        sessions={payload.sessions}
+        minutes={payload.minutes}
+      />
+    </div>
+  );
+}
+
 function ReshadeBannerPopoutApp() {
   const stored = useMemo(() => readStoredSettings(), []);
   const params = useMemo(
@@ -553,6 +604,9 @@ export default function App() {
   }
   if (popoutRoute === 'loot-calibrator') {
     return <LootSpotCalibratorWindow />;
+  }
+  if (popoutRoute === 'squad-linkup-toast') {
+    return <SquadLinkupToastPopoutApp />;
   }
 
   return <MainOverlayApp />;

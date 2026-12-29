@@ -3362,6 +3362,57 @@ async fn show_reshade_banner(app: tauri::AppHandle) -> Result<(), String> {
     spawn_reshade_banner(&app)
 }
 
+/// Shows the pre-declared `squad-linkup-toast` native window at bottom-right (outside the
+/// overlay, works even when the overlay is hidden) and auto-hides it after 5 seconds.
+#[tauri::command]
+async fn show_squad_linkup_toast(app: tauri::AppHandle) -> Result<(), String> {
+    let (toast_x, toast_y) = app
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .map(|monitor| {
+            let scale = monitor.scale_factor().max(1.0);
+            let origin_x = (monitor.position().x as f64) / scale;
+            let origin_y = (monitor.position().y as f64) / scale;
+            let screen_w = (monitor.size().width as f64) / scale;
+            let screen_h = (monitor.size().height as f64) / scale;
+            (
+                (origin_x + screen_w - 340.0 - 20.0).max(origin_x + 16.0),
+                (origin_y + screen_h - 78.0 - 64.0).max(origin_y + 16.0),
+            )
+        })
+        .unwrap_or((920.0, 620.0));
+
+    if let Some(toast) = app.get_webview_window("squad-linkup-toast") {
+        let _ = toast.set_position(Position::Logical(LogicalPosition::new(toast_x, toast_y)));
+        let _ = toast.set_size(Size::Logical(LogicalSize::new(340.0, 78.0)));
+        let _ = toast.set_ignore_cursor_events(true);
+        let _ = toast.set_always_on_top(true);
+        let _ = apply_native_window_opacity(&toast, 0.97);
+        let _ = toast.emit("squad-linkup-toast-show", true);
+        let _ = toast.show();
+
+        let hide_handle = app.clone();
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(4500)).await;
+            let exit_h = hide_handle.clone();
+            let _ = hide_handle.run_on_main_thread(move || {
+                if let Some(win) = exit_h.get_webview_window("squad-linkup-toast") {
+                    let _ = win.emit("squad-linkup-toast-exit", true);
+                }
+            });
+            tokio::time::sleep(Duration::from_millis(280)).await;
+            let final_h = hide_handle.clone();
+            let _ = hide_handle.run_on_main_thread(move || {
+                if let Some(win) = final_h.get_webview_window("squad-linkup-toast") {
+                    let _ = win.hide();
+                }
+            });
+        });
+    }
+    Ok(())
+}
+
 #[cfg(target_os = "windows")]
 fn base64_encode(input: &[u8]) -> String {
     const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -3794,6 +3845,7 @@ pub fn run() {
                 || window.label() == "compare-window"
                 || window.label() == "loot-calibrator"
                 || window.label() == "reshade-banner"
+                || window.label() == "squad-linkup-toast"
             {
                 if let WindowEvent::CloseRequested { api, .. } = event {
                     api.prevent_close();
@@ -4231,6 +4283,7 @@ pub fn run() {
             hide_arcade_invite_toast,
             accept_arcade_invite_and_show_main,
             show_reshade_banner,
+            show_squad_linkup_toast,
             open_mini_pin_window,
             close_mini_pin_window,
             open_arcade_game_window,

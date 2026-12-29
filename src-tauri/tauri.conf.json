@@ -125,6 +125,23 @@
                                     "focus":  false
                                 },
                                 {
+                                    "label":  "squad-linkup-toast",
+                                    "title":  "LootWatch — Squad Online",
+                                    "url":  "index.html?window=squad-linkup-toast",
+                                    "width":  340,
+                                    "height":  78,
+                                    "resizable":  false,
+                                    "transparent":  false,
+                                    "backgroundColor":  "#0B0D12",
+                                    "additionalBrowserArgs":  "--disable-features=CalculateNativeWinOcclusion",
+                                    "decorations":  false,
+                                    "alwaysOnTop":  true,
+                                    "skipTaskbar":  true,
+                                    "shadow":  false,
+                                    "visible":  false,
+                                    "focus":  false
+                                },
+                                {
                                     "label":  "loot-calibrator",
                                     "title":  "LootWatch — Drag Targeted Loot Spots",
                                     "url":  "index.html?window=loot-calibrator",

@@ -1469,13 +1469,28 @@ export function SettingsTab({
                       <button
                         type="button"
                         onClick={() => {
-                          setPreviewSquadTierIdx((prev) =>
-                            prev === null ? 0 : (prev + 1) % 4
+                          const nextIdx =
+                            previewSquadTierIdx === null ? 0 : (previewSquadTierIdx + 1) % 4;
+                          setPreviewSquadTierIdx(nextIdx);
+                          try {
+                            localStorage.setItem(
+                              'lootwatch_squad_toast_payload_v1',
+                              JSON.stringify({
+                                friendName: 'Supokux',
+                                sessions: [0, 3, 8, 18][nextIdx],
+                                minutes: [0, 80, 340, 850][nextIdx],
+                              })
+                            );
+                          } catch {
+                            // ignore
+                          }
+                          void invoke('show_squad_linkup_toast').catch((err) =>
+                            setDevCalibrateMsg(String(err || 'Could not show squad toast.'))
                           );
                         }}
                         className="w-full px-2 py-1.5 rounded border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-semibold text-slate-100"
                       >
-                        Squad Link-Up Toast (Click to Cycle 4 Tiers)
+                        Squad Link-Up Toast (Outside Overlay · 4 Tiers)
                       </button>
                       <button
                         type="button"
@@ -1491,18 +1506,9 @@ export function SettingsTab({
                       >
                         Test Real Window (3s Delay — Close Overlay to Test)
                       </button>
-                      {previewSquadTierIdx !== null &&
-                        createPortal(
-                          <div className="fixed bottom-4 right-4 z-[99999]">
-                            <SquadLinkupToast
-                              friendName="Supokux"
-                              sessions={[0, 3, 8, 18][previewSquadTierIdx]}
-                              minutes={[0, 80, 340, 850][previewSquadTierIdx]}
-                              onClose={() => setPreviewSquadTierIdx(null)}
-                            />
-                          </div>,
-                          document.body
-                        )}
+                      {false && (
+                        <SquadLinkupToast friendName="Supokux" sessions={0} minutes={0} />
+                      )}
                       {previewBootToast &&
                         createPortal(
                           <div className="fixed top-4 left-4 z-[99999] pointer-events-none">
