@@ -41,6 +41,8 @@ export function SquadLinkupToast({
   sessions,
   minutes,
   streakDays,
+  mode = 'squad',
+  statusText,
   onClose,
   autoFadeMs = 4500,
   accentColor,
@@ -49,14 +51,16 @@ export function SquadLinkupToast({
   sessions: number;
   minutes: number;
   streakDays?: number;
+  mode?: 'online' | 'squad';
+  statusText?: string;
   onClose?: () => void;
   autoFadeMs?: number;
   accentColor?: string;
 }) {
   const [exiting, setExiting] = useState(false);
   const accent = accentColor || 'var(--accent-color, #FF6B00)';
-  const effectiveStreak = Math.max(1, streakDays ?? (sessions > 0 ? sessions : 1));
-  const flame = getStreakFlameStyle(effectiveStreak);
+  const effectiveStreak = Math.max(0, streakDays ?? (sessions > 0 ? sessions : 0));
+  const flame = getStreakFlameStyle(Math.max(1, effectiveStreak));
 
   useEffect(() => {
     setExiting(false);
@@ -66,7 +70,14 @@ export function SquadLinkupToast({
       window.clearTimeout(fadeTimer);
       window.clearTimeout(closeTimer);
     };
-  }, [friendName, sessions, minutes, effectiveStreak, autoFadeMs, onClose]);
+  }, [friendName, sessions, minutes, effectiveStreak, mode, statusText, autoFadeMs, onClose]);
+
+  const title =
+    mode === 'online' ? `${friendName} is online` : `${friendName} joined squad`;
+  const subtitle =
+    mode === 'online'
+      ? statusText || 'In LootWatch'
+      : `${Math.max(1, effectiveStreak)}-day streak${minutes > 0 ? ` · ${formatCoopDuration(minutes)}` : ''}`;
 
   return (
     <div
@@ -79,21 +90,21 @@ export function SquadLinkupToast({
       }`}
     >
       <div className="min-w-0 space-y-0.5">
-        <div className="text-[13.5px] font-bold text-white truncate">
-          {friendName} is online
-        </div>
-        <div className="text-[10.5px] text-slate-300 truncate font-mono">
-          {effectiveStreak}-day streak
-          {minutes > 0 ? ` · ${formatCoopDuration(minutes)}` : ''}
-        </div>
+        <div className="text-[13.5px] font-bold text-white truncate">{title}</div>
+        <div className="text-[10.5px] text-slate-300 truncate font-mono">{subtitle}</div>
       </div>
 
-      <div className="flex items-center gap-1 shrink-0" title={`${effectiveStreak}-day co-op streak`}>
-        <Flame className={`${flame.sizeClass} ${flame.colorClass}`} aria-hidden="true" />
-        <span className="text-[11px] font-mono font-bold text-white tabular-nums">
-          {effectiveStreak}d
-        </span>
-      </div>
+      {effectiveStreak > 0 && (
+        <div
+          className="flex items-center gap-1 shrink-0"
+          title={`${effectiveStreak}-day co-op streak`}
+        >
+          <Flame className={`${flame.sizeClass} ${flame.colorClass}`} aria-hidden="true" />
+          <span className="text-[11px] font-mono font-bold text-white tabular-nums">
+            {effectiveStreak}d
+          </span>
+        </div>
+      )}
     </div>
   );
 }

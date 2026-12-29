@@ -281,6 +281,79 @@ export function SlideOutMenuDrawer({
     if (profile.pinned_tags) setPinnedTags(profile.pinned_tags);
   }, [profile.pinned_tags]);
 
+  const prevFriendOnlineRef = React.useRef<Record<string, boolean>>({});
+  const prevFriendInGameRef = React.useRef<Record<string, boolean>>({});
+  const hasSeededPresenceRef = React.useRef(false);
+
+  // Automatically notify outside the overlay when a friend comes online or joins Division 2 with you
+  React.useEffect(() => {
+    if (!isLoggedIn) return;
+    const accepted = friends.filter((f) => f.status === 'accepted');
+    if (!hasSeededPresenceRef.current) {
+      if (accepted.length > 0) {
+        for (const f of accepted) {
+          const p = getFriendPresence(f);
+          prevFriendOnlineRef.current[f.friend_user_id] = p.isTrulyOnline;
+          prevFriendInGameRef.current[f.friend_user_id] = Boolean(
+            p.isTrulyOnline && f.is_playing_division_2
+          );
+        }
+        hasSeededPresenceRef.current = true;
+      }
+      return;
+    }
+
+    for (const f of accepted) {
+      const p = getFriendPresence(f);
+      const wasOnline = Boolean(prevFriendOnlineRef.current[f.friend_user_id]);
+      const wasInGame = Boolean(prevFriendInGameRef.current[f.friend_user_id]);
+      const nowInGame = Boolean(p.isTrulyOnline && f.is_playing_division_2);
+
+      prevFriendOnlineRef.current[f.friend_user_id] = p.isTrulyOnline;
+      prevFriendInGameRef.current[f.friend_user_id] = nowInGame;
+
+      if (!wasInGame && nowInGame && profile.is_playing_division_2) {
+        const st = loadSquadStats()[f.friend_user_id];
+        try {
+          localStorage.setItem(
+            'lootwatch_squad_toast_payload_v1',
+            JSON.stringify({
+              friendName: f.display_name,
+              sessions: st?.sessions ?? 1,
+              minutes: st?.minutes ?? 0,
+              streakDays: st?.streakDays ?? 1,
+              mode: 'squad',
+            })
+          );
+          void import('@tauri-apps/api/core').then(({ invoke }) =>
+            invoke('show_squad_linkup_toast').catch(() => {})
+          );
+        } catch {
+          // ignore
+        }
+      } else if (!wasOnline && p.isTrulyOnline) {
+        try {
+          localStorage.setItem(
+            'lootwatch_squad_toast_payload_v1',
+            JSON.stringify({
+              friendName: f.display_name,
+              sessions: 0,
+              minutes: 0,
+              streakDays: 0,
+              mode: 'online',
+              statusText: nowInGame ? 'In The Division 2' : 'In LootWatch',
+            })
+          );
+          void import('@tauri-apps/api/core').then(({ invoke }) =>
+            invoke('show_squad_linkup_toast').catch(() => {})
+          );
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }, [isLoggedIn, friends, profile.is_playing_division_2]);
+
   // Automatically record co-op squad sessions when you & accepted friends play Division 2 together.
   React.useEffect(() => {
     if (!isLoggedIn || !profile.is_playing_division_2) return;

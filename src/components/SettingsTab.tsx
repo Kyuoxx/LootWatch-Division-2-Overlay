@@ -1466,33 +1466,62 @@ export function SettingsTab({
                           Arcade Invite Toast
                         </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const nextIdx =
-                            previewSquadTierIdx === null ? 0 : (previewSquadTierIdx + 1) % 5;
-                          setPreviewSquadTierIdx(nextIdx);
-                          try {
-                            localStorage.setItem(
-                              'lootwatch_squad_toast_payload_v1',
-                              JSON.stringify({
-                                friendName: 'Supokux',
-                                sessions: [1, 4, 9, 18, 35][nextIdx],
-                                minutes: [25, 110, 340, 850, 1920][nextIdx],
-                                streakDays: [1, 4, 9, 18, 35][nextIdx],
-                              })
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            try {
+                              localStorage.setItem(
+                                'lootwatch_squad_toast_payload_v1',
+                                JSON.stringify({
+                                  friendName: 'Supokux',
+                                  sessions: 0,
+                                  minutes: 0,
+                                  streakDays: 0,
+                                  mode: 'online',
+                                  statusText: 'In The Division 2',
+                                })
+                              );
+                            } catch {
+                              // ignore
+                            }
+                            void invoke('show_squad_linkup_toast').catch((err) =>
+                              setDevCalibrateMsg(String(err || 'Could not show online toast.'))
                             );
-                          } catch {
-                            // ignore
-                          }
-                          void invoke('show_squad_linkup_toast').catch((err) =>
-                            setDevCalibrateMsg(String(err || 'Could not show squad toast.'))
-                          );
-                        }}
-                        className="w-full px-2 py-1.5 rounded border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-semibold text-slate-100"
-                      >
-                        Squad Streak Toast (Outside Overlay · 5 Sizes)
-                      </button>
+                          }}
+                          className="px-2 py-1.5 rounded border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-semibold text-slate-100"
+                        >
+                          Friend Online Toast
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextIdx =
+                              previewSquadTierIdx === null ? 0 : (previewSquadTierIdx + 1) % 5;
+                            setPreviewSquadTierIdx(nextIdx);
+                            try {
+                              localStorage.setItem(
+                                'lootwatch_squad_toast_payload_v1',
+                                JSON.stringify({
+                                  friendName: 'Supokux',
+                                  sessions: [1, 4, 9, 18, 35][nextIdx],
+                                  minutes: [25, 110, 340, 850, 1920][nextIdx],
+                                  streakDays: [1, 4, 9, 18, 35][nextIdx],
+                                  mode: 'squad',
+                                })
+                              );
+                            } catch {
+                              // ignore
+                            }
+                            void invoke('show_squad_linkup_toast').catch((err) =>
+                              setDevCalibrateMsg(String(err || 'Could not show squad toast.'))
+                            );
+                          }}
+                          className="px-2 py-1.5 rounded border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-semibold text-slate-100"
+                        >
+                          Joined Squad (5 Sizes)
+                        </button>
+                      </div>
                       <button
                         type="button"
                         onClick={() => {

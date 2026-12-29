@@ -399,6 +399,8 @@ function SquadLinkupToastPopoutApp() {
     sessions: number;
     minutes: number;
     streakDays?: number;
+    mode?: 'online' | 'squad';
+    statusText?: string;
     tick: number;
   }>(() => {
     try {
@@ -410,6 +412,8 @@ function SquadLinkupToastPopoutApp() {
             sessions: number;
             minutes: number;
             streakDays?: number;
+            mode?: 'online' | 'squad';
+            statusText?: string;
           }),
           tick: Date.now(),
         };
@@ -417,7 +421,14 @@ function SquadLinkupToastPopoutApp() {
     } catch {
       // ignore
     }
-    return { friendName: 'Squadmate', sessions: 1, minutes: 0, streakDays: 1, tick: Date.now() };
+    return {
+      friendName: 'Squadmate',
+      sessions: 1,
+      minutes: 0,
+      streakDays: 1,
+      mode: 'squad',
+      tick: Date.now(),
+    };
   });
 
   useEffect(() => {
@@ -450,6 +461,8 @@ function SquadLinkupToastPopoutApp() {
         sessions={payload.sessions}
         minutes={payload.minutes}
         streakDays={payload.streakDays}
+        mode={payload.mode}
+        statusText={payload.statusText}
         accentColor={accentHex}
       />
     </div>
