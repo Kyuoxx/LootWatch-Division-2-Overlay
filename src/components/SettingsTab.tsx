@@ -569,41 +569,21 @@ export function SettingsTab({
             )}
           </div>
 
-          {/* Auto-Launch When The Division 2 Starts (Default: ON) */}
+          {/* Always-On Background Service Status (RivaTuner-style, no toggle needed) */}
           <div className="flex items-start justify-between gap-3 pt-2.5 border-t border-white/[0.07]">
-            <div className="space-y-1 min-w-0">
-              <div className="text-[11px] font-medium text-slate-200">
-                Auto-Launch When The Division 2 Starts
+            <div className="space-y-0.5 min-w-0">
+              <div className="text-[11px] font-medium text-slate-200 flex items-center gap-1.5">
+                <span>Background Service (Division 2 Auto-Start)</span>
+                <span className="px-1.5 py-0.2 rounded bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-mono text-[8.5px] font-bold uppercase">
+                  Always On
+                </span>
               </div>
               <p className="text-[10px] text-slate-400 leading-snug">
-                Starts LootWatch quietly in the system tray when Windows boots (using{' '}
-                <span className="font-mono text-slate-300">--wait-for-game</span>, zero VBS scripts),
-                automatically opens when{' '}
-                <span className="font-mono text-slate-300">TheDivision2.exe</span> starts,
-                surfaces the top-left{' '}
-                <span className="text-slate-200 font-medium">LootWatch is Online</span>{' '}
-                banner, and keeps <span className="font-mono text-slate-200">{settings.toggleHotkey}</span> ready.
+                LootWatch runs silently in your system tray (hidden from the taskbar, like RivaTuner) and automatically activates when{' '}
+                <span className="font-mono text-slate-300">TheDivision2.exe</span> launches. Press{' '}
+                <span className="font-mono text-slate-200">{settings.toggleHotkey}</span> anytime to show or hide.
               </p>
-              {gameTriggerError ? (
-                <p className="text-[10px] text-amber-300 leading-snug">
-                  {gameTriggerError}
-                </p>
-              ) : (
-                settings.autoLaunchWithGame &&
-                settings.autoOpenOnGameStart && (
-                  <p className="text-[10px] text-emerald-400 leading-snug flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3 shrink-0" aria-hidden="true" />
-                    <span>Auto-launch active (waits silently in tray for The Division 2)</span>
-                  </p>
-                )
-              )}
             </div>
-            <TacticalSwitch
-              checked={settings.autoLaunchWithGame && settings.autoOpenOnGameStart}
-              disabled={gameTriggerBusy}
-              ariaLabel="Auto-Launch When The Division 2 Starts"
-              onChange={(next) => void handleUnifiedAutoLaunchChange(next)}
-            />
           </div>
 
           {/* Discord Rich Presence Activity (Default: ON) + Application ID & Live Status */}

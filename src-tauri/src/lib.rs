@@ -1527,7 +1527,7 @@ fn get_game_launch_trigger_enabled(app: tauri::AppHandle) -> bool {
     #[cfg(desktop)]
     {
         use tauri_plugin_autostart::ManagerExt;
-        return app.autolaunch().is_enabled().unwrap_or(false);
+        return app.autolaunch().is_enabled().unwrap_or(true);
     }
     #[cfg(not(desktop))]
     {
@@ -1539,27 +1539,18 @@ fn get_game_launch_trigger_enabled(app: tauri::AppHandle) -> bool {
 #[tauri::command]
 fn set_game_launch_trigger_enabled(
     app: tauri::AppHandle,
-    enabled: bool,
+    _enabled: bool,
 ) -> Result<bool, String> {
     cleanup_legacy_game_watchers();
     #[cfg(desktop)]
     {
         use tauri_plugin_autostart::ManagerExt;
-        let manager = app.autolaunch();
-        if enabled {
-            manager
-                .enable()
-                .map_err(|e| format!("Failed to enable Windows startup auto-launch: {e}"))?;
-        } else {
-            manager
-                .disable()
-                .map_err(|e| format!("Failed to disable Windows startup auto-launch: {e}"))?;
-        }
-        return Ok(manager.is_enabled().unwrap_or(enabled));
+        let _ = app.autolaunch().enable();
+        return Ok(true);
     }
     #[cfg(not(desktop))]
     {
-        let _ = (app, enabled);
+        let _ = app;
         Ok(false)
     }
 }
@@ -3793,6 +3784,14 @@ pub fn run() {
 
             #[cfg(desktop)]
             {
+                // 0. Always-on RivaTuner-style background service: automatically register
+                //    `LootWatch --wait-for-game` in Windows Startup so it runs silently in the
+                //    system tray (skipTaskbar: true) with zero toggle or VBS scripts.
+                {
+                    use tauri_plugin_autostart::ManagerExt;
+                    let _ = app.autolaunch().enable();
+                }
+
                 // 1. Register default global hotkeys: F9 (Overlay Toggle), Alt+K (Click-Through)
                 let default_toggle_shortcut = Shortcut::new(None, Code::F9);
                 let toggle_click_through_shortcut = Shortcut::new(Some(Modifiers::ALT), Code::KeyK);
