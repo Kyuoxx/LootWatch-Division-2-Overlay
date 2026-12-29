@@ -44,8 +44,7 @@ body,
   color: var(--theme-text, #F1F5F9);
 }
 
-.hud-theme-shell > header,
-.hud-theme-shell header {
+.hud-theme-shell > header {
   background: var(--theme-header-bg, transparent);
 }
 

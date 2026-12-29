@@ -176,7 +176,7 @@ export function WalkthroughPopoutWindow({
                 }
               }
         }
-        className={`flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[#0A0C12]/80 border-b border-white/10 select-none shrink-0 ${
+        className={`flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[#0A0C12] border-b border-white/10 select-none shrink-0 ${
           embedded ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
         }`}
       >
