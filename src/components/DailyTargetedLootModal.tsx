@@ -260,6 +260,12 @@ export function DailyTargetedLootModal({
           </button>
         </div>
 
+        {/* Experimental Warning Strip */}
+        <div className="px-3.5 py-1.5 bg-rose-950/55 border-b border-rose-400/35 text-[9.5px] font-mono text-rose-200 leading-snug shrink-0">
+          <strong className="uppercase tracking-wider">Experimental:</strong>{' '}
+          Auto-scanning map icons is still a work in progress and may misread or break. Double-check any slot before publishing.
+        </div>
+
         {/* Simple Map Choice + One Seamless Capture Button */}
         <div className="px-3.5 py-3 bg-[#131826] border-b border-white/10 space-y-2.5 shrink-0">
           <div className="flex items-center justify-between gap-2">

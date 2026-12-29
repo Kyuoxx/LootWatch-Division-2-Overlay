@@ -91,8 +91,13 @@ export function DailyTargetedLootBanner({
           <div className="flex items-start gap-2 min-w-0">
             <Bell className="w-4 h-4 text-[#FF6B00] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1 min-w-0">
-              <div className="text-[11px] font-bold text-white leading-tight">
-                Daily Targeted Loot Needs an Update!
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-[11px] font-bold text-white leading-tight">
+                  Daily Targeted Loot Needs an Update!
+                </span>
+                <span className="px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-400/55 text-rose-200 font-mono text-[8px] font-bold uppercase tracking-wider shrink-0">
+                  Experimental · Bound to Break
+                </span>
               </div>
               <p className="text-[10px] text-orange-100/80 leading-snug">
                 Open your in-game map (<span className="font-mono text-white">R</span>) and upload today&apos;s rotation to get the{' '}
@@ -163,6 +168,9 @@ export function DailyTargetedLootBanner({
             />
             <span className="text-[11px] font-bold text-white truncate">
               Daily Targeted Loot
+            </span>
+            <span className="px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-400/55 text-rose-200 font-mono text-[8.5px] font-bold uppercase tracking-wider shrink-0">
+              Experimental · May Break
             </span>
             {record && dcEntries.length > 0 ? (
               <FlameStreakBadge
