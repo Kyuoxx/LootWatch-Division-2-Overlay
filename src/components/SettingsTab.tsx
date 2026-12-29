@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { BootStatusToastWindow } from './BootStatusToastWindow';
+import { ArcadeInviteToastWindow } from './ArcadeInviteToastWindow';
 import { scanAndUpdateLivePresence } from '../services/presenceScanner';
 import {
   Palette,
@@ -162,6 +165,8 @@ export function SettingsTab({
   const [devCalibrating, setDevCalibrating] = useState(false);
   const [devCalibrateMsg, setDevCalibrateMsg] = useState<string | null>(null);
   const [showDevCapabilities, setShowDevCapabilities] = useState(false);
+  const [previewBootToast, setPreviewBootToast] = useState(false);
+  const [previewArcadeToast, setPreviewArcadeToast] = useState(false);
   const [cacheClearedMsg, setCacheClearedMsg] = useState(false);
   const [customThemeOpen, setCustomThemeOpen] = useState(
     () => settings.themeAccent === 'custom'
@@ -1441,9 +1446,8 @@ export function SettingsTab({
                         <button
                           type="button"
                           onClick={() => {
-                            void invoke('show_reshade_banner').catch((err) =>
-                              setDevCalibrateMsg(String(err || 'Could not preview boot banner.'))
-                            );
+                            setPreviewBootToast(true);
+                            window.setTimeout(() => setPreviewBootToast(false), 6200);
                           }}
                           className="px-2 py-1.5 rounded border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-semibold text-slate-100"
                         >
@@ -1451,39 +1455,42 @@ export function SettingsTab({
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            void (async () => {
-                              try {
-                                const { emit } = await import('@tauri-apps/api/event');
-                                const {
-                                  ARCADE_INVITE_PAYLOAD_EVENT,
-                                  ARCADE_INVITE_STORAGE_KEY,
-                                } = await import('../lib/tauriOverlay');
-                                const previewInvite = {
-                                  inviteId: `preview-${Date.now()}`,
-                                  matchId: `preview-match-${Date.now()}`,
-                                  gameType: 'battleship' as const,
-                                  fromUserId: 'preview-user',
-                                  fromDisplayName: 'Supokux',
-                                  toUserId: 'preview-self',
-                                  createdAt: new Date().toISOString(),
-                                };
-                                localStorage.setItem(
-                                  ARCADE_INVITE_STORAGE_KEY,
-                                  JSON.stringify(previewInvite)
-                                );
-                                await invoke('show_arcade_invite_toast');
-                                await emit(ARCADE_INVITE_PAYLOAD_EVENT, previewInvite);
-                              } catch (err) {
-                                setDevCalibrateMsg(String(err || 'Could not preview invite toast.'));
-                              }
-                            })();
-                          }}
+                          onClick={() => setPreviewArcadeToast(true)}
                           className="px-2 py-1.5 rounded border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-semibold text-slate-100"
                         >
                           Arcade Invite Toast
                         </button>
                       </div>
+                      {previewBootToast &&
+                        createPortal(
+                          <div className="fixed top-4 left-4 z-[99999] pointer-events-none">
+                            <BootStatusToastWindow
+                              version={updateState.currentVersion}
+                              toggleHotkey={settings.toggleHotkey}
+                            />
+                          </div>,
+                          document.body
+                        )}
+                      {previewArcadeToast &&
+                        createPortal(
+                          <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[99999]">
+                            <ArcadeInviteToastWindow
+                              invite={{
+                                inviteId: 'preview-invite',
+                                roomId: 'preview-room',
+                                gameType: 'battleship',
+                                fromUserId: 'preview-user',
+                                fromDisplayName: 'Supokux',
+                                toUserId: 'preview-self',
+                                toDisplayName: 'Agent',
+                                createdAt: new Date().toISOString(),
+                              }}
+                              onAccept={() => setPreviewArcadeToast(false)}
+                              onDecline={() => setPreviewArcadeToast(false)}
+                            />
+                          </div>,
+                          document.body
+                        )}
                     </div>
                   </div>
                 )}
