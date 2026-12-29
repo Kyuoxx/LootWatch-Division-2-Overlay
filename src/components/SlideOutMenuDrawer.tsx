@@ -668,18 +668,11 @@ export function SlideOutMenuDrawer({
             </div>
 
             {/* Compact read-only Favorites & Pinned Tags badge strip */}
-            {(agentShowcase.favoriteActivity ||
-              agentShowcase.favoriteBuild ||
-              pinnedTags.length > 0) && (
+            {(agentShowcase.favoriteActivity || pinnedTags.length > 0) && (
               <div className="flex flex-wrap items-center gap-1 pt-1 border-t border-white/[0.07] text-[9.5px] text-slate-300">
-                <span className="px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/10 truncate max-w-[155px]">
+                <span className="px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/10 truncate max-w-[180px]">
                   Fav: <strong className="text-white">{agentShowcase.favoriteActivity}</strong>
                 </span>
-                {agentShowcase.favoriteBuild && (
-                  <span className="px-1.5 py-0.5 rounded bg-[var(--accent-color)]/15 border border-[var(--accent-color)]/35 text-[var(--accent-color)] truncate max-w-[140px]">
-                    {agentShowcase.favoriteBuild}
-                  </span>
-                )}
                 {pinnedTags.map((tag) => (
                   <span
                     key={tag}
@@ -1482,47 +1475,24 @@ export function SlideOutMenuDrawer({
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 pt-0.5">
-                  <label className="block space-y-1 min-w-0">
-                    <span className="text-[9.5px] uppercase tracking-wider text-slate-400 font-semibold">
-                      Favorite Activity
-                    </span>
-                    <select
-                      value={agentShowcase.favoriteActivity}
-                      onChange={(e) =>
-                        updateShowcase({ favoriteActivity: e.target.value })
-                      }
-                      className="w-full px-2 py-1.5 rounded bg-black/45 border border-white/15 text-white text-[10.5px] focus:outline-none focus:border-[var(--accent-color)]"
-                    >
-                      {ACTIVITY_OPTIONS.map((act) => (
-                        <option key={act} value={act} className="bg-[#111520]">
-                          {act}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="block space-y-1 min-w-0">
-                    <span className="text-[9.5px] uppercase tracking-wider text-slate-400 font-semibold">
-                      Favorite Build
-                    </span>
-                    <select
-                      value={agentShowcase.favoriteBuild}
-                      onChange={(e) =>
-                        updateShowcase({ favoriteBuild: e.target.value })
-                      }
-                      className="w-full px-2 py-1.5 rounded bg-black/45 border border-white/15 text-white text-[10.5px] focus:outline-none focus:border-[var(--accent-color)]"
-                    >
-                      <option value="" className="bg-[#111520]">
-                        None selected
+                <label className="block space-y-1 min-w-0 pt-0.5">
+                  <span className="text-[9.5px] uppercase tracking-wider text-slate-400 font-semibold">
+                    Favorite Activity
+                  </span>
+                  <select
+                    value={agentShowcase.favoriteActivity}
+                    onChange={(e) =>
+                      updateShowcase({ favoriteActivity: e.target.value })
+                    }
+                    className="w-full px-2 py-1.5 rounded bg-black/45 border border-white/15 text-white text-[10.5px] focus:outline-none focus:border-[var(--accent-color)]"
+                  >
+                    {ACTIVITY_OPTIONS.map((act) => (
+                      <option key={act} value={act} className="bg-[#111520]">
+                        {act}
                       </option>
-                      {builds.map((b) => (
-                        <option key={b.id} value={b.name} className="bg-[#111520]">
-                          {b.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
+                    ))}
+                  </select>
+                </label>
               </section>
 
               {/* 2. Banner Appearance (Borders & Themes) */}
@@ -1734,342 +1704,6 @@ export function SlideOutMenuDrawer({
                 </div>
               </section>
 
-              {/* Favorite Weapon Searchable Quick-Picker */}
-              <section className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-semibold text-white">
-                    Favorite Weapon
-                  </h3>
-                  {profile.favorite_weapon && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void onUpdateProfile({ ...profile, favorite_weapon: undefined });
-                      }}
-                      className="text-[10px] text-slate-400 hover:text-white"
-                    >
-                      Clear
-                    </button>
-                  )}
-                </div>
-
-                {(() => {
-                  const selectedMeta = profile.favorite_weapon
-                    ? catalogByName.get(profile.favorite_weapon.toLowerCase())
-                    : undefined;
-                  return (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setWeaponPickerOpen((v) => !v);
-                        setGearPickerOpen(false);
-                      }}
-                      className="w-full px-2.5 py-2 rounded bg-[#141824] border border-white/12 hover:border-[var(--accent-color)]/60 flex items-center justify-between gap-2 text-left transition-colors"
-                    >
-                      {profile.favorite_weapon ? (
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Division2AutoIcon
-                            name={profile.favorite_weapon}
-                            category={selectedMeta?.category ?? 'weapon'}
-                            slot={selectedMeta?.slot}
-                            rarity={selectedMeta?.rarity}
-                            remoteUrl={selectedMeta?.iconUrl}
-                            size="xs"
-                            className="shrink-0"
-                          />
-                          <div className="min-w-0">
-                            <div className="text-xs font-semibold text-white truncate">
-                              {profile.favorite_weapon}
-                            </div>
-                            <div className="text-[9.5px] text-slate-400 truncate">
-                              {selectedMeta
-                                ? `${selectedMeta.rarity} · ${selectedMeta.subtype}`
-                                : 'Custom Weapon'}
-                            </div>
-                          </div>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-slate-400">
-                          Choose favorite weapon...
-                        </span>
-                      )}
-                      <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    </button>
-                  );
-                })()}
-
-                {weaponPickerOpen && (
-                  <div className="p-2 rounded bg-[#0D111B] border border-white/15 space-y-1.5">
-                    <input
-                      type="text"
-                      value={weaponQuery}
-                      onChange={(e) => setWeaponQuery(e.target.value)}
-                      placeholder="Search weapons (St. Elmo's, Ouroboros, Scorpio...)"
-                      className="w-full px-2 py-1.5 text-[11px] bg-[#141824] border border-white/12 rounded text-white placeholder:text-slate-500 focus:outline-none focus:border-[var(--accent-color)]"
-                    />
-                    <div className="max-h-[150px] overflow-y-auto hud-scroll space-y-1">
-                      {filteredWeapons.map((item) => {
-                        const isPicked = profile.favorite_weapon === item.name;
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => {
-                              void onUpdateProfile({
-                                ...profile,
-                                favorite_weapon: item.name,
-                              });
-                              setWeaponPickerOpen(false);
-                            }}
-                            className={`w-full px-2 py-1.5 rounded border flex items-center justify-between gap-2 text-left transition-colors ${
-                              isPicked
-                                ? 'bg-[var(--accent-color)]/15 border-[var(--accent-color)]/60'
-                                : 'bg-[#131826] hover:bg-[#192136] border-white/10'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <Division2AutoIcon
-                                name={item.name}
-                                category={item.category}
-                                slot={item.slot}
-                                rarity={item.rarity}
-                                remoteUrl={item.iconUrl}
-                                size="xs"
-                                className="shrink-0"
-                              />
-                              <div className="min-w-0">
-                                <div className="text-[11px] font-semibold text-white truncate">
-                                  {item.name}
-                                </div>
-                                <div className="text-[9.5px] text-slate-400 truncate">
-                                  {item.rarity} · {item.subtype}
-                                </div>
-                              </div>
-                            </div>
-                            {isPicked && (
-                              <Check className="w-3.5 h-3.5 text-[var(--accent-color)] shrink-0" />
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </section>
-
-              {/* Favorite Gear Searchable Quick-Picker */}
-              <section className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-semibold text-white">
-                    Favorite Gear
-                  </h3>
-                  {profile.favorite_gear && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void onUpdateProfile({ ...profile, favorite_gear: undefined });
-                      }}
-                      className="text-[10px] text-slate-400 hover:text-white"
-                    >
-                      Clear
-                    </button>
-                  )}
-                </div>
-
-                {(() => {
-                  const selectedMeta = profile.favorite_gear
-                    ? catalogByName.get(profile.favorite_gear.toLowerCase())
-                    : undefined;
-                  return (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setGearPickerOpen((v) => !v);
-                        setWeaponPickerOpen(false);
-                      }}
-                      className="w-full px-2.5 py-2 rounded bg-[#141824] border border-white/12 hover:border-[var(--accent-color)]/60 flex items-center justify-between gap-2 text-left transition-colors"
-                    >
-                      {profile.favorite_gear ? (
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Division2AutoIcon
-                            name={profile.favorite_gear}
-                            category={selectedMeta?.category ?? 'brand'}
-                            slot={selectedMeta?.slot}
-                            rarity={selectedMeta?.rarity}
-                            remoteUrl={selectedMeta?.iconUrl}
-                            size="xs"
-                            className="shrink-0"
-                          />
-                          <div className="min-w-0">
-                            <div className="text-xs font-semibold text-white truncate">
-                              {profile.favorite_gear}
-                            </div>
-                            <div className="text-[9.5px] text-slate-400 truncate">
-                              {selectedMeta
-                                ? `${selectedMeta.rarity} · ${selectedMeta.slot || selectedMeta.subtype}`
-                                : 'Custom Gear'}
-                            </div>
-                          </div>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-slate-400">
-                          Choose favorite gear or exotic armor...
-                        </span>
-                      )}
-                      <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    </button>
-                  );
-                })()}
-
-                {gearPickerOpen && (
-                  <div className="p-2 rounded bg-[#0D111B] border border-white/15 space-y-1.5">
-                    <input
-                      type="text"
-                      value={gearQuery}
-                      onChange={(e) => setGearQuery(e.target.value)}
-                      placeholder="Search armor, exotics, sets (Striker's, Memento...)"
-                      className="w-full px-2 py-1.5 text-[11px] bg-[#141824] border border-white/12 rounded text-white placeholder:text-slate-500 focus:outline-none focus:border-[var(--accent-color)]"
-                    />
-                    <div className="max-h-[150px] overflow-y-auto hud-scroll space-y-1">
-                      {filteredGear.map((item) => {
-                        const isPicked = profile.favorite_gear === item.name;
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => {
-                              void onUpdateProfile({
-                                ...profile,
-                                favorite_gear: item.name,
-                              });
-                              setGearPickerOpen(false);
-                            }}
-                            className={`w-full px-2 py-1.5 rounded border flex items-center justify-between gap-2 text-left transition-colors ${
-                              isPicked
-                                ? 'bg-[var(--accent-color)]/15 border-[var(--accent-color)]/60'
-                                : 'bg-[#131826] hover:bg-[#192136] border-white/10'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <Division2AutoIcon
-                                name={item.name}
-                                category={item.category}
-                                slot={item.slot}
-                                rarity={item.rarity}
-                                remoteUrl={item.iconUrl}
-                                size="xs"
-                                className="shrink-0"
-                              />
-                              <div className="min-w-0">
-                                <div className="text-[11px] font-semibold text-white truncate">
-                                  {item.name}
-                                </div>
-                                <div className="text-[9.5px] text-slate-400 truncate">
-                                  {item.rarity} · {item.slot || item.subtype}
-                                </div>
-                              </div>
-                            </div>
-                            {isPicked && (
-                              <Check className="w-3.5 h-3.5 text-[var(--accent-color)] shrink-0" />
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </section>
-
-              <section className="space-y-1.5">
-                <h3 className="text-xs font-semibold text-white">
-                  Showcased Builds (from Workbench)
-                </h3>
-                <div className="space-y-1.5">
-                  {builds.map((b) => {
-                    const active = profile.showcased_build_ids.includes(b.id);
-                    return (
-                      <button
-                        key={b.id}
-                        type="button"
-                        onClick={() => toggleShowcasedBuild(b.id)}
-                        className={`w-full p-2 rounded border text-left flex items-center justify-between gap-2 transition-colors ${
-                          active
-                            ? 'bg-[var(--accent-color)]/12 border-[var(--accent-color)]/60'
-                            : 'bg-[#141720] border-white/10 hover:border-white/20'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Division2AutoIcon
-                            name={b.specialization}
-                            category="specialization"
-                            size="sm"
-                          />
-                          <div className="min-w-0">
-                            <div className="text-xs font-semibold text-white truncate">
-                              {b.name}
-                            </div>
-                            <div className="text-[10px] text-slate-400">
-                              {b.role} · {b.core_red}R/{b.core_blue}B/{b.core_yellow}Y
-                            </div>
-                          </div>
-                        </div>
-                        <Star
-                          className={`w-3.5 h-3.5 shrink-0 ${
-                            active
-                              ? 'text-[var(--accent-color)] fill-current'
-                              : 'text-slate-600'
-                          }`}
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-
-              <section className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-semibold text-white">
-                    Featured Items ({profile.featured_items.length}/4)
-                  </h3>
-                  <span className="text-[10px] text-slate-400">
-                    Builds &amp; Wishlist only
-                  </span>
-                </div>
-                <div className="space-y-1.5">
-                  {featuredCandidates.map((cand) => {
-                    const selected = profile.featured_items.some(
-                      (f) => f.id === cand.id
-                    );
-                    const disabled = !selected && profile.featured_items.length >= 4;
-                    return (
-                      <button
-                        key={cand.id}
-                        type="button"
-                        disabled={disabled}
-                        onClick={() => toggleFeaturedItem(cand)}
-                        className={`w-full px-2.5 py-2 rounded border text-left flex items-center justify-between gap-2 transition-colors disabled:opacity-40 ${
-                          selected
-                            ? 'bg-emerald-500/12 border-emerald-500/45'
-                            : 'bg-[#141720] border-white/10 hover:border-white/20'
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <div className="text-xs font-medium text-white truncate">
-                            {cand.name}
-                          </div>
-                          <div className="text-[10px] text-slate-400">
-                            {cand.source === 'build' ? 'Saved Build' : 'Wishlist'} ·{' '}
-                            {cand.subtitle}
-                          </div>
-                        </div>
-                        {selected && (
-                          <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
             </div>
           )}
         </div>
