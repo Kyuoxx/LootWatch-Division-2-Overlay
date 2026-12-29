@@ -3374,14 +3374,13 @@ async fn show_squad_linkup_toast(app: tauri::AppHandle) -> Result<(), String> {
             let scale = monitor.scale_factor().max(1.0);
             let origin_x = (monitor.position().x as f64) / scale;
             let origin_y = (monitor.position().y as f64) / scale;
-            let screen_w = (monitor.size().width as f64) / scale;
             let screen_h = (monitor.size().height as f64) / scale;
             (
-                (origin_x + screen_w - 356.0 - 16.0).max(origin_x + 16.0),
+                origin_x + 16.0,
                 (origin_y + screen_h - 452.0 - 52.0).max(origin_y + 16.0),
             )
         })
-        .unwrap_or((900.0, 260.0));
+        .unwrap_or((16.0, 260.0));
 
     if let Some(toast) = app.get_webview_window("squad-linkup-toast") {
         let _ = toast.set_position(Position::Logical(LogicalPosition::new(toast_x, toast_y)));

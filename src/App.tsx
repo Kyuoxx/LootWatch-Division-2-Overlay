@@ -454,7 +454,7 @@ function SquadLinkupToastPopoutApp() {
   };
 
   return (
-    <div className="w-screen h-screen bg-transparent overflow-hidden flex flex-col-reverse items-end justify-start gap-2 p-2">
+    <div className="w-screen h-screen bg-transparent overflow-hidden flex flex-col-reverse items-start justify-start gap-2 p-2">
       {queue.map((item) => (
         <div
           key={item.id}
