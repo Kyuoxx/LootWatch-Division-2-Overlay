@@ -474,6 +474,13 @@ body,
   animation: squad-toast-slide-down 320ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
+html.lw-transparent-window,
+html.lw-transparent-window body,
+html.lw-transparent-window #root {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
 .lw-brand-font {
   font-family: "Scenesa", var(--font-display), sans-serif;
   letter-spacing: 0.04em;

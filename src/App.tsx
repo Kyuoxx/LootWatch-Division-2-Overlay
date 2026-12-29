@@ -407,6 +407,7 @@ function SquadLinkupToastPopoutApp() {
   const [queue, setQueue] = useState<SquadToastItem[]>([]);
 
   useEffect(() => {
+    document.documentElement.classList.add('lw-transparent-window');
     document.documentElement.style.background = 'transparent';
     document.body.style.background = 'transparent';
 
@@ -419,7 +420,7 @@ function SquadLinkupToastPopoutApp() {
           ...parsed,
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         };
-        setQueue((prev) => [...prev.slice(-2), item]);
+        setQueue((prev) => [...prev.slice(-5), item]);
       } catch {
         // ignore
       }
@@ -435,6 +436,7 @@ function SquadLinkupToastPopoutApp() {
       })
     );
     return () => {
+      document.documentElement.classList.remove('lw-transparent-window');
       unlisten?.();
     };
   }, []);

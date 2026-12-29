@@ -129,7 +129,7 @@
                                     "title":  "LootWatch — Squad Online",
                                     "url":  "index.html?window=squad-linkup-toast",
                                     "width":  356,
-                                    "height":  260,
+                                    "height":  452,
                                     "resizable":  false,
                                     "transparent":  true,
                                     "additionalBrowserArgs":  "--disable-features=CalculateNativeWinOcclusion",

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Flame } from 'lucide-react';
 import { formatCoopDuration } from '../lib/squadTracker';
 
@@ -58,6 +58,8 @@ export function SquadLinkupToast({
   accentColor?: string;
 }) {
   const [exiting, setExiting] = useState(false);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const accent = accentColor || 'var(--accent-color, #FF6B00)';
   const effectiveStreak = Math.max(0, streakDays ?? (sessions > 0 ? sessions : 0));
   const flame = getStreakFlameStyle(Math.max(1, effectiveStreak));
@@ -65,12 +67,12 @@ export function SquadLinkupToast({
   useEffect(() => {
     setExiting(false);
     const fadeTimer = window.setTimeout(() => setExiting(true), autoFadeMs);
-    const closeTimer = window.setTimeout(() => onClose?.(), autoFadeMs + 340);
+    const closeTimer = window.setTimeout(() => onCloseRef.current?.(), autoFadeMs + 340);
     return () => {
       window.clearTimeout(fadeTimer);
       window.clearTimeout(closeTimer);
     };
-  }, [autoFadeMs, onClose]);
+  }, [autoFadeMs]);
 
   const title =
     mode === 'online' ? `${friendName} is online` : `${friendName} joined squad`;
