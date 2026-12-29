@@ -1347,7 +1347,10 @@ export function SettingsTab({
                     onChange={(next) => {
                       setDevModeEnabled(next);
                       setTargetedLootDevMode(next);
-                      onUpdateSettings({ mapPinDragEditorEnabled: next });
+                      onUpdateSettings({
+                        mapPinDragEditorEnabled: next,
+                        ...(!next ? { holidayThemeOverride: 'auto' } : {}),
+                      });
                       setDevCalibrateMsg(null);
                     }}
                   />
