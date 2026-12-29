@@ -1477,6 +1477,20 @@ export function SettingsTab({
                       >
                         Squad Link-Up Toast (Click to Cycle 4 Tiers)
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDevCalibrateMsg('Hiding? Native Online Banner will pop in 3 seconds…');
+                          window.setTimeout(() => {
+                            void invoke('show_reshade_banner').catch((err) =>
+                              setDevCalibrateMsg(String(err || 'Failed to spawn native banner.'))
+                            );
+                          }, 3000);
+                        }}
+                        className="w-full px-2 py-1.5 rounded border border-[#FF6B00]/45 bg-[#FF6B00]/12 hover:bg-[#FF6B00]/20 text-[10px] font-semibold text-orange-200"
+                      >
+                        Test Real Window (3s Delay — Close Overlay to Test)
+                      </button>
                       {previewSquadTierIdx !== null &&
                         createPortal(
                           <div className="fixed bottom-4 right-4 z-[99999]">
