@@ -1442,119 +1442,24 @@ export function SlideOutMenuDrawer({
               </section>
             </div>
           ) : (
-            <div className="space-y-4">
-              {/* Agent Showcase Customization (Border, Favorites & Auto-Logged Recent Activities) */}
-              <section className="p-2.5 rounded bg-[#111520] border border-white/10 space-y-2.5 text-[10px]">
-                <div className="text-[11px] font-bold text-white">
-                  Profile Card Customization
+            <div className="space-y-3">
+              {/* 1. Identity & Favorites */}
+              <section className="p-3 rounded-md bg-[#111520] border border-white/10 space-y-2.5">
+                <div className="text-[11px] font-bold text-white tracking-wide">
+                  Identity &amp; Favorites
                 </div>
+
                 <div className="space-y-1">
-                  <div className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
-                    Profile Border
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {PROFILE_BORDERS.map((b) => (
-                      <button
-                        key={b.id}
-                        type="button"
-                        onClick={() => updateShowcase({ border: b.id })}
-                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9.5px] ${
-                          agentShowcase.border === b.id
-                            ? 'bg-white/15 border-white/40 text-white font-semibold'
-                            : 'bg-black/25 border-white/10 text-slate-400 hover:text-white'
-                        }`}
-                      >
-                        <span
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{ backgroundColor: b.swatch }}
-                        />
-                        {b.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Custom Banner Theme */}
-                <div className="space-y-1 pt-1 border-t border-white/[0.06]">
-                  <div className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
-                    Banner Theme
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {BANNER_THEMES.map((theme) => (
-                      <button
-                        key={theme.id}
-                        type="button"
-                        onClick={() => {
-                          setBannerTheme(theme.id);
-                          void updateProfileBannerMeta(profile.id, { banner_theme: theme.id });
-                        }}
-                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9.5px] ${
-                          bannerTheme === theme.id
-                            ? 'bg-white/15 border-white/40 text-white font-semibold'
-                            : 'bg-black/25 border-white/10 text-slate-400 hover:text-white'
-                        }`}
-                      >
-                        <span
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{ backgroundColor: theme.swatch }}
-                        />
-                        {theme.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Preset Pinned Tags (up to 3) */}
-                <div className="space-y-1 pt-1 border-t border-white/[0.06]">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
-                      Pinned Banner Tags (max 3)
-                    </span>
-                    <span className="text-[9px] font-mono text-slate-500">
-                      {pinnedTags.length}/3
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {PRESET_PINNED_TAGS.map((tag) => {
-                      const active = pinnedTags.includes(tag);
-                      return (
-                        <button
-                          key={tag}
-                          type="button"
-                          onClick={() => {
-                            const next = active
-                              ? pinnedTags.filter((t) => t !== tag)
-                              : pinnedTags.length < 3
-                                ? [...pinnedTags, tag]
-                                : [...pinnedTags.slice(1), tag];
-                            setPinnedTags(next);
-                            void updateProfileBannerMeta(profile.id, { pinned_tags: next });
-                          }}
-                          className={`px-1.5 py-0.5 rounded border text-[9px] font-mono transition-colors ${
-                            active
-                              ? 'bg-[var(--accent-color)]/20 border-[var(--accent-color)]/60 text-white font-semibold'
-                              : 'bg-black/25 border-white/10 text-slate-400 hover:text-white'
-                          }`}
-                        >
-                          {tag}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Ubisoft Connect Handle */}
-                <div className="space-y-1 pt-1 border-t border-white/[0.06]">
-                  <div className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
-                    Ubisoft Connect Name (In-Game ID)
-                  </div>
+                  <label className="block text-[9.5px] uppercase tracking-wider text-slate-400 font-semibold">
+                    Ubisoft Connect Name
+                  </label>
                   <div className="flex items-center gap-1.5">
                     <input
                       type="text"
                       value={ubisoftDraft}
                       onChange={(e) => setUbisoftDraft(e.target.value)}
-                      placeholder="Your exact Ubisoft Connect handle..."
-                      className="flex-1 px-2 py-1 rounded bg-black/40 border border-white/15 text-white text-[10px] placeholder:text-slate-500"
+                      placeholder="In-game Ubisoft Connect handle..."
+                      className="flex-1 min-w-0 px-2.5 py-1.5 rounded bg-black/45 border border-white/15 text-white text-[10.5px] placeholder:text-slate-500 focus:outline-none focus:border-[var(--accent-color)]"
                     />
                     <button
                       type="button"
@@ -1567,19 +1472,19 @@ export function SlideOutMenuDrawer({
                           setProfileSaveMsg(res.error ? res.error : 'Saved!');
                         })();
                       }}
-                      className="px-2.5 py-1 rounded bg-[var(--accent-color)] text-[#0A0D14] text-[10px] font-bold hover:brightness-110 shrink-0"
+                      className="px-3 py-1.5 rounded bg-[var(--accent-color)] text-[#0A0D14] text-[10.5px] font-bold hover:brightness-110 shrink-0"
                     >
                       Save
                     </button>
                   </div>
                   {profileSaveMsg && (
-                    <div className="text-[9px] text-emerald-300">{profileSaveMsg}</div>
+                    <div className="text-[9.5px] text-emerald-300 font-medium">{profileSaveMsg}</div>
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-1.5">
-                  <label className="block space-y-0.5">
-                    <span className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
+                <div className="grid grid-cols-2 gap-2 pt-0.5">
+                  <label className="block space-y-1 min-w-0">
+                    <span className="text-[9.5px] uppercase tracking-wider text-slate-400 font-semibold">
                       Favorite Activity
                     </span>
                     <select
@@ -1587,7 +1492,7 @@ export function SlideOutMenuDrawer({
                       onChange={(e) =>
                         updateShowcase({ favoriteActivity: e.target.value })
                       }
-                      className="w-full px-1.5 py-1 rounded bg-black/40 border border-white/15 text-white text-[10px]"
+                      className="w-full px-2 py-1.5 rounded bg-black/45 border border-white/15 text-white text-[10.5px] focus:outline-none focus:border-[var(--accent-color)]"
                     >
                       {ACTIVITY_OPTIONS.map((act) => (
                         <option key={act} value={act} className="bg-[#111520]">
@@ -1596,8 +1501,8 @@ export function SlideOutMenuDrawer({
                       ))}
                     </select>
                   </label>
-                  <label className="block space-y-0.5">
-                    <span className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
+                  <label className="block space-y-1 min-w-0">
+                    <span className="text-[9.5px] uppercase tracking-wider text-slate-400 font-semibold">
                       Favorite Build
                     </span>
                     <select
@@ -1605,7 +1510,7 @@ export function SlideOutMenuDrawer({
                       onChange={(e) =>
                         updateShowcase({ favoriteBuild: e.target.value })
                       }
-                      className="w-full px-1.5 py-1 rounded bg-black/40 border border-white/15 text-white text-[10px]"
+                      className="w-full px-2 py-1.5 rounded bg-black/45 border border-white/15 text-white text-[10.5px] focus:outline-none focus:border-[var(--accent-color)]"
                     >
                       <option value="" className="bg-[#111520]">
                         None selected
@@ -1618,26 +1523,135 @@ export function SlideOutMenuDrawer({
                     </select>
                   </label>
                 </div>
+              </section>
 
-                <div className="space-y-1 pt-1 border-t border-white/[0.06]">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
-                      Recent Activities (Auto-Logged)
-                    </span>
-                    {agentShowcase.recentActivities.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => updateShowcase({ recentActivities: [] })}
-                        className="text-[9px] text-slate-500 hover:text-rose-300"
-                      >
-                        Clear
-                      </button>
-                    )}
+              {/* 2. Banner Appearance (Borders & Themes) */}
+              <section className="p-3 rounded-md bg-[#111520] border border-white/10 space-y-3">
+                <div className="text-[11px] font-bold text-white tracking-wide">
+                  Banner Appearance
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="text-[9.5px] uppercase tracking-wider text-slate-400 font-semibold">
+                    Profile Border
                   </div>
-                  {agentShowcase.recentActivities.length === 0 ? (
-                    <p className="text-[9.5px] text-slate-500 italic">
-                      Activities are logged automatically as you play The Division 2.
-                    </p>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {PROFILE_BORDERS.map((b) => {
+                      const active = agentShowcase.border === b.id;
+                      return (
+                        <button
+                          key={b.id}
+                          type="button"
+                          onClick={() => updateShowcase({ border: b.id })}
+                          className={`inline-flex items-center justify-center gap-1.5 px-2 py-1.5 rounded border text-[10px] transition-colors truncate ${
+                            active
+                              ? 'bg-white/14 border-white/45 text-white font-semibold'
+                              : 'bg-black/30 border-white/10 text-slate-400 hover:text-white hover:border-white/25'
+                          }`}
+                        >
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: b.swatch }}
+                          />
+                          <span className="truncate">{b.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 pt-2 border-t border-white/[0.06]">
+                  <div className="text-[9.5px] uppercase tracking-wider text-slate-400 font-semibold">
+                    Banner Theme
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {BANNER_THEMES.map((theme) => {
+                      const active = bannerTheme === theme.id;
+                      return (
+                        <button
+                          key={theme.id}
+                          type="button"
+                          onClick={() => {
+                            setBannerTheme(theme.id);
+                            void updateProfileBannerMeta(profile.id, { banner_theme: theme.id });
+                          }}
+                          className={`flex items-center gap-2 px-2.5 py-1.5 rounded border text-[10px] transition-all text-left ${theme.bgClass} ${
+                            active
+                              ? 'border-white/60 text-white font-semibold ring-1 ring-white/25'
+                              : 'border-white/10 text-slate-300 hover:border-white/30 hover:text-white'
+                          }`}
+                        >
+                          <span
+                            className="w-2.5 h-2.5 rounded-full shrink-0 border border-white/20"
+                            style={{ backgroundColor: theme.swatch }}
+                          />
+                          <span className="truncate">{theme.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </section>
+
+              {/* 3. Pinned Banner Tags (exact 4×3 grid) */}
+              <section className="p-3 rounded-md bg-[#111520] border border-white/10 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-white tracking-wide">
+                    Pinned Banner Tags
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded bg-black/40 border border-white/10 text-[9px] font-mono text-slate-300">
+                    {pinnedTags.length}/3 selected
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {PRESET_PINNED_TAGS.map((tag) => {
+                    const active = pinnedTags.includes(tag);
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => {
+                          const next = active
+                            ? pinnedTags.filter((t) => t !== tag)
+                            : pinnedTags.length < 3
+                              ? [...pinnedTags, tag]
+                              : [...pinnedTags.slice(1), tag];
+                          setPinnedTags(next);
+                          void updateProfileBannerMeta(profile.id, { pinned_tags: next });
+                        }}
+                        className={`px-2 py-1.5 rounded border text-[9.5px] font-mono transition-colors text-center truncate ${
+                          active
+                            ? 'bg-[var(--accent-color)]/20 border-[var(--accent-color)]/65 text-white font-semibold'
+                            : 'bg-black/30 border-white/10 text-slate-400 hover:text-white hover:border-white/25'
+                        }`}
+                      >
+                        {tag}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* 4. Recent Activities (Auto-Logged) */}
+              <section className="p-3 rounded-md bg-[#111520] border border-white/10 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-white tracking-wide">
+                    Recent Activities
+                  </span>
+                  {agentShowcase.recentActivities.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => updateShowcase({ recentActivities: [] })}
+                      className="text-[9.5px] font-medium text-slate-400 hover:text-rose-300"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+                {agentShowcase.recentActivities.length === 0 ? (
+                  <p className="text-[10px] text-slate-500 italic">
+                    Activities are logged automatically as you play The Division 2.
+                  </p>
                   ) : (
                     <ul className="space-y-0.5 max-h-24 overflow-y-auto">
                       {agentShowcase.recentActivities.map((r, i) => (
@@ -1653,7 +1667,6 @@ export function SlideOutMenuDrawer({
                       ))}
                     </ul>
                   )}
-                </div>
               </section>
 
               {/* Automatic Live Discord Rich Presence & Friend Activity Readout */}
