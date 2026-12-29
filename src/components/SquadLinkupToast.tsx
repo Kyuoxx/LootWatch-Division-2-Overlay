@@ -1,38 +1,38 @@
 import { useEffect, useState } from 'react';
+import { Flame } from 'lucide-react';
 import { formatCoopDuration } from '../lib/squadTracker';
 
-export type SquadTierId = 'first' | 'regular' | 'buddies' | 'veteran';
-
-export function getSquadTierMeta(sessions: number, minutes: number): {
-  id: SquadTierId;
-  badge: string;
-  subtitle: string;
+function getStreakFlameStyle(streakDays: number): {
+  sizeClass: string;
+  colorClass: string;
 } {
-  if (sessions >= 15 || minutes >= 600) {
+  if (streakDays >= 30) {
     return {
-      id: 'veteran',
-      badge: 'CORE SQUAD',
-      subtitle: `${sessions}× · ${formatCoopDuration(minutes)} played together`,
+      sizeClass: 'w-6 h-6',
+      colorClass: 'text-yellow-300 drop-shadow-[0_0_8px_rgba(253,224,71,0.85)]',
     };
   }
-  if (sessions >= 5 || minutes >= 120) {
+  if (streakDays >= 14) {
     return {
-      id: 'buddies',
-      badge: 'FREQUENT SQUAD',
-      subtitle: `${sessions}× · ${formatCoopDuration(minutes)} played together`,
+      sizeClass: 'w-5 h-5',
+      colorClass: 'text-rose-400 drop-shadow-[0_0_7px_rgba(251,113,133,0.75)]',
     };
   }
-  if (sessions >= 1 || minutes > 0) {
+  if (streakDays >= 7) {
     return {
-      id: 'regular',
-      badge: 'SQUAD',
-      subtitle: `${sessions}× · ${formatCoopDuration(minutes)} played together`,
+      sizeClass: 'w-4 h-4',
+      colorClass: 'text-[#FF6B00] drop-shadow-[0_0_6px_rgba(255,107,0,0.75)]',
+    };
+  }
+  if (streakDays >= 3) {
+    return {
+      sizeClass: 'w-3.5 h-3.5',
+      colorClass: 'text-orange-400',
     };
   }
   return {
-    id: 'first',
-    badge: 'FIRST SESSION',
-    subtitle: 'First time playing together',
+    sizeClass: 'w-3 h-3',
+    colorClass: 'text-amber-400',
   };
 }
 
@@ -40,6 +40,7 @@ export function SquadLinkupToast({
   friendName,
   sessions,
   minutes,
+  streakDays,
   onClose,
   autoFadeMs = 4500,
   accentColor,
@@ -47,13 +48,15 @@ export function SquadLinkupToast({
   friendName: string;
   sessions: number;
   minutes: number;
+  streakDays?: number;
   onClose?: () => void;
   autoFadeMs?: number;
   accentColor?: string;
 }) {
   const [exiting, setExiting] = useState(false);
-  const tier = getSquadTierMeta(sessions, minutes);
   const accent = accentColor || 'var(--accent-color, #FF6B00)';
+  const effectiveStreak = Math.max(1, streakDays ?? (sessions > 0 ? sessions : 1));
+  const flame = getStreakFlameStyle(effectiveStreak);
 
   useEffect(() => {
     setExiting(false);
@@ -63,7 +66,7 @@ export function SquadLinkupToast({
       window.clearTimeout(fadeTimer);
       window.clearTimeout(closeTimer);
     };
-  }, [friendName, sessions, minutes, autoFadeMs, onClose]);
+  }, [friendName, sessions, minutes, effectiveStreak, autoFadeMs, onClose]);
 
   return (
     <div
@@ -71,23 +74,25 @@ export function SquadLinkupToast({
       aria-live="polite"
       onClick={onClose}
       style={{ borderLeftColor: accent }}
-      className={`w-[340px] rounded-r-md border border-white/15 border-l-[3px] bg-[#0B0D12]/96 px-4 py-2.5 shadow-2xl cursor-pointer select-none space-y-0.5 ${
+      className={`w-[340px] rounded-r-md border border-white/15 border-l-[3px] bg-[#0B0D12]/96 px-4 py-2.5 shadow-2xl cursor-pointer select-none flex items-center justify-between gap-3 ${
         exiting ? 'animate-reshade-out' : 'animate-reshade-in'
       }`}
     >
-      <div className="flex items-center justify-between gap-2">
-        <span
-          className="text-[9px] font-mono font-bold uppercase tracking-wider"
-          style={{ color: accent }}
-        >
-          {tier.badge}
+      <div className="min-w-0 space-y-0.5">
+        <div className="text-[13.5px] font-bold text-white truncate">
+          {friendName} is online
+        </div>
+        <div className="text-[10.5px] text-slate-300 truncate font-mono">
+          {effectiveStreak}-day streak
+          {minutes > 0 ? ` · ${formatCoopDuration(minutes)}` : ''}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-1 shrink-0" title={`${effectiveStreak}-day co-op streak`}>
+        <Flame className={`${flame.sizeClass} ${flame.colorClass}`} aria-hidden="true" />
+        <span className="text-[11px] font-mono font-bold text-white tabular-nums">
+          {effectiveStreak}d
         </span>
-      </div>
-      <div className="text-[13.5px] font-bold text-white truncate">
-        {friendName} is online
-      </div>
-      <div className="text-[10.5px] text-slate-300 truncate">
-        {tier.subtitle}
       </div>
     </div>
   );

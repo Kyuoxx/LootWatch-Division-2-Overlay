@@ -398,15 +398,26 @@ function SquadLinkupToastPopoutApp() {
     friendName: string;
     sessions: number;
     minutes: number;
+    streakDays?: number;
     tick: number;
   }>(() => {
     try {
       const raw = localStorage.getItem('lootwatch_squad_toast_payload_v1');
-      if (raw) return { ...(JSON.parse(raw) as { friendName: string; sessions: number; minutes: number }), tick: Date.now() };
+      if (raw) {
+        return {
+          ...(JSON.parse(raw) as {
+            friendName: string;
+            sessions: number;
+            minutes: number;
+            streakDays?: number;
+          }),
+          tick: Date.now(),
+        };
+      }
     } catch {
       // ignore
     }
-    return { friendName: 'Squadmate', sessions: 0, minutes: 0, tick: Date.now() };
+    return { friendName: 'Squadmate', sessions: 1, minutes: 0, streakDays: 1, tick: Date.now() };
   });
 
   useEffect(() => {
@@ -438,6 +449,7 @@ function SquadLinkupToastPopoutApp() {
         friendName={payload.friendName}
         sessions={payload.sessions}
         minutes={payload.minutes}
+        streakDays={payload.streakDays}
         accentColor={accentHex}
       />
     </div>

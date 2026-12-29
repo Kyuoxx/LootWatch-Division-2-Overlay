@@ -9,7 +9,13 @@ export interface SquadmateCoopStat {
   displayName: string;
   sessions: number;
   minutes: number;
+  streakDays?: number;
+  lastStreakDay?: string;
   lastPlayedAt: string;
+}
+
+function getIsoDay(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 10);
 }
 
 export function loadSquadStats(): Record<string, SquadmateCoopStat> {
@@ -38,16 +44,27 @@ export function recordCoopTick(
   const stats = loadSquadStats();
   const now = Date.now();
   const nowIso = new Date(now).toISOString();
+  const today = getIsoDay(now);
+  const yesterday = getIsoDay(now - 86_400_000);
 
   for (const f of activeFriends) {
     const prev = stats[f.friendUserId];
     const prevMs = prev?.lastPlayedAt ? Date.parse(prev.lastPlayedAt) : 0;
     const isNewSession = !prev || now - prevMs > 30 * 60_000;
+    const prevStreak = prev?.streakDays ?? 0;
+    const nextStreak =
+      prev?.lastStreakDay === today
+        ? Math.max(1, prevStreak)
+        : prev?.lastStreakDay === yesterday
+          ? prevStreak + 1
+          : 1;
     stats[f.friendUserId] = {
       friendUserId: f.friendUserId,
       displayName: f.displayName,
       sessions: (prev?.sessions ?? 0) + (isNewSession ? 1 : 0),
       minutes: (prev?.minutes ?? 0) + deltaMinutes,
+      streakDays: nextStreak,
+      lastStreakDay: today,
       lastPlayedAt: nowIso,
     };
   }

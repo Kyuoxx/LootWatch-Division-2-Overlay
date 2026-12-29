@@ -1470,15 +1470,16 @@ export function SettingsTab({
                         type="button"
                         onClick={() => {
                           const nextIdx =
-                            previewSquadTierIdx === null ? 0 : (previewSquadTierIdx + 1) % 4;
+                            previewSquadTierIdx === null ? 0 : (previewSquadTierIdx + 1) % 5;
                           setPreviewSquadTierIdx(nextIdx);
                           try {
                             localStorage.setItem(
                               'lootwatch_squad_toast_payload_v1',
                               JSON.stringify({
                                 friendName: 'Supokux',
-                                sessions: [0, 3, 8, 18][nextIdx],
-                                minutes: [0, 80, 340, 850][nextIdx],
+                                sessions: [1, 4, 9, 18, 35][nextIdx],
+                                minutes: [25, 110, 340, 850, 1920][nextIdx],
+                                streakDays: [1, 4, 9, 18, 35][nextIdx],
                               })
                             );
                           } catch {
@@ -1490,7 +1491,7 @@ export function SettingsTab({
                         }}
                         className="w-full px-2 py-1.5 rounded border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-semibold text-slate-100"
                       >
-                        Squad Link-Up Toast (Outside Overlay · 4 Tiers)
+                        Squad Streak Toast (Outside Overlay · 5 Sizes)
                       </button>
                       <button
                         type="button"
