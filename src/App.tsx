@@ -8,6 +8,7 @@ import {
 import { ArcadeInviteToastWindow } from './components/ArcadeInviteToastWindow';
 import { BootStatusToastWindow } from './components/BootStatusToastWindow';
 import { MiniPinWindow } from './components/MiniPinWindow';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { LootSpotCalibratorWindow } from './components/LootSpotCalibratorWindow';
 import { SquadLinkupToast } from './components/SquadLinkupToast';
 import { ArcadeGamePopoutWindow } from './components/ArcadeGamePopoutWindow';
@@ -581,7 +582,22 @@ function ComparePopoutApp() {
 export default function App() {
   const popoutRoute = useMemo(() => {
     if (typeof window === 'undefined') return null;
-    return new URLSearchParams(window.location.search).get('window');
+    const fromQuery = new URLSearchParams(window.location.search).get('window');
+    if (fromQuery) return fromQuery;
+    try {
+      const label = getCurrentWindow().label;
+      if (
+        label === 'squad-linkup-toast' ||
+        label === 'reshade-banner' ||
+        label === 'loot-calibrator' ||
+        label === 'arcade-invite-toast'
+      ) {
+        return label;
+      }
+    } catch {
+      // ignore outside Tauri
+    }
+    return null;
   }, []);
   const isMiniPin = useMemo(() => isMiniPinWindowRuntime(), []);
   const isArcadeGame = useMemo(() => isArcadeGameWindowRuntime(), []);
