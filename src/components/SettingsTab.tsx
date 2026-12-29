@@ -33,7 +33,7 @@ import { useAppAdminStatus } from '../lib/contentOverrides';
 import { invoke } from '@tauri-apps/api/core';
 import { CALIBRATOR_PAYLOAD_KEY } from './LootSpotCalibratorWindow';
 import { bmpDataUrlToJpeg, type UploadMapFocus } from './DailyTargetedLootModal';
-import { supabase } from '../services/supabase';
+import { supabase, updateProfileBannerMeta } from '../services/supabase';
 import {
   isTargetedLootDevMode,
   loadCustomZoneSpots,
@@ -85,6 +85,9 @@ interface SettingsTabProps {
   isRefreshing: boolean;
   onResetDiscordPrompt: () => void;
   onSignOut?: () => void;
+  userId?: string;
+  ubisoftConnect?: string;
+  onUpdateUbisoftConnect?: (next: string) => void;
   onClearCache: () => void;
   onOpenChangelog: () => void;
   onOpenSetupWizard: () => void;
@@ -149,6 +152,9 @@ export function SettingsTab({
   isRefreshing,
   onResetDiscordPrompt,
   onSignOut,
+  userId,
+  ubisoftConnect = '',
+  onUpdateUbisoftConnect,
   onClearCache,
   onOpenChangelog,
   onOpenSetupWizard,
@@ -173,7 +179,15 @@ export function SettingsTab({
   const [previewArcadeToast, setPreviewArcadeToast] = useState(false);
   const [previewSquadTierIdx, setPreviewSquadTierIdx] = useState<number | null>(null);
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
+  const [ubiDraft, setUbiDraft] = useState(ubisoftConnect);
+  const [ubiLocked, setUbiLocked] = useState<boolean>(() => Boolean(ubisoftConnect.trim()));
+  const [ubiMsg, setUbiMsg] = useState<string | null>(null);
   const [cacheClearedMsg, setCacheClearedMsg] = useState(false);
+
+  useEffect(() => {
+    setUbiDraft(ubisoftConnect);
+    if (ubisoftConnect.trim()) setUbiLocked(true);
+  }, [ubisoftConnect]);
   const [customThemeOpen, setCustomThemeOpen] = useState(
     () => settings.themeAccent === 'custom'
   );
@@ -757,6 +771,72 @@ export function SettingsTab({
 
 
           <div className="pt-2.5 border-t border-white/[0.07] space-y-2">
+            {/* Ubisoft Connect Name (appears here once saved, locked by default to prevent misclicks) */}
+            {ubisoftConnect.trim().length > 0 && (
+              <div className="space-y-1 pb-2 border-b border-white/[0.07]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10.5px] font-semibold text-white">
+                    Ubisoft Connect Name
+                  </span>
+                  <span className="text-[9px] font-mono text-slate-400">
+                    {ubiLocked ? 'Locked' : 'Editing'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={ubiDraft}
+                    disabled={ubiLocked}
+                    onChange={(e) => setUbiDraft(e.target.value)}
+                    placeholder="In-game Ubisoft Connect handle..."
+                    className={`flex-1 min-w-0 px-2.5 py-1.5 rounded border text-[10.5px] transition-colors ${
+                      ubiLocked
+                        ? 'bg-white/[0.03] border-white/10 text-slate-400 cursor-not-allowed'
+                        : 'bg-black/45 border-[var(--accent-color)]/60 text-white focus:outline-none focus:border-[var(--accent-color)]'
+                    }`}
+                  />
+                  {ubiLocked ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUbiLocked(false);
+                        setUbiMsg(null);
+                      }}
+                      className="px-2.5 py-1.5 rounded bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 text-[10.5px] font-semibold text-white shrink-0"
+                    >
+                      Edit
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={!ubiDraft.trim()}
+                      onClick={() => {
+                        void (async () => {
+                          const cleaned = ubiDraft.trim();
+                          if (!cleaned || !userId) return;
+                          setUbiMsg(null);
+                          const res = await updateProfileBannerMeta(userId, {
+                            ubisoft_connect: cleaned,
+                          });
+                          if (res.error) {
+                            setUbiMsg(res.error);
+                          } else {
+                            setUbiLocked(true);
+                            setUbiMsg('Saved & locked.');
+                            onUpdateUbisoftConnect?.(cleaned);
+                          }
+                        })();
+                      }}
+                      className="px-2.5 py-1.5 rounded bg-[var(--accent-color)] text-[#0A0D14] text-[10.5px] font-bold hover:brightness-110 disabled:opacity-40 shrink-0"
+                    >
+                      Save
+                    </button>
+                  )}
+                </div>
+                {ubiMsg && <p className="text-[9.5px] text-emerald-300">{ubiMsg}</p>}
+              </div>
+            )}
+
             {onSignOut && (
               confirmingSignOut ? (
                 <div className="flex items-center gap-2">

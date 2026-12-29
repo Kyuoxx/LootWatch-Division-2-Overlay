@@ -1329,6 +1329,11 @@ export function LootWatchHud({
                   isRefreshing={isRefreshing}
                   onResetDiscordPrompt={onResetDiscordPrompt}
                   onSignOut={onSignOut}
+                  userId={profile.id}
+                  ubisoftConnect={profile.ubisoft_connect ?? ''}
+                  onUpdateUbisoftConnect={(next) =>
+                    void onUpdateProfile({ ...profile, ubisoft_connect: next })
+                  }
                   onOpenSetupWizard={onOpenSetupWizard}
                   prototypeMode={prototypeMode}
                   onTogglePrototypeMode={handleTogglePrototypeMode}
