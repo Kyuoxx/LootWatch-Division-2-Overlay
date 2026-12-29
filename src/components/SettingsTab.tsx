@@ -1721,8 +1721,8 @@ function AdminProfileTagsPanel() {
         </button>
       </div>
       <p className="text-[9.5px] text-slate-400 leading-snug">
-        Assign <span className="text-[#FF6B00] font-semibold">DEV</span> or{' '}
-        <span className="text-cyan-300 font-semibold">TESTER</span> badges shown on player profiles.
+        Assign <span className="text-[#FF6B00] font-semibold">Co-Dev</span> (grants real live Edit permissions for weapons, items, walkthroughs &amp; map pins) or{' '}
+        <span className="text-cyan-300 font-semibold">Tester</span> badges shown on player profiles.
       </p>
       <div className="space-y-1 max-h-40 overflow-y-auto hud-scroll">
         {rows.map((row) => (
@@ -1760,13 +1760,14 @@ function AdminProfileTagsPanel() {
               <button
                 type="button"
                 onClick={() => void setTag(row.id, row.app_tag === 'DEV' ? null : 'DEV')}
+                title="Grant/revoke Co-Dev role (DEV badge + live Edit permissions for items, weapons, guides & maps)"
                 className={`px-1.5 py-0.5 rounded border text-[9px] font-bold ${
                   row.app_tag === 'DEV'
                     ? 'bg-[#FF6B00]/25 border-[#FF6B00]/60 text-orange-200'
                     : 'bg-white/5 border-white/15 text-slate-300 hover:bg-white/10'
                 }`}
               >
-                Dev
+                Co-Dev
               </button>
             </div>
           </div>

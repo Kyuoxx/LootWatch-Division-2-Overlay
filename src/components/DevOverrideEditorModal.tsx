@@ -36,6 +36,28 @@ export function DevOverrideEditorModal({
       ? initial.metadata.imageCaption
       : ''
   );
+  // Weapon / Item stat overrides (stored cleanly in metadata JSONB)
+  const [rpm, setRpm] = useState(
+    initial?.metadata?.rpm !== undefined ? String(initial.metadata.rpm) : ''
+  );
+  const [magSize, setMagSize] = useState(
+    initial?.metadata?.magSize !== undefined ? String(initial.metadata.magSize) : ''
+  );
+  const [baseDamage, setBaseDamage] = useState(
+    typeof initial?.metadata?.baseDamage === 'string' ? initial.metadata.baseDamage : ''
+  );
+  const [optimalRange, setOptimalRange] = useState(
+    typeof initial?.metadata?.optimalRange === 'string' ? initial.metadata.optimalRange : ''
+  );
+  const [reloadSpeed, setReloadSpeed] = useState(
+    typeof initial?.metadata?.reloadSpeed === 'string' ? initial.metadata.reloadSpeed : ''
+  );
+  const [talentName, setTalentName] = useState(
+    typeof initial?.metadata?.talentName === 'string' ? initial.metadata.talentName : ''
+  );
+  const [source, setSource] = useState(
+    typeof initial?.metadata?.source === 'string' ? initial.metadata.source : ''
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,6 +69,22 @@ export function DevOverrideEditorModal({
       hidden,
       ...(caption.trim() ? { imageCaption: caption.trim() } : {}),
     };
+    if (entityType === 'item') {
+      if (rpm.trim()) metadata.rpm = Number(rpm) || rpm.trim();
+      else delete metadata.rpm;
+      if (magSize.trim()) metadata.magSize = Number(magSize) || magSize.trim();
+      else delete metadata.magSize;
+      if (baseDamage.trim()) metadata.baseDamage = baseDamage.trim();
+      else delete metadata.baseDamage;
+      if (optimalRange.trim()) metadata.optimalRange = optimalRange.trim();
+      else delete metadata.optimalRange;
+      if (reloadSpeed.trim()) metadata.reloadSpeed = reloadSpeed.trim();
+      else delete metadata.reloadSpeed;
+      if (talentName.trim()) metadata.talentName = talentName.trim();
+      else delete metadata.talentName;
+      if (source.trim()) metadata.source = source.trim();
+      else delete metadata.source;
+    }
     const row: ContentOverrideRow = {
       entity_type: entityType,
       entity_id: entityId,
@@ -192,6 +230,90 @@ export function DevOverrideEditorModal({
               />
             </label>
           </div>
+
+          {entityType === 'item' && (
+            <div className="p-2.5 rounded bg-black/30 border border-white/10 space-y-2">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                Weapon / Item Stat Overrides
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <label className="block space-y-0.5">
+                  <span className="text-[9.5px] font-semibold text-slate-400">RPM</span>
+                  <input
+                    type="text"
+                    value={rpm}
+                    onChange={(e) => setRpm(e.target.value)}
+                    placeholder="e.g. 850"
+                    className="w-full px-2 py-1 rounded bg-[#090B10] border border-white/15 text-[11px] text-white font-mono"
+                  />
+                </label>
+                <label className="block space-y-0.5">
+                  <span className="text-[9.5px] font-semibold text-slate-400">Mag Size</span>
+                  <input
+                    type="text"
+                    value={magSize}
+                    onChange={(e) => setMagSize(e.target.value)}
+                    placeholder="e.g. 70"
+                    className="w-full px-2 py-1 rounded bg-[#090B10] border border-white/15 text-[11px] text-white font-mono"
+                  />
+                </label>
+                <label className="block space-y-0.5">
+                  <span className="text-[9.5px] font-semibold text-slate-400">Base DMG</span>
+                  <input
+                    type="text"
+                    value={baseDamage}
+                    onChange={(e) => setBaseDamage(e.target.value)}
+                    placeholder="e.g. 46.8k"
+                    className="w-full px-2 py-1 rounded bg-[#090B10] border border-white/15 text-[11px] text-white font-mono"
+                  />
+                </label>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block space-y-0.5">
+                  <span className="text-[9.5px] font-semibold text-slate-400">Optimal Range</span>
+                  <input
+                    type="text"
+                    value={optimalRange}
+                    onChange={(e) => setOptimalRange(e.target.value)}
+                    placeholder="e.g. 27m"
+                    className="w-full px-2 py-1 rounded bg-[#090B10] border border-white/15 text-[11px] text-white font-mono"
+                  />
+                </label>
+                <label className="block space-y-0.5">
+                  <span className="text-[9.5px] font-semibold text-slate-400">Reload Speed</span>
+                  <input
+                    type="text"
+                    value={reloadSpeed}
+                    onChange={(e) => setReloadSpeed(e.target.value)}
+                    placeholder="e.g. 2.1s"
+                    className="w-full px-2 py-1 rounded bg-[#090B10] border border-white/15 text-[11px] text-white font-mono"
+                  />
+                </label>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block space-y-0.5">
+                  <span className="text-[9.5px] font-semibold text-slate-400">Talent Name</span>
+                  <input
+                    type="text"
+                    value={talentName}
+                    onChange={(e) => setTalentName(e.target.value)}
+                    placeholder="Override talent..."
+                    className="w-full px-2 py-1 rounded bg-[#090B10] border border-white/15 text-[11px] text-white"
+                  />
+                </label>
+                <label className="block space-y-0.5">
+                  <span className="text-[9.5px] font-semibold text-slate-400">Drop Source</span>
+                  <input
+                    type="text"
+                    value={source}
+                    onChange={(e) => setSource(e.target.value)}
+                    placeholder="e.g. General Loot / Raid"
+                    className="w-full px-2 py-1 rounded bg-[#090B10] border border-white/15 text-[11px] text-white"
+                  />
+                </label>
+              </div>
+            </div>
+          )}
 
           <label className="flex items-center gap-2 text-[10.5px] text-slate-300 pt-1 cursor-pointer">
             <input
