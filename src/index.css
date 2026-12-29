@@ -442,6 +442,11 @@ body,
   animation: accordion-reveal 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+.lw-brand-font {
+  font-family: "Scenesa", var(--font-display), sans-serif;
+  letter-spacing: 0.04em;
+}
+
 .animate-reshade-in {
   will-change: transform, opacity;
   animation: reshade-banner-in 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;

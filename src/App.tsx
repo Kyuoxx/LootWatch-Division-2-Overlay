@@ -8,6 +8,7 @@ import {
 import { ArcadeInviteToastWindow } from './components/ArcadeInviteToastWindow';
 import { BootStatusToastWindow } from './components/BootStatusToastWindow';
 import { MiniPinWindow } from './components/MiniPinWindow';
+import { resolveThemeAccent } from './lib/themeAccents';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { LootSpotCalibratorWindow } from './components/LootSpotCalibratorWindow';
 import { SquadLinkupToast } from './components/SquadLinkupToast';
@@ -388,6 +389,11 @@ function ArcadeInviteToastPopoutApp() {
  * (`label: 'reshade-banner'`) spawned at (16, 16) once The Division 2 reaches its menu.
  */
 function SquadLinkupToastPopoutApp() {
+  const stored = useMemo(() => readStoredSettings(), []);
+  const accentHex = useMemo(
+    () => resolveThemeAccent(stored.themeAccent, stored.customThemeColor).hex,
+    [stored.themeAccent, stored.customThemeColor]
+  );
   const [payload, setPayload] = useState<{
     friendName: string;
     sessions: number;
@@ -432,6 +438,7 @@ function SquadLinkupToastPopoutApp() {
         friendName={payload.friendName}
         sessions={payload.sessions}
         minutes={payload.minutes}
+        accentColor={accentHex}
       />
     </div>
   );
@@ -439,6 +446,10 @@ function SquadLinkupToastPopoutApp() {
 
 function ReshadeBannerPopoutApp() {
   const stored = useMemo(() => readStoredSettings(), []);
+  const accentHex = useMemo(
+    () => resolveThemeAccent(stored.themeAccent, stored.customThemeColor).hex,
+    [stored.themeAccent, stored.customThemeColor]
+  );
   const params = useMemo(
     () =>
       typeof window !== 'undefined'
@@ -453,6 +464,7 @@ function ReshadeBannerPopoutApp() {
       fullViewport
       version={version}
       toggleHotkey={hotkey}
+      accentColor={accentHex}
     />
   );
 }
