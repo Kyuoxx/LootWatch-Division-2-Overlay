@@ -982,39 +982,15 @@ export function SlideOutMenuDrawer({
                             </div>
                           </div>
 
-                          {/* Compact Friend Showcase: Favorite Role, Favorite Build, Favorite Activity & Recent Activity */}
-                          <div className="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-white/[0.07] text-[10px]">
-                            <div className="px-2 py-1 rounded bg-[#0C101A] border border-white/10 min-w-0">
-                              <div className="text-[8.5px] uppercase tracking-wider text-slate-400">
-                                Favorite Role
-                              </div>
-                              <div className="text-[10.5px] font-semibold text-white truncate">
-                                {selectedFriend.favorite_role || 'Flexible'}
-                              </div>
-                            </div>
-                            <div className="px-2 py-1 rounded bg-[#0C101A] border border-white/10 min-w-0">
-                              <div className="text-[8.5px] uppercase tracking-wider text-slate-400">
-                                Favorite Build
-                              </div>
-                              <div className="text-[10.5px] font-semibold text-white truncate">
-                                {selectedFriend.active_build_name || '—'}
-                              </div>
-                            </div>
-                            <div className="px-2 py-1 rounded bg-[#0C101A] border border-white/10 min-w-0">
-                              <div className="text-[8.5px] uppercase tracking-wider text-slate-400">
-                                Favorite Activity
-                              </div>
-                              <div className="text-[10.5px] font-semibold text-slate-200 truncate">
-                                {selectedFriend.favorite_activity || '—'}
-                              </div>
-                            </div>
-                            <div className="px-2 py-1 rounded bg-[#0C101A] border border-white/10 min-w-0">
-                              <div className="text-[8.5px] uppercase tracking-wider text-slate-400">
+                          {/* Clean Recent Activity bar */}
+                          <div className="pt-1.5 border-t border-white/[0.07] text-[10px]">
+                            <div className="px-2.5 py-1.5 rounded bg-[#0C101A] border border-white/10 min-w-0 flex items-center justify-between gap-2">
+                              <span className="text-[8.5px] uppercase tracking-wider text-slate-400 font-semibold shrink-0">
                                 Recent Activity
-                              </div>
-                              <div className="text-[10px] font-medium text-slate-400 truncate">
+                              </span>
+                              <span className="text-[10.5px] font-medium text-slate-200 truncate">
                                 {selectedFriend.current_activity || 'None logged'}
-                              </div>
+                              </span>
                             </div>
                           </div>
 
