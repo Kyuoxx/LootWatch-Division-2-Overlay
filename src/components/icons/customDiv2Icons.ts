@@ -325,6 +325,18 @@ export const CUSTOM_DIV2_ICONS: Record<string, string> = {
   'yaahl': '/icons/div2/yaahl.png',
   'yaahl gear': '/icons/div2/yaahl_gear.png',
   'zwiadowka sp z o o': '/icons/div2/zwiadowka_sp_z_o_o.png',
+  // Exact normalized brand & gear set aliases pointing to existing real PNGs
+  '5 11 tactical': '/icons/div2/511.png',
+  'airaldi holdings': '/icons/div2/airaldi.png',
+  'alps summit armament': '/icons/div2/alps.png',
+  'overlord armaments': '/icons/div2/overlord.png',
+  'shiny monkey gear': '/icons/div2/shiny_monkey.png',
+  'sokolov concern': '/icons/div2/sokolov.png',
+  'douglas harding': '/icons/div2/douglas_and_harding.png',
+  'richter kaiser gmbh': '/icons/div2/richter_and_kaiser_gmbh.png',
+  'aces eights': '/icons/div2/aces_and_eights.png',
+  'hunter s fury': '/icons/div2/hunters_fury.png',
+  'striker s battlegear': '/icons/div2/strikers_battlegear.png',
 };
 
 export const CUSTOM_TALENT_ICONS: Record<string, string> = {
