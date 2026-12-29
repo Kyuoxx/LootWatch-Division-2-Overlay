@@ -281,22 +281,35 @@ export function SlideOutMenuDrawer({
     if (profile.pinned_tags) setPinnedTags(profile.pinned_tags);
   }, [profile.pinned_tags]);
 
-  const prevFriendOnlineRef = React.useRef<Record<string, boolean>>({});
-  const prevFriendInGameRef = React.useRef<Record<string, boolean>>({});
+  const notifiedFriendSessionRef = React.useRef<Set<string>>(new Set());
   const hasSeededPresenceRef = React.useRef(false);
 
-  // Automatically notify outside the overlay when a friend comes online or joins Division 2 with you
+  // Fire ONCE per friend session: only when they boot Division 2 AND we read a real activity.
+  // Clears only when they go offline, so it never spams.
   React.useEffect(() => {
     if (!isLoggedIn) return;
     const accepted = friends.filter((f) => f.status === 'accepted');
+
+    const hasRealActivity = (act?: string): boolean => {
+      const s = (act ?? '').trim().toLowerCase();
+      if (!s) return false;
+      return (
+        !s.includes('main menu') &&
+        !s.includes('offline') &&
+        !s.includes('paused') &&
+        !s.includes('idle') &&
+        !s.startsWith('afk') &&
+        s !== 'in app'
+      );
+    };
+
     if (!hasSeededPresenceRef.current) {
       if (accepted.length > 0) {
         for (const f of accepted) {
           const p = getFriendPresence(f);
-          prevFriendOnlineRef.current[f.friend_user_id] = p.isTrulyOnline;
-          prevFriendInGameRef.current[f.friend_user_id] = Boolean(
-            p.isTrulyOnline && f.is_playing_division_2
-          );
+          if (p.isTrulyOnline && f.is_playing_division_2 && hasRealActivity(f.current_activity)) {
+            notifiedFriendSessionRef.current.add(f.friend_user_id);
+          }
         }
         hasSeededPresenceRef.current = true;
       }
@@ -305,43 +318,31 @@ export function SlideOutMenuDrawer({
 
     for (const f of accepted) {
       const p = getFriendPresence(f);
-      const wasOnline = Boolean(prevFriendOnlineRef.current[f.friend_user_id]);
-      const wasInGame = Boolean(prevFriendInGameRef.current[f.friend_user_id]);
-      const nowInGame = Boolean(p.isTrulyOnline && f.is_playing_division_2);
+      const isOnline = p.isTrulyOnline;
+      const inRealGame = Boolean(
+        isOnline && f.is_playing_division_2 && hasRealActivity(f.current_activity)
+      );
 
-      prevFriendOnlineRef.current[f.friend_user_id] = p.isTrulyOnline;
-      prevFriendInGameRef.current[f.friend_user_id] = nowInGame;
+      if (!isOnline) {
+        // Clear only when the friend actually goes offline
+        notifiedFriendSessionRef.current.delete(f.friend_user_id);
+        continue;
+      }
 
-      if (!wasInGame && nowInGame && profile.is_playing_division_2) {
+      if (inRealGame && !notifiedFriendSessionRef.current.has(f.friend_user_id)) {
+        notifiedFriendSessionRef.current.add(f.friend_user_id);
         const st = loadSquadStats()[f.friend_user_id];
+        const actLabel = (f.current_activity ?? '').trim();
         try {
           localStorage.setItem(
             'lootwatch_squad_toast_payload_v1',
             JSON.stringify({
               friendName: f.display_name,
-              sessions: st?.sessions ?? 1,
+              sessions: st?.sessions ?? 0,
               minutes: st?.minutes ?? 0,
-              streakDays: st?.streakDays ?? 1,
-              mode: 'squad',
-            })
-          );
-          void import('@tauri-apps/api/core').then(({ invoke }) =>
-            invoke('show_squad_linkup_toast').catch(() => {})
-          );
-        } catch {
-          // ignore
-        }
-      } else if (!wasOnline && p.isTrulyOnline) {
-        try {
-          localStorage.setItem(
-            'lootwatch_squad_toast_payload_v1',
-            JSON.stringify({
-              friendName: f.display_name,
-              sessions: 0,
-              minutes: 0,
-              streakDays: 0,
-              mode: 'online',
-              statusText: nowInGame ? 'In The Division 2' : 'In LootWatch',
+              streakDays: st?.streakDays ?? 0,
+              mode: profile.is_playing_division_2 ? 'squad' : 'online',
+              statusText: actLabel || 'In The Division 2',
             })
           );
           void import('@tauri-apps/api/core').then(({ invoke }) =>
