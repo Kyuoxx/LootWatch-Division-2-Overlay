@@ -3169,7 +3169,7 @@ fn close_compare_window(app: tauri::AppHandle) -> Result<(), String> {
 /// Opens (or focuses) the enlarged `loot-calibrator` desktop window for drag-and-drop
 /// targeted loot spot calibration (Developer Mode only).
 #[tauri::command]
-fn open_loot_calibrator_window(app: tauri::AppHandle) -> Result<(), String> {
+async fn open_loot_calibrator_window(app: tauri::AppHandle) -> Result<(), String> {
     if let Some(win) = app.get_webview_window("loot-calibrator") {
         let _ = win.unminimize();
         let _ = win.set_size(tauri::LogicalSize::new(1240.0, 780.0));
@@ -3291,7 +3291,7 @@ fn spawn_reshade_banner(app: &tauri::AppHandle) -> Result<(), String> {
             "reshade-banner",
             WebviewUrl::App(banner_url.into()),
         )
-        .title("LootWatch is Active")
+        .title("LootWatch Active")
         .inner_size(340.0, 64.0)
         .position(toast_x, toast_y)
         .resizable(false)
@@ -3302,13 +3302,19 @@ fn spawn_reshade_banner(app: &tauri::AppHandle) -> Result<(), String> {
         .skip_taskbar(true)
         .shadow(false)
         .focused(false)
+        .visible(false)
         .build()
         .map_err(|e| format!("Failed to create reshade-banner window: {e}"))?;
 
         let _ = toast.set_ignore_cursor_events(true);
         let _ = apply_native_window_opacity(&toast, 0.97);
-        let _ = toast.show();
-        let _ = toast.set_always_on_top(true);
+        let delayed = toast.clone();
+        tauri::async_runtime::spawn(async move {
+            // Brief settle so WebView2 paints the first frame before showing (eliminates black flash)
+            tokio::time::sleep(Duration::from_millis(280)).await;
+            let _ = delayed.show();
+            let _ = delayed.set_always_on_top(true);
+        });
     }
 
     let app_handle = app.clone();
@@ -3352,7 +3358,7 @@ fn spawn_reshade_banner(app: &tauri::AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn show_reshade_banner(app: tauri::AppHandle) -> Result<(), String> {
+async fn show_reshade_banner(app: tauri::AppHandle) -> Result<(), String> {
     spawn_reshade_banner(&app)
 }
 
