@@ -3377,38 +3377,27 @@ async fn show_squad_linkup_toast(app: tauri::AppHandle) -> Result<(), String> {
             let screen_w = (monitor.size().width as f64) / scale;
             let screen_h = (monitor.size().height as f64) / scale;
             (
-                (origin_x + screen_w - 340.0 - 20.0).max(origin_x + 16.0),
-                (origin_y + screen_h - 78.0 - 64.0).max(origin_y + 16.0),
+                (origin_x + screen_w - 356.0 - 16.0).max(origin_x + 16.0),
+                (origin_y + screen_h - 260.0 - 52.0).max(origin_y + 16.0),
             )
         })
-        .unwrap_or((920.0, 620.0));
+        .unwrap_or((900.0, 440.0));
 
     if let Some(toast) = app.get_webview_window("squad-linkup-toast") {
         let _ = toast.set_position(Position::Logical(LogicalPosition::new(toast_x, toast_y)));
-        let _ = toast.set_size(Size::Logical(LogicalSize::new(340.0, 78.0)));
+        let _ = toast.set_size(Size::Logical(LogicalSize::new(356.0, 260.0)));
         let _ = toast.set_ignore_cursor_events(true);
         let _ = toast.set_always_on_top(true);
-        let _ = apply_native_window_opacity(&toast, 0.97);
         let _ = toast.emit("squad-linkup-toast-show", true);
         let _ = toast.show();
+    }
+    Ok(())
+}
 
-        let hide_handle = app.clone();
-        tauri::async_runtime::spawn(async move {
-            tokio::time::sleep(Duration::from_millis(4500)).await;
-            let exit_h = hide_handle.clone();
-            let _ = hide_handle.run_on_main_thread(move || {
-                if let Some(win) = exit_h.get_webview_window("squad-linkup-toast") {
-                    let _ = win.emit("squad-linkup-toast-exit", true);
-                }
-            });
-            tokio::time::sleep(Duration::from_millis(280)).await;
-            let final_h = hide_handle.clone();
-            let _ = hide_handle.run_on_main_thread(move || {
-                if let Some(win) = final_h.get_webview_window("squad-linkup-toast") {
-                    let _ = win.hide();
-                }
-            });
-        });
+#[tauri::command]
+async fn hide_squad_linkup_toast(app: tauri::AppHandle) -> Result<(), String> {
+    if let Some(toast) = app.get_webview_window("squad-linkup-toast") {
+        let _ = toast.hide();
     }
     Ok(())
 }
@@ -4284,6 +4273,7 @@ pub fn run() {
             accept_arcade_invite_and_show_main,
             show_reshade_banner,
             show_squad_linkup_toast,
+            hide_squad_linkup_toast,
             open_mini_pin_window,
             close_mini_pin_window,
             open_arcade_game_window,

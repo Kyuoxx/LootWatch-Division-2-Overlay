@@ -388,62 +388,48 @@ function ArcadeInviteToastPopoutApp() {
  * Standalone frameless, click-through top-left ReShade-style Tauri v2 WebviewWindow
  * (`label: 'reshade-banner'`) spawned at (16, 16) once The Division 2 reaches its menu.
  */
+interface SquadToastItem {
+  id: string;
+  friendName: string;
+  sessions: number;
+  minutes: number;
+  streakDays?: number;
+  mode?: 'online' | 'squad';
+  statusText?: string;
+}
+
 function SquadLinkupToastPopoutApp() {
   const stored = useMemo(() => readStoredSettings(), []);
   const accentHex = useMemo(
     () => resolveThemeAccent(stored.themeAccent, stored.customThemeColor).hex,
     [stored.themeAccent, stored.customThemeColor]
   );
-  const [payload, setPayload] = useState<{
-    friendName: string;
-    sessions: number;
-    minutes: number;
-    streakDays?: number;
-    mode?: 'online' | 'squad';
-    statusText?: string;
-    tick: number;
-  }>(() => {
-    try {
-      const raw = localStorage.getItem('lootwatch_squad_toast_payload_v1');
-      if (raw) {
-        return {
-          ...(JSON.parse(raw) as {
-            friendName: string;
-            sessions: number;
-            minutes: number;
-            streakDays?: number;
-            mode?: 'online' | 'squad';
-            statusText?: string;
-          }),
-          tick: Date.now(),
-        };
-      }
-    } catch {
-      // ignore
-    }
-    return {
-      friendName: 'Squadmate',
-      sessions: 1,
-      minutes: 0,
-      streakDays: 1,
-      mode: 'squad',
-      tick: Date.now(),
-    };
-  });
+  const [queue, setQueue] = useState<SquadToastItem[]>([]);
 
   useEffect(() => {
+    document.documentElement.style.background = 'transparent';
+    document.body.style.background = 'transparent';
+
+    const pushFromStorage = () => {
+      try {
+        const raw = localStorage.getItem('lootwatch_squad_toast_payload_v1');
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as Omit<SquadToastItem, 'id'>;
+        const item: SquadToastItem = {
+          ...parsed,
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        };
+        setQueue((prev) => [...prev.slice(-2), item]);
+      } catch {
+        // ignore
+      }
+    };
+
+    pushFromStorage();
     let unlisten: (() => void) | undefined;
     void import('@tauri-apps/api/event').then(({ listen }) =>
       listen('squad-linkup-toast-show', () => {
-        try {
-          const raw = localStorage.getItem('lootwatch_squad_toast_payload_v1');
-          if (raw) {
-            const parsed = JSON.parse(raw) as { friendName: string; sessions: number; minutes: number };
-            setPayload({ ...parsed, tick: Date.now() });
-          }
-        } catch {
-          // ignore
-        }
+        pushFromStorage();
       }).then((fn) => {
         unlisten = fn;
       })
@@ -453,18 +439,38 @@ function SquadLinkupToastPopoutApp() {
     };
   }, []);
 
+  const handleDismiss = (id: string) => {
+    setQueue((prev) => {
+      const next = prev.filter((item) => item.id !== id);
+      if (next.length === 0) {
+        void import('@tauri-apps/api/core').then(({ invoke }) =>
+          invoke('hide_squad_linkup_toast').catch(() => {})
+        );
+      }
+      return next;
+    });
+  };
+
   return (
-    <div className="w-screen h-screen bg-[#0B0D12] overflow-hidden">
-      <SquadLinkupToast
-        key={payload.tick}
-        friendName={payload.friendName}
-        sessions={payload.sessions}
-        minutes={payload.minutes}
-        streakDays={payload.streakDays}
-        mode={payload.mode}
-        statusText={payload.statusText}
-        accentColor={accentHex}
-      />
+    <div className="w-screen h-screen bg-transparent overflow-hidden flex flex-col-reverse items-end justify-start gap-2 p-2">
+      {queue.map((item) => (
+        <div
+          key={item.id}
+          className="transition-all duration-300 ease-out"
+        >
+          <SquadLinkupToast
+            friendName={item.friendName}
+            sessions={item.sessions}
+            minutes={item.minutes}
+            streakDays={item.streakDays}
+            mode={item.mode}
+            statusText={item.statusText}
+            accentColor={accentHex}
+            autoFadeMs={7500}
+            onClose={() => handleDismiss(item.id)}
+          />
+        </div>
+      ))}
     </div>
   );
 }

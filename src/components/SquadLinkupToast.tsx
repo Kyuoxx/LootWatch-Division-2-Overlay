@@ -44,7 +44,7 @@ export function SquadLinkupToast({
   mode = 'squad',
   statusText,
   onClose,
-  autoFadeMs = 4500,
+  autoFadeMs = 7500,
   accentColor,
 }: {
   friendName: string;
@@ -65,28 +65,31 @@ export function SquadLinkupToast({
   useEffect(() => {
     setExiting(false);
     const fadeTimer = window.setTimeout(() => setExiting(true), autoFadeMs);
-    const closeTimer = window.setTimeout(() => onClose?.(), autoFadeMs + 280);
+    const closeTimer = window.setTimeout(() => onClose?.(), autoFadeMs + 340);
     return () => {
       window.clearTimeout(fadeTimer);
       window.clearTimeout(closeTimer);
     };
-  }, [friendName, sessions, minutes, effectiveStreak, mode, statusText, autoFadeMs, onClose]);
+  }, [autoFadeMs, onClose]);
 
   const title =
     mode === 'online' ? `${friendName} is online` : `${friendName} joined squad`;
   const subtitle =
     mode === 'online'
-      ? statusText || 'In LootWatch'
+      ? statusText || 'In The Division 2'
       : `${Math.max(1, effectiveStreak)}-day streak${minutes > 0 ? ` · ${formatCoopDuration(minutes)}` : ''}`;
 
   return (
     <div
       role="status"
       aria-live="polite"
-      onClick={onClose}
+      onClick={() => {
+        setExiting(true);
+        window.setTimeout(() => onClose?.(), 320);
+      }}
       style={{ borderLeftColor: accent }}
-      className={`w-[340px] rounded-r-md border border-white/15 border-l-[3px] bg-[#0B0D12]/96 px-4 py-2.5 shadow-2xl cursor-pointer select-none flex items-center justify-between gap-3 ${
-        exiting ? 'animate-reshade-out' : 'animate-reshade-in'
+      className={`w-[340px] h-[64px] rounded-r-md border border-white/15 border-l-[3px] bg-[#0B0D12]/96 px-4 shadow-2xl cursor-pointer select-none flex items-center justify-between gap-3 transition-transform duration-300 ease-out ${
+        exiting ? 'animate-squad-out' : 'animate-squad-in'
       }`}
     >
       <div className="min-w-0 space-y-0.5">
