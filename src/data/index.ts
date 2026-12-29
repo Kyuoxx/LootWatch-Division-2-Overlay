@@ -433,6 +433,16 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: 'v1.1.3 — Native Toasts, Official Icons, 10x Maps & Friends Polish',
+    date: '2026-12-29',
+    highlights: [
+      'Official Division 2 Icons: Added official PNG icons for Firewall, Česká Výroba, Walker Harris, Edelweiss GPz, Core Strength, and Ortiz: Reficere, and mapped all skill variants, specializations, and targeted loot pools to real PNGs.',
+      'Native In-Game Notifications: Smooth slide-down LOOTWATCH Active banner (triggers when actually in-game) and transparent bottom-left Friend Online / Joined Squad toasts (up to 6 stacked, independent dismiss timers, day-streak flame).',
+      'Clean Settings & 10x Maps: Grouped Settings into clear categories (Updates, Overlay & Controls, Discord, Customization, Advanced), added Ubisoft Connect lock/edit toggle & Sign Out confirmation, boosted Maps zoom to 10x with an Icon Size slider.',
+      'Friends, Profile & Expanded Windows: Streamlined profile customization, added co-op play streaks and builds exchanged delete button, styled 8-bit Arcade button, synced Dec 25 weapon stats, and unified expanded window headers to plain #0A0C12.',
+    ],
+  },
+  {
     version: 'v1.1.2 — Spearfall Visuals, Sharper Loot Scanner & Clean Discord Status',
     date: '2026-12-26',
     highlights: [
