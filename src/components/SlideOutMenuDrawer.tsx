@@ -354,7 +354,7 @@ export function SlideOutMenuDrawer({
     border: string;
     favoriteActivity: string;
     favoriteBuild: string;
-    recentActivities: Array<{ activity: string; at: string }>;
+    recentActivities: Array<{ activity: string; at: string; day?: string }>;
   }>(() => {
     try {
       const raw = localStorage.getItem(profileStorageKey);
@@ -394,6 +394,7 @@ export function SlideOutMenuDrawer({
               hour: '2-digit',
               minute: '2-digit',
             }),
+            day: new Date().toISOString().slice(0, 10),
           },
           ...prev.recentActivities.slice(0, 9),
         ],
@@ -418,7 +419,7 @@ export function SlideOutMenuDrawer({
       border: string;
       favoriteActivity: string;
       favoriteBuild: string;
-      recentActivities: Array<{ activity: string; at: string }>;
+      recentActivities: Array<{ activity: string; at: string; day?: string }>;
     }>
   ) => {
     setAgentShowcase((prev) => {
@@ -1481,16 +1482,13 @@ export function SlideOutMenuDrawer({
             </div>
           ) : (
             <div className="space-y-3">
-              {/* 1. Identity & Favorites */}
-              <section className="p-3 rounded-md bg-[#111520] border border-white/10 space-y-2.5">
+              {/* 1. Ubisoft Connect */}
+              <section className="p-3 rounded-md bg-[#111520] border border-white/10 space-y-2">
                 <div className="text-[11px] font-bold text-white tracking-wide">
-                  Identity &amp; Favorites
+                  Ubisoft Connect
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-[9.5px] uppercase tracking-wider text-slate-400 font-semibold">
-                    Ubisoft Connect Name
-                  </label>
                   <div className="flex items-center gap-1.5">
                     <input
                       type="text"
@@ -1518,28 +1516,6 @@ export function SlideOutMenuDrawer({
                   {profileSaveMsg && (
                     <div className="text-[9.5px] text-emerald-300 font-medium">{profileSaveMsg}</div>
                   )}
-                </div>
-
-                <div className="space-y-1 pt-0.5">
-                  <span className="block text-[9.5px] uppercase tracking-wider text-slate-400 font-semibold">
-                    Most Played Activity (Auto-Tracked)
-                  </span>
-                  <div className="px-2.5 py-1.5 rounded bg-black/40 border border-white/10 flex items-center justify-between gap-2 text-[10.5px]">
-                    {topTrackedActivity ? (
-                      <>
-                        <span className="font-semibold text-white truncate">
-                          {topTrackedActivity.name}
-                        </span>
-                        <span className="font-mono text-[9.5px] text-emerald-300 shrink-0">
-                          {formatCoopDuration(topTrackedActivity.minutes)}
-                        </span>
-                      </>
-                    ) : (
-                      <span className="text-slate-500 italic text-[10px]">
-                        Automatically tracked from your real Division 2 playtime…
-                      </span>
-                    )}
-                  </div>
                 </div>
               </section>
 
@@ -1611,8 +1587,8 @@ export function SlideOutMenuDrawer({
                 </div>
               </section>
 
-              {/* 3. Recent Activities (Auto-Logged) */}
-              <section className="p-3 rounded-md bg-[#111520] border border-white/10 space-y-1.5">
+              {/* 3. Recent Activities (Sorted by Day) */}
+              <section className="p-3 rounded-md bg-[#111520] border border-white/10 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold text-white tracking-wide">
                     Recent Activities
@@ -1631,86 +1607,50 @@ export function SlideOutMenuDrawer({
                   <p className="text-[10px] text-slate-500 italic">
                     Activities are logged automatically as you play The Division 2.
                   </p>
-                  ) : (
-                    <ul className="space-y-0.5 max-h-24 overflow-y-auto">
-                      {agentShowcase.recentActivities.map((r, i) => (
-                        <li
-                          key={`${r.activity}-${r.at}-${i}`}
-                          className="flex items-center justify-between gap-2 text-[9.5px] text-slate-300 bg-black/25 px-1.5 py-0.5 rounded"
-                        >
-                          <span className="truncate">{r.activity}</span>
-                          <span className="font-mono text-[8.5px] text-slate-500 shrink-0">
-                            {r.at}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-              </section>
-
-              {/* Automatic Live Discord Rich Presence & Friend Activity Readout */}
-              <section className="p-2.5 rounded bg-[#121622] border border-indigo-400/35 space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
-                    <Radio className="w-3.5 h-3.5 text-indigo-400 shrink-0" aria-hidden="true" />
-                    <span>Live Presence (Auto-Detected)</span>
+                ) : (
+                  <div className="space-y-2 max-h-40 overflow-y-auto hud-scroll">
+                    {Object.entries(
+                      agentShowcase.recentActivities.reduce<
+                        Record<string, Array<{ activity: string; at: string; day?: string }>>
+                      >((acc, item) => {
+                        const today = new Date().toISOString().slice(0, 10);
+                        const yest = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+                        const rawDay = item.day || today;
+                        const label =
+                          rawDay === today
+                            ? 'Today'
+                            : rawDay === yest
+                              ? 'Yesterday'
+                              : new Date(`${rawDay}T12:00:00`).toLocaleDateString([], {
+                                  month: 'short',
+                                  day: 'numeric',
+                                });
+                        if (!acc[label]) acc[label] = [];
+                        acc[label].push(item);
+                        return acc;
+                      }, {})
+                    ).map(([dayLabel, items]) => (
+                      <div key={dayLabel} className="space-y-1">
+                        <div className="text-[9px] font-mono font-bold uppercase tracking-wider text-slate-400">
+                          {dayLabel}
+                        </div>
+                        <ul className="space-y-0.5">
+                          {items.map((r, i) => (
+                            <li
+                              key={`${dayLabel}-${r.activity}-${r.at}-${i}`}
+                              className="flex items-center justify-between gap-2 text-[9.5px] text-slate-300 bg-black/25 px-2 py-1 rounded"
+                            >
+                              <span className="truncate">{r.activity}</span>
+                              <span className="font-mono text-[8.5px] text-slate-500 shrink-0">
+                                {r.at}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
                   </div>
-                  <span
-                    className={`px-1.5 py-0.5 rounded font-mono text-[9px] font-bold uppercase ${
-                      discordRichPresenceEnabled
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
-                        : 'bg-slate-700/60 text-slate-400 border border-white/10'
-                    }`}
-                  >
-                    {discordRichPresenceEnabled ? 'Auto' : 'Paused'}
-                  </span>
-                </div>
-                <p
-                  className={`text-[11px] font-mono leading-snug ${
-                    profile.is_playing_division_2 ? 'text-emerald-300' : 'text-slate-400'
-                  }`}
-                >
-                  {profile.is_playing_division_2
-                    ? discordActivityDetail?.trim()
-                      ? `${discordActivityStatus} — ${discordActivityDetail.trim()}`
-                      : discordActivityStatus || 'Playing The Division 2'
-                    : 'Not in game · In App'}
-                </p>
-                <p className="text-[9.5px] text-slate-400 leading-snug">
-                  Automatically updates Map &amp; Activity every 10s from local Division 2 session logs (no screenshots, 0% FPS impact).
-                </p>
-              </section>
-
-              {/* Favorite Role Pill Selector */}
-              <section className="space-y-1.5">
-                <h3 className="text-xs font-semibold text-white">
-                  Favorite Role
-                </h3>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {ROLE_OPTIONS.map((role) => {
-                    const active = profile.favorite_role === role.id;
-                    return (
-                      <button
-                        key={role.id}
-                        type="button"
-                        onClick={() =>
-                          void onUpdateProfile({
-                            ...profile,
-                            favorite_role: active ? undefined : (role.id as FavoriteRole),
-                          })
-                        }
-                        className={`px-2 py-1.5 rounded text-[10.5px] flex items-center justify-center gap-1 transition-colors border ${
-                          active
-                            ? role.activeClass
-                            : 'bg-white/[0.04] text-slate-300 border-white/10 hover:text-white'
-                        }`}
-                      >
-                        <RoleIcon role={role.id} className="w-3 h-3 shrink-0" />
-                        <span>{role.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                )}
               </section>
 
             </div>
