@@ -1428,6 +1428,63 @@ export function SettingsTab({
 
                     {/* Profile Tags Manager (DEV / TESTER) */}
                     <AdminProfileTagsPanel />
+
+                    {/* Live Toast & Notification Previews */}
+                    <div className="space-y-1.5 pt-2 border-t border-white/[0.07]">
+                      <div className="text-[10px] font-semibold text-white">
+                        Toast &amp; Notification Previews
+                      </div>
+                      <p className="text-[9.5px] text-slate-400 leading-snug">
+                        Trigger the real native overlay toasts in real time to inspect layout &amp; animations.
+                      </p>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void invoke('show_reshade_banner').catch((err) =>
+                              setDevCalibrateMsg(String(err || 'Could not preview boot banner.'))
+                            );
+                          }}
+                          className="px-2 py-1.5 rounded border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-semibold text-slate-100"
+                        >
+                          Online Banner
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void (async () => {
+                              try {
+                                const { emit } = await import('@tauri-apps/api/event');
+                                const {
+                                  ARCADE_INVITE_PAYLOAD_EVENT,
+                                  ARCADE_INVITE_STORAGE_KEY,
+                                } = await import('../lib/tauriOverlay');
+                                const previewInvite = {
+                                  inviteId: `preview-${Date.now()}`,
+                                  matchId: `preview-match-${Date.now()}`,
+                                  gameType: 'battleship' as const,
+                                  fromUserId: 'preview-user',
+                                  fromDisplayName: 'Supokux',
+                                  toUserId: 'preview-self',
+                                  createdAt: new Date().toISOString(),
+                                };
+                                localStorage.setItem(
+                                  ARCADE_INVITE_STORAGE_KEY,
+                                  JSON.stringify(previewInvite)
+                                );
+                                await invoke('show_arcade_invite_toast');
+                                await emit(ARCADE_INVITE_PAYLOAD_EVENT, previewInvite);
+                              } catch (err) {
+                                setDevCalibrateMsg(String(err || 'Could not preview invite toast.'));
+                              }
+                            })();
+                          }}
+                          className="px-2 py-1.5 rounded border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-semibold text-slate-100"
+                        >
+                          Arcade Invite Toast
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
