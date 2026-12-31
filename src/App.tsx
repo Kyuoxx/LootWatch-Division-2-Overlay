@@ -395,7 +395,7 @@ interface SquadToastItem {
   sessions: number;
   minutes: number;
   streakDays?: number;
-  mode?: 'online' | 'squad';
+  mode?: 'online' | 'squad' | 'reset' | 'recap';
   statusText?: string;
 }
 
@@ -474,7 +474,7 @@ function SquadLinkupToastPopoutApp() {
             mode={item.mode}
             statusText={item.statusText}
             accentColor={accentHex}
-            autoFadeMs={7500}
+            autoFadeMs={item.mode === 'recap' ? 9000 : 7500}
             onClose={() => handleDismiss(item.id)}
           />
         </div>
@@ -1672,6 +1672,145 @@ function MainOverlayApp() {
 
   const friendsRef = useRef(friends);
   friendsRef.current = friends;
+
+  // Track live Division 2 session for clean non-cringe end-of-session recap toast
+  const sessionStartMsRef = useRef<number | null>(null);
+  const sessionModesRef = useRef<Set<string>>(new Set());
+  const sessionHadEndgameRef = useRef(false);
+  const wasDiv2RunningRef = useRef(false);
+
+  useEffect(() => {
+    if (isDivision2Running && !wasDiv2RunningRef.current) {
+      sessionStartMsRef.current = Date.now();
+      sessionModesRef.current = new Set();
+      sessionHadEndgameRef.current = false;
+    } else if (!isDivision2Running && wasDiv2RunningRef.current && sessionStartMsRef.current) {
+      const elapsedMins = Math.max(
+        1,
+        Math.round((Date.now() - sessionStartMsRef.current) / 60_000)
+      );
+      const hrs = Math.floor(elapsedMins / 60);
+      const rem = elapsedMins % 60;
+      const durText = hrs > 0 ? `${hrs}h ${rem}m` : `${elapsedMins}m`;
+      const modes = Array.from(sessionModesRef.current).slice(0, 3);
+      const closing = sessionHadEndgameRef.current
+        ? 'Endgame run logged.'
+        : elapsedMins >= 120
+          ? 'Long session logged.'
+          : elapsedMins >= 30
+            ? 'Logged for today.'
+            : 'Session complete.';
+      const statusText = [durText, modes.join(', '), closing]
+        .filter(Boolean)
+        .join(' · ');
+
+      if (inTauri) {
+        try {
+          localStorage.setItem(
+            'lootwatch_squad_toast_payload_v1',
+            JSON.stringify({
+              eventId: `recap-${Date.now()}`,
+              friendName: 'Session Recap',
+              sessions: 0,
+              minutes: elapsedMins,
+              mode: 'recap',
+              statusText,
+            })
+          );
+          void import('@tauri-apps/api/core').then(({ invoke }) =>
+            invoke('show_squad_linkup_toast').catch(() => {})
+          );
+        } catch {
+          // ignore
+        }
+      }
+      sessionStartMsRef.current = null;
+    }
+    wasDiv2RunningRef.current = isDivision2Running;
+  }, [inTauri, isDivision2Running]);
+
+  useEffect(() => {
+    if (!isDivision2Running || !autoActivityLabel) return;
+    if (/\b(raid|incursion|legendary)\b/i.test(autoActivityLabel)) {
+      sessionHadEndgameRef.current = true;
+    }
+    const base = autoActivityLabel
+      .replace(/\s*•\s*(Normal|Hard|Challenging|Heroic|Legendary)\s*$/i, '')
+      .trim();
+    if (
+      base &&
+      !/^(afk|in main menu|in menus|in game|free roaming|open world|in open world|playing the division 2)/i.test(
+        base
+      )
+    ) {
+      sessionModesRef.current.add(base);
+    }
+  }, [isDivision2Running, autoActivityLabel]);
+
+  // Automatic 10-minute reset warnings (Daily / Weekly Vendor / Incursion Cache)
+  const notifiedResetsRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!inTauri) return;
+    const checkResets = () => {
+      const now = new Date();
+      const minsLeftDaily = (23 - now.getUTCHours()) * 60 + (59 - now.getUTCMinutes()) + 1;
+      const dayKey = now.toISOString().slice(0, 10);
+      if (minsLeftDaily <= 10 && minsLeftDaily >= 9) {
+        const k = `daily-${dayKey}`;
+        if (!notifiedResetsRef.current.has(k)) {
+          notifiedResetsRef.current.add(k);
+          try {
+            localStorage.setItem(
+              'lootwatch_squad_toast_payload_v1',
+              JSON.stringify({
+                eventId: k,
+                friendName: 'Daily Reset in 10m',
+                sessions: 0,
+                minutes: 0,
+                mode: 'reset',
+                statusText: 'Projects, bounties & targeted loot rotating soon',
+              })
+            );
+            void import('@tauri-apps/api/core').then(({ invoke }) =>
+              invoke('show_squad_linkup_toast').catch(() => {})
+            );
+          } catch {
+            // ignore
+          }
+        }
+      }
+      // Tuesday 08:00 UTC Weekly Vendor & Incursion Cache Reset
+      if (now.getUTCDay() === 2) {
+        const minsLeftWeekly = (7 - now.getUTCHours()) * 60 + (59 - now.getUTCMinutes()) + 1;
+        if (minsLeftWeekly <= 10 && minsLeftWeekly >= 9) {
+          const k = `weekly-${dayKey}`;
+          if (!notifiedResetsRef.current.has(k)) {
+            notifiedResetsRef.current.add(k);
+            try {
+              localStorage.setItem(
+                'lootwatch_squad_toast_payload_v1',
+                JSON.stringify({
+                  eventId: k,
+                  friendName: 'Weekly Reset in 10m',
+                  sessions: 0,
+                  minutes: 0,
+                  mode: 'reset',
+                  statusText: 'Vendors & Incursion caches resetting soon',
+                })
+              );
+              void import('@tauri-apps/api/core').then(({ invoke }) =>
+                invoke('show_squad_linkup_toast').catch(() => {})
+              );
+            } catch {
+              // ignore
+            }
+          }
+        }
+      }
+    };
+    const id = window.setInterval(checkResets, 60_000);
+    return () => window.clearInterval(id);
+  }, [inTauri]);
 
   // Automatic local Windows OCR activity scanner (updates Discord RPC + Supabase activity + tracking)
   useEffect(() => {

@@ -433,6 +433,16 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: 'v1.2.0 — Session Recap, Reset Warnings, Bigger Banner, Free Roaming & Security Hardening',
+    date: '2026-12-31',
+    highlights: [
+      'End-of-Session Recap Toast: When closing The Division 2, shows a clean 9-second recap toast with total playtime, real modes played, and a crisp closing line ("Session complete.", "Logged for today.", "Long session logged.", or "Endgame run logged.").',
+      'Smart 10-Minute Reset Warnings: Automatic bottom-left theme-matched toast 10 minutes before Daily Reset and Weekly Vendor / Incursion Cache Reset.',
+      'Bigger LOOTWATCH Active Banner & Smoother Toasts: Enlarged LOOTWATCH Active to 420×78 with theme glow shadow and upgraded all toast slide/fade animations.',
+      'Free Roaming, Live Profile Preview & Zero Warnings: Renamed "In Open World" to "Free Roaming", added a live banner preview in Customize Profile, paused OCR while alt-tabbed (eliminating the last Rust warning), added per-tab Error Boundaries, and revoked anonymous execute access on admin_set_profile_app_tag in Supabase.',
+    ],
+  },
+  {
     version: 'v1.1.7 — Difficulty, Squad Count (X/4), Central Park Guardians Hunt & Activity Lookup',
     date: '2026-12-31',
     highlights: [

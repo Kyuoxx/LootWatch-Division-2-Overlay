@@ -23,7 +23,7 @@ let lastFrameChangedAt = Date.now();
 // 2-scan confirmation + sticky mode memory so menus/tooltips never overwrite what you're playing
 let pendingKey: string | null = null;
 let pendingCount = 0;
-let confirmedMode = 'In Open World';
+let confirmedMode = 'Free Roaming';
 let confirmedDetail = '';
 let confirmedDifficulty = '';
 let pendingDifficulty = '';
@@ -263,7 +263,7 @@ function classifyHudZones(
     return { kind: 'mode', status: 'Mission', detail: '' };
   }
 
-  return { kind: 'open_world', status: 'In Open World', detail: '' };
+  return { kind: 'open_world', status: 'Free Roaming', detail: '' };
 }
 
 /**

@@ -433,7 +433,7 @@ export function SlideOutMenuDrawer({
     let bestName = '';
     let bestMins = 0;
     for (const [name, mins] of Object.entries(activityMinutes)) {
-      if (/^(in )?open world$/i.test(name.trim())) continue;
+      if (/^(in )?open world$|^free roaming$/i.test(name.trim())) continue;
       if (mins > bestMins) {
         bestName = name;
         bestMins = mins;
@@ -1516,6 +1516,48 @@ export function SlideOutMenuDrawer({
             </div>
           ) : (
             <div className="space-y-3">
+              {/* Live Banner Preview */}
+              <div
+                className={`p-3 rounded-md border ${activeBannerTheme.bgClass} flex items-center justify-between gap-2.5 transition-all`}
+                style={{
+                  borderColor:
+                    PROFILE_BORDERS.find((b) => b.id === agentShowcase.border)?.swatch ||
+                    'rgba(255,255,255,0.2)',
+                }}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className="w-9 h-9 rounded-md border-2 bg-black/40 flex items-center justify-center shrink-0 overflow-hidden"
+                    style={{
+                      borderColor:
+                        PROFILE_BORDERS.find((b) => b.id === agentShowcase.border)?.swatch ||
+                        'rgba(255,255,255,0.35)',
+                    }}
+                  >
+                    {profile.avatar_url ? (
+                      <img
+                        src={profile.avatar_url}
+                        alt=""
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <Users className="w-4 h-4 text-slate-300" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-white truncate">
+                      {profile.username}
+                    </div>
+                    <div className="text-[9.5px] font-mono text-slate-300/80 truncate">
+                      {profile.ubisoft_connect ? profile.ubisoft_connect : 'Live Banner Preview'}
+                    </div>
+                  </div>
+                </div>
+                <span className="text-[8.5px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-black/40 border border-white/15 text-slate-300 shrink-0">
+                  Preview
+                </span>
+              </div>
+
               {/* 1. Banner Appearance (Borders & Themes) */}
               <section className="p-3 rounded-md bg-[#111520] border border-white/10 space-y-3">
                 <div className="text-[11px] font-bold text-white tracking-wide">

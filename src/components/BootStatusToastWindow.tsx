@@ -60,26 +60,29 @@ export function BootStatusToastWindow({
     <div
       role="status"
       aria-live="polite"
-      style={{ borderLeftColor: accent }}
+      style={{
+        borderLeftColor: accent,
+        boxShadow: `0 12px 32px rgba(0,0,0,0.65), -2px 0 18px ${accent}33`,
+      }}
       className={`${
-        fullViewport ? 'w-screen h-screen' : 'w-[340px] h-[64px]'
-      } relative bg-[#0B0D12]/96 border border-white/15 border-l-[3px] rounded-r-md px-4 flex flex-col justify-center gap-0.5 select-none overflow-hidden shadow-2xl ${
+        fullViewport ? 'w-screen h-screen' : 'w-[420px] h-[78px]'
+      } relative bg-[#0B0D12]/97 border border-white/15 border-l-[4px] rounded-r-lg px-5 flex flex-col justify-center gap-1 select-none overflow-hidden ${
         exiting ? 'animate-reshade-out' : 'animate-reshade-in'
       }`}
     >
-      <div className="text-[14px] font-bold text-white truncate">
+      <div className="text-[18px] font-bold text-white truncate tracking-wide">
         <span className="lw-brand-font">LOOTWATCH</span> Active
       </div>
-      <div className="text-[10.5px] font-medium text-slate-300 truncate">
+      <div className="text-[11.5px] font-medium text-slate-300 truncate">
         Press{' '}
-        <span className="font-mono font-semibold" style={{ color: accent }}>
+        <span className="font-mono font-bold" style={{ color: accent }}>
           {toggleHotkey}
         </span>{' '}
         for overlay{' '}
-        <span className="text-slate-500 mx-1" aria-hidden="true">
+        <span className="text-slate-500 mx-1.5" aria-hidden="true">
           ·
         </span>{' '}
-        <span className="font-mono font-semibold text-slate-100">Alt+K</span>{' '}
+        <span className="font-mono font-bold text-slate-100">Alt+K</span>{' '}
         for HUD mode
       </div>
     </div>

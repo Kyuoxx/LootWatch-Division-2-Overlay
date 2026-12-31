@@ -43,6 +43,7 @@ export function SquadLinkupToast({
   streakDays,
   mode = 'squad',
   statusText,
+  customTitle,
   onClose,
   autoFadeMs = 7500,
   accentColor,
@@ -51,8 +52,9 @@ export function SquadLinkupToast({
   sessions: number;
   minutes: number;
   streakDays?: number;
-  mode?: 'online' | 'squad';
+  mode?: 'online' | 'squad' | 'reset' | 'recap';
   statusText?: string;
+  customTitle?: string;
   onClose?: () => void;
   autoFadeMs?: number;
   accentColor?: string;
@@ -67,7 +69,7 @@ export function SquadLinkupToast({
   useEffect(() => {
     setExiting(false);
     const fadeTimer = window.setTimeout(() => setExiting(true), autoFadeMs);
-    const closeTimer = window.setTimeout(() => onCloseRef.current?.(), autoFadeMs + 340);
+    const closeTimer = window.setTimeout(() => onCloseRef.current?.(), autoFadeMs + 380);
     return () => {
       window.clearTimeout(fadeTimer);
       window.clearTimeout(closeTimer);
@@ -75,11 +77,20 @@ export function SquadLinkupToast({
   }, [autoFadeMs]);
 
   const title =
-    mode === 'online' ? `${friendName} is online` : `${friendName} joined squad`;
+    customTitle ||
+    (mode === 'online'
+      ? `${friendName} is online`
+      : mode === 'reset'
+        ? friendName
+        : mode === 'recap'
+          ? friendName
+          : `${friendName} joined squad`);
   const subtitle =
-    mode === 'online'
+    mode === 'online' || mode === 'reset' || mode === 'recap'
       ? statusText || 'In The Division 2'
       : `${Math.max(1, effectiveStreak)}-day streak${minutes > 0 ? ` · ${formatCoopDuration(minutes)}` : ''}`;
+
+  const showFlame = (mode === 'online' || mode === 'squad') && effectiveStreak > 0;
 
   return (
     <div
@@ -87,19 +98,24 @@ export function SquadLinkupToast({
       aria-live="polite"
       onClick={() => {
         setExiting(true);
-        window.setTimeout(() => onClose?.(), 320);
+        window.setTimeout(() => onClose?.(), 340);
       }}
-      style={{ borderLeftColor: accent }}
-      className={`w-[340px] h-[64px] rounded-r-md border border-white/15 border-l-[3px] bg-[#0B0D12]/96 px-4 shadow-2xl cursor-pointer select-none flex items-center justify-between gap-3 transition-transform duration-300 ease-out ${
+      style={{
+        borderLeftColor: accent,
+        boxShadow: `0 10px 28px rgba(0,0,0,0.6), -2px 0 14px ${accent}26`,
+      }}
+      className={`w-[340px] ${mode === 'recap' ? 'min-h-[76px] py-2.5' : 'h-[66px]'} rounded-r-lg border border-white/15 border-l-[3.5px] bg-[#0B0D12]/97 px-4 cursor-pointer select-none flex items-center justify-between gap-3 ${
         exiting ? 'animate-squad-out' : 'animate-squad-in'
       }`}
     >
       <div className="min-w-0 space-y-0.5">
         <div className="text-[13.5px] font-bold text-white truncate">{title}</div>
-        <div className="text-[10.5px] text-slate-300 truncate font-mono">{subtitle}</div>
+        <div className={`text-[10.5px] text-slate-300 font-mono ${mode === 'recap' ? 'leading-snug' : 'truncate'}`}>
+          {subtitle}
+        </div>
       </div>
 
-      {effectiveStreak > 0 && (
+      {showFlame && (
         <div
           className="flex items-center gap-1 shrink-0"
           title={`${effectiveStreak}-day co-op streak`}

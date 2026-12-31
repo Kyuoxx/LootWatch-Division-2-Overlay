@@ -19,6 +19,7 @@ import {
 } from '../lib/appUpdater';
 import { HudTitleBar } from './HudTitleBar';
 import { HappeningNowTab } from './HappeningNowTab';
+import { TabErrorBoundary } from './TabErrorBoundary';
 import { SearchTab } from './SearchTab';
 import { WishlistTab } from './WishlistTab';
 import { WorkbenchTab } from './WorkbenchTab';
@@ -1200,6 +1201,7 @@ export function LootWatchHud({
             {/* Main Tab Content */}
             <main className="flex-1 min-w-0 overflow-y-auto hud-scroll p-3">
               <div key={activeTab} className="animate-tab-in">
+              <TabErrorBoundary tabName={activeTab}>
               {activeTab === 'happening' && (
                 <HappeningNowTab
                   missions={protoMissions}
@@ -1346,6 +1348,7 @@ export function LootWatchHud({
                   onInstallUpdate={onInstallUpdate}
                 />
               )}
+              </TabErrorBoundary>
               </div>
             </main>
           </div>

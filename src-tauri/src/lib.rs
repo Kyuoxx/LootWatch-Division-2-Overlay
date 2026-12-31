@@ -3252,10 +3252,10 @@ fn spawn_reshade_banner(app: &tauri::AppHandle) -> Result<(), String> {
             let size = main.outer_size().ok()?;
             let right_edge = ((pos.x + size.width as i32) as f64) / scale + 16.0;
             let top_edge = (pos.y as f64) / scale + 16.0;
-            if right_edge + 340.0 <= origin_x + screen_w {
+            if right_edge + 420.0 <= origin_x + screen_w {
                 Some((right_edge, top_edge))
             } else {
-                Some((origin_x + screen_w - 340.0 - 16.0, origin_y + 16.0))
+                Some((origin_x + screen_w - 420.0 - 16.0, origin_y + 16.0))
             }
         })
         .unwrap_or((origin_x + 16.0, origin_y + 16.0));
@@ -3280,7 +3280,7 @@ fn spawn_reshade_banner(app: &tauri::AppHandle) -> Result<(), String> {
 
     if let Some(existing) = app.get_webview_window("reshade-banner") {
         let _ = existing.set_position(Position::Logical(LogicalPosition::new(toast_x, toast_y)));
-        let _ = existing.set_size(Size::Logical(LogicalSize::new(340.0, 64.0)));
+        let _ = existing.set_size(Size::Logical(LogicalSize::new(420.0, 78.0)));
         let _ = existing.set_ignore_cursor_events(true);
         let _ = existing.set_always_on_top(true);
         let _ = apply_native_window_opacity(&existing, 0.97);
@@ -3293,7 +3293,7 @@ fn spawn_reshade_banner(app: &tauri::AppHandle) -> Result<(), String> {
             WebviewUrl::App(banner_url.into()),
         )
         .title("LootWatch Active")
-        .inner_size(340.0, 64.0)
+        .inner_size(420.0, 78.0)
         .position(toast_x, toast_y)
         .resizable(false)
         .transparent(false)
@@ -3648,9 +3648,13 @@ fn ocr_bgra_region(
 /// 100% local, offline, zero-cost Windows OCR capture of ONLY The Division 2's key HUD zones
 /// (`top_bar`, `top_left`, `center_bottom`) — ignoring chat, item tooltips, and random map labels.
 #[tauri::command]
-async fn scan_local_presence_ocr(_app: tauri::AppHandle) -> Result<LocalOcrPresenceResult, String> {
+async fn scan_local_presence_ocr(app: tauri::AppHandle) -> Result<LocalOcrPresenceResult, String> {
     #[cfg(target_os = "windows")]
     {
+        // Skip OCR while alt-tabbed (saves CPU/RAM when watching videos or browsing)
+        if !is_foreground_window_division2(&app) {
+            return Err("Division 2 is not the foreground window.".to_string());
+        }
         tokio::task::spawn_blocking(|| -> Result<LocalOcrPresenceResult, String> {
             use windows::Media::Ocr::OcrEngine;
             use windows::Win32::Foundation::{HWND, RECT};
@@ -4363,15 +4367,18 @@ pub fn run() {
                                     }
                                 });
                             } else {
-                                let app_main = watcher_handle.clone();
-                                let _ = watcher_handle.run_on_main_thread(move || {
-                                    if let Some(window) = app_main.get_webview_window("main") {
-                                        capture_and_save_main_bounds(&app_main, &window);
-                                    }
-                                    app_main.exit(0);
-                                });
-                                // Safety fallback so WebView2 COM never stalls automatic shutdown
-                                std::thread::spawn(|| {
+                                // Wait 9.5s so the Session Recap toast finishes displaying smoothly
+                                // before exiting with the game.
+                                let app_exit = watcher_handle.clone();
+                                std::thread::spawn(move || {
+                                    std::thread::sleep(Duration::from_millis(9500));
+                                    let app_exit_inner = app_exit.clone();
+                                    let _ = app_exit.run_on_main_thread(move || {
+                                        if let Some(window) = app_exit_inner.get_webview_window("main") {
+                                            capture_and_save_main_bounds(&app_exit_inner, &window);
+                                        }
+                                        app_exit_inner.exit(0);
+                                    });
                                     std::thread::sleep(Duration::from_millis(600));
                                     std::process::exit(0);
                                 });
