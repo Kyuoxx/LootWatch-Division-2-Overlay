@@ -97,11 +97,9 @@ if (-not $PreRelease) {
   $ghArgs += @($msiPath, $msiSigPath)
 }
 $ghArgs += @('--title', "LootWatch v$Version", '--notes-file', $NotesFile)
-if ($PreRelease) {
-  $ghArgs += '--prerelease'
-} else {
-  $ghArgs += '--latest'
-}
+# Always mark as --latest so GitHub's /releases/latest/download/latest.json points
+# to the active release (GitHub skips --prerelease on /releases/latest/).
+$ghArgs += '--latest'
 & gh @ghArgs
 
 if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
