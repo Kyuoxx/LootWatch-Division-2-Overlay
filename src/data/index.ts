@@ -433,6 +433,16 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: 'v1.1.7 — Difficulty, Squad Count (X/4), Central Park Guardians Hunt & Activity Lookup',
+    date: '2026-12-31',
+    highlights: [
+      'Clean Line 1 on Discord & Friends: Displays segmented mode and difficulty together on Line 1 (e.g. In Open World • Heroic, Guardians Hunt • Normal, Control Point • Legendary, Bounty • Challenging).',
+      'Live Line 2 Squad Count: Shows Solo or In Squad (2/4) – (4/4) on Discord by counting distinct accepted friends visible on screen (plus group HUD fallback), with 2-scan confirmation.',
+      'Built-In Activity Lookup & Central Park DLC: Maps Strongholds, Missions, Control Points (including Echoes of Central Park DLC), Guardians Hunt, and Bounties to clean activity types without displaying raw target names.',
+      'Smarter Most Played Tracking: Pauses immediately while AFK or in menus, groups playtime by base mode, and excludes Open World so real activities win your Most Played badge.',
+    ],
+  },
+  {
     version: 'v1.1.6 — Mode-Only Activity Tracking, Live AFK & Auto-Cleanup',
     date: '2026-12-31',
     highlights: [
