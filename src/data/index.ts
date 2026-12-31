@@ -433,6 +433,13 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: "v0.1.0-alpha.7 — Fresh Records & Streaks Reset",
+    date: '2026-12-31',
+    highlights: [
+      'Reset all Arcade records to 0W - 0L and cleared all co-op play streaks and targeted loot streaks for a clean Alpha slate.',
+    ],
+  },
+  {
     version: "v0.1.0-alpha.6 — Overlay Position & Instant Settings Fix",
     date: '2026-12-31',
     highlights: [
