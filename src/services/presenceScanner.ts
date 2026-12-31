@@ -26,6 +26,8 @@ async function bmpToSmallJpeg(bmpDataUrl: string): Promise<string> {
 export async function scanAndUpdateLivePresence(): Promise<{
   ok: boolean;
   label: string;
+  status?: string;
+  detail?: string;
 }> {
   if (!supabase) return { ok: false, label: '' };
   try {
@@ -44,9 +46,9 @@ export async function scanAndUpdateLivePresence(): Promise<{
     const detail = typeof data?.detail === 'string' ? data.detail.trim() : '';
     if (!status) return { ok: false, label: '' };
 
-    const label = detail ? `${status} — ${detail}` : status;
+    const label = detail ? `${status} • ${detail}` : status;
     await invoke('set_discord_rpc_activity', { activity: status, detail });
-    return { ok: true, label };
+    return { ok: true, label, status, detail };
   } catch {
     return { ok: false, label: '' };
   }

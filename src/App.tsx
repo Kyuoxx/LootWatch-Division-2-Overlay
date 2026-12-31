@@ -135,6 +135,7 @@ import {
   upsertProfile,
   upsertUserBuild,
 } from './services/supabase';
+import { scanAndUpdateLivePresence } from './services/presenceScanner';
 import { BUNDLED_WEEKLY_VENDORS } from './data/modsVendors';
 import {
   normalizeHexColor,
@@ -1582,9 +1583,9 @@ function MainOverlayApp() {
   }, [inTauri]);
 
   const liveActivityForFriends = useMemo(() => {
-    if (!isDivision2Running) return undefined;
+    if (!isDivision2Running) return '';
     if (autoActivityLabel) return autoActivityLabel;
-    return undefined;
+    return 'Playing The Division 2';
   }, [isDivision2Running, autoActivityLabel]);
 
   const profileWithLivePresence = useMemo(
@@ -1621,15 +1622,48 @@ function MainOverlayApp() {
   ]);
 
   useEffect(() => {
-    if (authUserId) {
+    if (!authUserId) return;
+    const pushPresence = () => {
       void updatePresence(
         authUserId,
         isDivision2Running,
-        isDivision2Running ? liveActivityForFriends : undefined,
+        liveActivityForFriends,
         profileRef.current.active_build_name
       );
-    }
+    };
+    pushPresence();
+    // Heartbeat every 2 minutes so last_played_at never goes stale while playing/using the app
+    const hbId = window.setInterval(pushPresence, 120_000);
+    return () => window.clearInterval(hbId);
   }, [authUserId, isDivision2Running, liveActivityForFriends]);
+
+  // Safety-net friends refresh every 45s alongside Supabase Realtime
+  useEffect(() => {
+    if (!authUserId) return;
+    const id = window.setInterval(() => {
+      void fetchFriendships(authUserId).then(setFriends);
+    }, 45_000);
+    return () => window.clearInterval(id);
+  }, [authUserId]);
+
+  // Automatic free-tier in-game activity scanner (updates Discord RPC + Supabase activity + tracking)
+  useEffect(() => {
+    if (!inTauri || !isDivision2Running) return;
+    let cancelled = false;
+    const runScan = async () => {
+      const res = await scanAndUpdateLivePresence();
+      if (!cancelled && res.ok && res.label) {
+        setAutoActivityLabel(res.label);
+      }
+    };
+    const firstId = window.setTimeout(() => void runScan(), 15_000);
+    const loopId = window.setInterval(() => void runScan(), 120_000);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(firstId);
+      window.clearInterval(loopId);
+    };
+  }, [inTauri, isDivision2Running]);
 
   // Apply native OS-level layered window opacity (SetLayeredWindowAttributes) instead of per-pixel Chromium alpha
   useEffect(() => {

@@ -299,7 +299,8 @@ export function SlideOutMenuDrawer({
 
     const hasRealActivity = (act?: string): boolean => {
       const s = (act ?? '').trim().toLowerCase();
-      if (!s) return false;
+      // If friend is explicitly marked as playing Division 2 and no blocking menu/AFK state is set, count as active
+      if (!s) return true;
       return (
         !s.includes('main menu') &&
         !s.includes('offline') &&
