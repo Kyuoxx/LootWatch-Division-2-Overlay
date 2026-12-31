@@ -3575,7 +3575,164 @@ async fn capture_game_screenshot(app: tauri::AppHandle) -> Result<String, String
     #[cfg(not(target_os = "windows"))]
     {
         let _ = app;
-        Err("Native game screenshot capture is only supported on Windows.".to_string())
+        Err("Screen capture is only supported on Windows.".to_string())
+    }
+}
+
+#[derive(serde::Serialize)]
+struct LocalOcrPresenceResult {
+    text: String,
+    frame_hash: u64,
+}
+
+/// 100% local, offline, zero-cost Windows OCR capture of The Division 2 window.
+/// Runs built-in Windows 10/11 `Windows.Media.Ocr` entirely in memory with no network
+/// requests, no API keys, no rate limits, and no screenshots leaving the PC.
+#[tauri::command]
+async fn scan_local_presence_ocr(_app: tauri::AppHandle) -> Result<LocalOcrPresenceResult, String> {
+    #[cfg(target_os = "windows")]
+    {
+        tokio::task::spawn_blocking(|| -> Result<LocalOcrPresenceResult, String> {
+            use windows::Graphics::Imaging::{BitmapPixelFormat, SoftwareBitmap};
+            use windows::Media::Ocr::OcrEngine;
+            use windows::Storage::Streams::{DataWriter, InMemoryRandomAccessStream};
+            use windows::Win32::Foundation::{HWND, RECT};
+            use windows::Win32::Graphics::Gdi::{
+                BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC,
+                GetDIBits, ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB,
+                DIB_RGB_COLORS, SRCCOPY,
+            };
+            use windows::Win32::UI::WindowsAndMessaging::{
+                FindWindowW, GetWindowRect, IsIconic, IsWindowVisible,
+            };
+
+            let (pixels, width, height, frame_hash) = unsafe {
+                let game_hwnd: HWND = FindWindowW(
+                    None,
+                    windows::core::w!("Tom Clancy's The Division 2"),
+                )
+                .unwrap_or_default();
+                if game_hwnd.0 as isize == 0
+                    || !IsWindowVisible(game_hwnd).as_bool()
+                    || IsIconic(game_hwnd).as_bool()
+                {
+                    return Err("Division 2 window is not visible.".to_string());
+                }
+
+                let mut rect = RECT::default();
+                if GetWindowRect(game_hwnd, &mut rect).is_err() {
+                    return Err("Failed to read Division 2 window bounds.".to_string());
+                }
+                let width = rect.right - rect.left;
+                let height = rect.bottom - rect.top;
+                if width < 320 || height < 240 {
+                    return Err("Division 2 window too small for OCR.".to_string());
+                }
+
+                let screen_dc = GetDC(HWND::default());
+                if screen_dc.0.is_null() {
+                    return Err("Failed to acquire screen device context.".to_string());
+                }
+                let mem_dc = CreateCompatibleDC(screen_dc);
+                let bitmap = CreateCompatibleBitmap(screen_dc, width, height);
+                let old_obj = SelectObject(mem_dc, bitmap);
+
+                let blt_ok = BitBlt(mem_dc, 0, 0, width, height, screen_dc, rect.left, rect.top, SRCCOPY);
+
+                // Top-down 32-bit BGRA for direct SoftwareBitmap ingestion
+                let mut bmi = BITMAPINFO {
+                    bmiHeader: BITMAPINFOHEADER {
+                        biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+                        biWidth: width,
+                        biHeight: -height,
+                        biPlanes: 1,
+                        biBitCount: 32,
+                        biCompression: BI_RGB.0,
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                };
+
+                let pixel_bytes_len = (width as usize) * (height as usize) * 4;
+                let mut pixels = vec![0u8; pixel_bytes_len];
+                let lines = GetDIBits(
+                    mem_dc,
+                    bitmap,
+                    0,
+                    height as u32,
+                    Some(pixels.as_mut_ptr() as *mut _),
+                    &mut bmi,
+                    DIB_RGB_COLORS,
+                );
+
+                SelectObject(mem_dc, old_obj);
+                let _ = DeleteObject(bitmap);
+                let _ = DeleteDC(mem_dc);
+                let _ = ReleaseDC(HWND::default(), screen_dc);
+
+                if blt_ok.is_err() || lines == 0 {
+                    return Err("Failed to capture Division 2 pixels.".to_string());
+                }
+
+                // Compute cheap 8x8 FNV-1a luminance signature for local AFK detection
+                let mut hash: u64 = 14695981039346656037;
+                for gy in 0..8usize {
+                    let sy = (gy * (height as usize)) / 8 + (height as usize) / 16;
+                    for gx in 0..8usize {
+                        let sx = (gx * (width as usize)) / 8 + (width as usize) / 16;
+                        let idx = (sy * (width as usize) + sx) * 4;
+                        let b = pixels[idx] as u32;
+                        let g = pixels[idx + 1] as u32;
+                        let r = pixels[idx + 2] as u32;
+                        let lum = ((r * 30 + g * 59 + b * 11) / 100) >> 4; // quantized 0..15
+                        hash ^= lum as u64;
+                        hash = hash.wrapping_mul(1099511628211);
+                    }
+                }
+
+                (pixels, width, height, hash)
+            };
+
+            let engine = OcrEngine::TryCreateFromUserProfileLanguages()
+                .map_err(|e| format!("Windows OCR unavailable: {e}"))?;
+
+            let stream = InMemoryRandomAccessStream::new()
+                .map_err(|e| format!("OCR stream error: {e}"))?;
+            let writer = DataWriter::CreateDataWriter(&stream)
+                .map_err(|e| format!("OCR writer error: {e}"))?;
+            writer
+                .WriteBytes(&pixels)
+                .map_err(|e| format!("OCR buffer write error: {e}"))?;
+            let buffer = writer
+                .DetachBuffer()
+                .map_err(|e| format!("OCR buffer detach error: {e}"))?;
+
+            let soft_bmp =
+                SoftwareBitmap::CreateCopyFromBuffer(&buffer, BitmapPixelFormat::Bgra8, width, height)
+                    .map_err(|e| format!("OCR bitmap error: {e}"))?;
+
+            let ocr_result = engine
+                .RecognizeAsync(&soft_bmp)
+                .map_err(|e| format!("OCR recognize start error: {e}"))?
+                .get()
+                .map_err(|e| format!("OCR recognize error: {e}"))?;
+
+            let text = ocr_result
+                .Text()
+                .map(|s| s.to_string_lossy())
+                .unwrap_or_default();
+
+            Ok(LocalOcrPresenceResult {
+                text,
+                frame_hash,
+            })
+        })
+        .await
+        .map_err(|e| format!("OCR task failed: {e}"))?
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Err("Local Windows OCR is only supported on Windows.".to_string())
     }
 }
 
@@ -4244,6 +4401,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             fetch_external_url,
             capture_game_screenshot,
+            scan_local_presence_ocr,
             get_install_path,
             get_saved_window_bounds,
             save_window_bounds,

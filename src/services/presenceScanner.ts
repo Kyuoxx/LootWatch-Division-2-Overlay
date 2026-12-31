@@ -1,27 +1,116 @@
 import { invoke } from '@tauri-apps/api/core';
-import { supabase } from './supabase';
 
-async function bmpToSmallJpeg(bmpDataUrl: string): Promise<string> {
-  const img = new Image();
-  img.src = bmpDataUrl;
-  await new Promise<void>((resolve, reject) => {
-    img.onload = () => resolve();
-    img.onerror = () => reject(new Error('Image decode failed'));
-  });
-  const maxW = 640;
-  const scale = img.naturalWidth > maxW ? maxW / img.naturalWidth : 1;
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-  canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-  const ctx = canvas.getContext('2d');
-  ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL('image/jpeg', 0.65);
+interface LocalOcrPresenceResult {
+  text: string;
+  frame_hash: number;
+}
+
+const AFK_THRESHOLD_MS = 5 * 60_000;
+let lastFrameHash: number | null = null;
+let lastFrameChangedAt = Date.now();
+
+function classifyDivision2OcrText(rawText: string): { status: string; detail: string } {
+  const t = rawText.toLowerCase();
+
+  // Main menu / title / character select screens
+  if (
+    t.includes('press any key') ||
+    t.includes('press space') ||
+    t.includes('start game') ||
+    t.includes('continue') && t.includes('characters') ||
+    t.includes('character select') ||
+    t.includes('connecting') && t.includes('ubisoft')
+  ) {
+    return { status: 'In Main Menu', detail: '' };
+  }
+
+  // Dark Zone detection
+  if (t.includes('dz east') || t.includes('dark zone east')) {
+    return { status: 'In Dark Zone', detail: 'DZ East' };
+  }
+  if (t.includes('dz south') || t.includes('dark zone south')) {
+    return { status: 'In Dark Zone', detail: 'DZ South' };
+  }
+  if (t.includes('dz west') || t.includes('dark zone west')) {
+    return { status: 'In Dark Zone', detail: 'DZ West' };
+  }
+  if (t.includes('dark zone') || t.includes('contaminated') || t.includes('rogue')) {
+    return { status: 'In Dark Zone', detail: '' };
+  }
+
+  // Endgame modes
+  if (t.includes('the summit') || (t.includes('floor') && t.includes('summit'))) {
+    return { status: 'The Summit', detail: '' };
+  }
+  if (t.includes('countdown')) {
+    return { status: 'Countdown', detail: '' };
+  }
+  if (t.includes('descent')) {
+    return { status: 'Descent', detail: '' };
+  }
+  if (t.includes('dark hours')) {
+    return { status: 'Raid', detail: 'Operation Dark Hours' };
+  }
+  if (t.includes('iron horse')) {
+    return { status: 'Raid', detail: 'Operation Iron Horse' };
+  }
+  if (t.includes('paradise lost')) {
+    return { status: 'Incursion', detail: 'Paradise Lost' };
+  }
+  if (t.includes('broken rain')) {
+    return { status: 'Incursion', detail: 'Broken Rain' };
+  }
+  if (t.includes('conflict') || t.includes('skirmish') || t.includes('domination')) {
+    return { status: 'Conflict PvP', detail: '' };
+  }
+
+  // Menus
+  if (t.includes('inventory') && (t.includes('loadout') || t.includes('armor') || t.includes('weapon') || t.includes('expertise'))) {
+    return { status: 'In Menus', detail: 'Inventory' };
+  }
+  if (t.includes('mega map') || (t.includes('fast travel') && t.includes('targeted loot'))) {
+    return { status: 'In Menus', detail: 'Map' };
+  }
+  if (t.includes('projects') && (t.includes('daily') || t.includes('weekly'))) {
+    return { status: 'In Menus', detail: 'Projects' };
+  }
+  if (t.includes('matchmaking')) {
+    return { status: 'Matchmaking', detail: '' };
+  }
+
+  // Regions / Free Roam
+  if (t.includes('central park')) {
+    return { status: 'Free Roam', detail: 'Central Park' };
+  }
+  if (t.includes('brooklyn')) {
+    return { status: 'Free Roam', detail: 'Brooklyn' };
+  }
+  if (t.includes('lower manhattan') || t.includes('manhattan') || t.includes('new york')) {
+    return { status: 'Free Roam', detail: 'New York City' };
+  }
+  if (
+    t.includes('white house') ||
+    t.includes('downtown') ||
+    t.includes('foggy bottom') ||
+    t.includes('federal triangle') ||
+    t.includes('judiciary square') ||
+    t.includes('constitution hall') ||
+    t.includes('southwest') ||
+    t.includes('west end') ||
+    t.includes('west potomac') ||
+    t.includes('east mall') ||
+    t.includes('washington')
+  ) {
+    return { status: 'Free Roam', detail: 'Washington, D.C.' };
+  }
+
+  return { status: 'In Game', detail: '' };
 }
 
 /**
- * Takes a silent low-res 640px capture of The Division 2 window and asks the free-tier
- * Supabase `detect-presence` Edge Function for { status, detail } (e.g. "In Main Menu",
- * "In Menus", "In Dark Zone • DZ East", "In Free Roam • New York City").
+ * 100% local, free, unlimited Windows OCR activity scanner.
+ * Runs built-in Windows 10/11 OCR entirely inside Rust on the player's own PC —
+ * zero Gemini API calls, zero Supabase Edge Function quota, zero screenshots uploaded.
  */
 export async function scanAndUpdateLivePresence(): Promise<{
   ok: boolean;
@@ -29,22 +118,24 @@ export async function scanAndUpdateLivePresence(): Promise<{
   status?: string;
   detail?: string;
 }> {
-  if (!supabase) return { ok: false, label: '' };
   try {
-    const rawBmp = await invoke<string>('capture_game_screenshot');
-    const jpegDataUrl = await bmpToSmallJpeg(rawBmp);
-    const match = jpegDataUrl.match(/^data:([^;]+);base64,(.+)$/);
-    if (!match) return { ok: false, label: '' };
-    const [, mimeType, imageBase64] = match;
+    const res = await invoke<LocalOcrPresenceResult>('scan_local_presence_ocr');
+    const now = Date.now();
+    if (lastFrameHash === null || res.frame_hash !== lastFrameHash) {
+      lastFrameHash = res.frame_hash;
+      lastFrameChangedAt = now;
+    }
 
-    const { data, error } = await supabase.functions.invoke('detect-presence', {
-      body: { imageBase64, mimeType },
-    });
-    if (error) return { ok: false, label: '' };
-
-    const status = typeof data?.status === 'string' ? data.status.trim() : '';
-    const detail = typeof data?.detail === 'string' ? data.detail.trim() : '';
-    if (!status) return { ok: false, label: '' };
+    let status: string;
+    let detail: string;
+    if (now - lastFrameChangedAt >= AFK_THRESHOLD_MS) {
+      status = 'AFK';
+      detail = 'In Game';
+    } else {
+      const classified = classifyDivision2OcrText(res.text || '');
+      status = classified.status;
+      detail = classified.detail;
+    }
 
     const label = detail ? `${status} • ${detail}` : status;
     await invoke('set_discord_rpc_activity', { activity: status, detail });
