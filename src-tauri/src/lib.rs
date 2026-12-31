@@ -4051,7 +4051,9 @@ pub fn run() {
                             });
                         }
 
-                        // Only pop the Online Banner once the player is ACTUALLY in-game (past the main menu).
+                        // Pop the Online Banner once per session when The Division 2's window is live:
+                        // immediately once real in-game activity is detected (after 4s settle),
+                        // or unconditionally after 10s so it never gets stuck behind a slow scan.
                         if is_running && !reshade_banner_shown_for_session && has_visible_window {
                             let seen_at = *main_window_first_seen.get_or_insert_with(Instant::now);
                             let elapsed = seen_at.elapsed();
@@ -4067,7 +4069,9 @@ pub fn run() {
                                 && !act_lower.contains("paused")
                                 && !act_lower.contains("idle")
                                 && !act_lower.starts_with("afk");
-                            if is_actually_in_game && elapsed >= Duration::from_secs(4) {
+                            if (is_actually_in_game && elapsed >= Duration::from_secs(4))
+                                || elapsed >= Duration::from_secs(10)
+                            {
                                 reshade_banner_shown_for_session = true;
                                 let app_banner = watcher_handle.clone();
                                 let _ = watcher_handle.run_on_main_thread(move || {
