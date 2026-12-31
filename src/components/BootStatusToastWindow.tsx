@@ -8,17 +8,21 @@ interface BootStatusToastWindowProps {
   fullViewport?: boolean;
   autoFadeMs?: number;
   accentColor?: string;
+  secondaryAccentColor?: string;
+  scale?: number;
 }
 
 /**
- * Minimal top-left notification banner styled with the active LootWatch theme
- * and Scenesa logo font. No icons, no version clutter — fades out automatically.
+ * Minimal top-left notification banner styled with the active LootWatch theme,
+ * festive holiday dual-tone glow, and Scenesa logo font.
  */
 export function BootStatusToastWindow({
   toggleHotkey = 'F9',
   fullViewport = false,
   autoFadeMs = 4500,
   accentColor,
+  secondaryAccentColor,
+  scale = 1,
 }: BootStatusToastWindowProps) {
   const [exiting, setExiting] = useState(false);
 
@@ -55,6 +59,7 @@ export function BootStatusToastWindow({
   }, [autoFadeMs]);
 
   const accent = accentColor || 'var(--accent-color, #FF6B00)';
+  const secondary = secondaryAccentColor || accent;
 
   return (
     <div
@@ -62,11 +67,14 @@ export function BootStatusToastWindow({
       aria-live="polite"
       style={{
         borderLeftColor: accent,
-        boxShadow: `0 12px 32px rgba(0,0,0,0.65), -2px 0 18px ${accent}33`,
+        transform: scale !== 1 ? `scale(${scale})` : undefined,
+        transformOrigin: 'top left',
+        background: `linear-gradient(125deg, color-mix(in srgb, ${accent} 14%, #0B0D12) 0%, #0B0D12 58%, color-mix(in srgb, ${secondary} 12%, #0B0D12) 100%)`,
+        boxShadow: `0 12px 32px rgba(0,0,0,0.65), -2px 0 18px ${accent}44, inset 0 1px 0 ${secondary}33`,
       }}
       className={`${
         fullViewport ? 'w-screen h-screen' : 'w-[420px] h-[78px]'
-      } relative bg-[#0B0D12]/97 border border-white/15 border-l-[4px] rounded-r-lg px-5 flex flex-col justify-center gap-1 select-none overflow-hidden ${
+      } relative border border-white/15 border-l-[4px] rounded-r-lg px-5 flex flex-col justify-center gap-1 select-none overflow-hidden ${
         exiting ? 'animate-reshade-out' : 'animate-reshade-in'
       }`}
     >

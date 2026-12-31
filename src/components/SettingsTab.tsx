@@ -5,6 +5,14 @@ import { ArcadeInviteToastWindow } from './ArcadeInviteToastWindow';
 import { SquadLinkupToast } from './SquadLinkupToast';
 import { scanAndUpdateLivePresence } from '../services/presenceScanner';
 import {
+  readNavSide,
+  readToastScale,
+  saveNavSide,
+  saveToastScale,
+  type NavSide,
+  type ToastScale,
+} from '../lib/uiCustomization';
+import {
   Palette,
   Radio,
   RefreshCw,
@@ -1308,6 +1316,137 @@ export function SettingsTab({
                   onUpdateSettings({ reduceAnimations: next, staticTimerBar: next })
                 }
               />
+            </div>
+
+            {/* Sidebar Orientation (Left / Right) */}
+            <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
+              <div className="space-y-0.5 min-w-0">
+                <div className="text-[11px] font-semibold text-slate-200">
+                  Navigation Rail Side
+                </div>
+                <p className="text-[10px] text-slate-400">
+                  Dock the main tab bar on the left or right edge.
+                </p>
+              </div>
+              <div className="inline-flex rounded border border-white/10 bg-black/30 p-0.5 shrink-0">
+                {(['left', 'right'] as NavSide[]).map((side) => {
+                  const active = readNavSide() === side;
+                  return (
+                    <button
+                      key={side}
+                      type="button"
+                      onClick={() => {
+                        saveNavSide(side);
+                        onUpdateSettings({});
+                      }}
+                      className={`px-2.5 py-1 rounded text-[10px] font-semibold capitalize transition-colors ${
+                        active
+                          ? 'bg-[var(--accent-color)] text-[#0D0F14]'
+                          : 'text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      {side}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Notification Size */}
+            <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
+              <div className="space-y-0.5 min-w-0">
+                <div className="text-[11px] font-semibold text-slate-200">
+                  Notification Size
+                </div>
+                <p className="text-[10px] text-slate-400">
+                  Resize all in-game banners and toast alerts.
+                </p>
+              </div>
+              <div className="inline-flex rounded border border-white/10 bg-black/30 p-0.5 shrink-0">
+                {(
+                  [
+                    { label: '85%', val: 0.85 },
+                    { label: '100%', val: 1 },
+                    { label: '115%', val: 1.15 },
+                  ] as Array<{ label: string; val: ToastScale }>
+                ).map((opt) => {
+                  const active = readToastScale() === opt.val;
+                  return (
+                    <button
+                      key={opt.val}
+                      type="button"
+                      onClick={() => {
+                        saveToastScale(opt.val);
+                        onUpdateSettings({});
+                      }}
+                      className={`px-2 py-1 rounded text-[10px] font-mono font-semibold transition-colors ${
+                        active
+                          ? 'bg-[var(--accent-color)] text-[#0D0F14]'
+                          : 'text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 1-Click Live Preview for ALL Notification Types */}
+            <div className="pt-2 border-t border-white/[0.06] space-y-1.5">
+              <div className="text-[11px] font-semibold text-slate-200">
+                Preview All Notifications
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void import('@tauri-apps/api/core').then(({ invoke }) =>
+                      invoke('show_reshade_banner').catch(() => {})
+                    );
+                  }}
+                  className="px-2 py-1 rounded border border-white/15 bg-black/30 hover:border-[var(--accent-color)]/60 text-[10px] font-medium text-slate-200 transition-colors"
+                >
+                  LOOTWATCH Active
+                </button>
+                {(
+                  [
+                    { label: 'Friend Online', mode: 'online', friendName: 'Supokux', statusText: 'Guardians Hunt • Heroic', streakDays: 0 },
+                    { label: 'Joined Squad', mode: 'squad', friendName: 'Supokux', statusText: '', streakDays: 5 },
+                    { label: '10m Reset', mode: 'reset', friendName: 'Daily Reset in 10m', statusText: 'Projects, bounties & loot rotating', streakDays: 0 },
+                    { label: 'Session Recap', mode: 'recap', friendName: 'Session Recap', statusText: '1h 42m · Guardians Hunt, Bounty · Logged for today.', streakDays: 0 },
+                  ] as const
+                ).map((p) => (
+                  <button
+                    key={p.label}
+                    type="button"
+                    onClick={() => {
+                      try {
+                        localStorage.setItem(
+                          'lootwatch_squad_toast_payload_v1',
+                          JSON.stringify({
+                            eventId: `preview-${p.mode}-${Date.now()}`,
+                            friendName: p.friendName,
+                            sessions: p.mode === 'squad' ? 5 : 0,
+                            minutes: p.mode === 'squad' ? 185 : 0,
+                            streakDays: p.streakDays,
+                            mode: p.mode,
+                            statusText: p.statusText,
+                          })
+                        );
+                        void import('@tauri-apps/api/core').then(({ invoke }) =>
+                          invoke('show_squad_linkup_toast').catch(() => {})
+                        );
+                      } catch {
+                        // ignore
+                      }
+                    }}
+                    className="px-2 py-1 rounded border border-white/15 bg-black/30 hover:border-[var(--accent-color)]/60 text-[10px] font-medium text-slate-200 transition-colors"
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 

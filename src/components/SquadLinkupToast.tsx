@@ -47,6 +47,8 @@ export function SquadLinkupToast({
   onClose,
   autoFadeMs = 7500,
   accentColor,
+  secondaryAccentColor,
+  scale = 1,
 }: {
   friendName: string;
   sessions: number;
@@ -58,11 +60,14 @@ export function SquadLinkupToast({
   onClose?: () => void;
   autoFadeMs?: number;
   accentColor?: string;
+  secondaryAccentColor?: string;
+  scale?: number;
 }) {
   const [exiting, setExiting] = useState(false);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const accent = accentColor || 'var(--accent-color, #FF6B00)';
+  const secondary = secondaryAccentColor || accent;
   const effectiveStreak = Math.max(0, streakDays ?? (sessions > 0 ? sessions : 0));
   const flame = getStreakFlameStyle(Math.max(1, effectiveStreak));
 
@@ -102,9 +107,12 @@ export function SquadLinkupToast({
       }}
       style={{
         borderLeftColor: accent,
-        boxShadow: `0 10px 28px rgba(0,0,0,0.6), -2px 0 14px ${accent}26`,
+        transform: scale !== 1 ? `scale(${scale})` : undefined,
+        transformOrigin: 'bottom left',
+        background: `linear-gradient(125deg, color-mix(in srgb, ${accent} 14%, #0B0D12) 0%, #0B0D12 58%, color-mix(in srgb, ${secondary} 12%, #0B0D12) 100%)`,
+        boxShadow: `0 10px 28px rgba(0,0,0,0.6), -2px 0 14px ${accent}38, inset 0 1px 0 ${secondary}2E`,
       }}
-      className={`w-[340px] ${mode === 'recap' ? 'min-h-[76px] py-2.5' : 'h-[66px]'} rounded-r-lg border border-white/15 border-l-[3.5px] bg-[#0B0D12]/97 px-4 cursor-pointer select-none flex items-center justify-between gap-3 ${
+      className={`w-[340px] ${mode === 'recap' ? 'min-h-[76px] py-2.5' : 'h-[66px]'} rounded-r-lg border border-white/15 border-l-[3.5px] px-4 cursor-pointer select-none flex items-center justify-between gap-3 ${
         exiting ? 'animate-squad-out' : 'animate-squad-in'
       }`}
     >

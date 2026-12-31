@@ -433,6 +433,16 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: "v0.1.0-alpha.3 — Custom UI, Festive Toasts & Faster 15s Activity Tracking",
+    date: '2026-12-31',
+    highlights: [
+      'New Bigger, Segmented Navigation Rail is now live for everyone and matches all faction, custom, and holiday themes.',
+      'Faster Activity Tracking: Local Windows OCR now scans every 15 seconds (instead of 2 minutes) with zero extra database load.',
+      'More UI Customization in Settings: Switch the Navigation Rail between Left & Right, resize all notifications (85% / 100% / 115%), and preview every notification live.',
+      'Festive Holiday Notifications: LOOTWATCH Active, Friend Online, Joined Squad, 10m Reset, and Session Recap toasts now match your active holiday dual-tone glow.',
+    ],
+  },
+  {
     version: "v0.1.0-alpha.2 — Friend Toast Fix & Theme-Matched Dev Rail",
     date: '2026-12-31',
     highlights: [

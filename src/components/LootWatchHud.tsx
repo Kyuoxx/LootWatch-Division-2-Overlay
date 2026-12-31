@@ -20,6 +20,7 @@ import {
 import { HudTitleBar } from './HudTitleBar';
 import { HappeningNowTab } from './HappeningNowTab';
 import { TabErrorBoundary } from './TabErrorBoundary';
+import { readNavSide, UI_CUSTOM_EVENT, type NavSide } from '../lib/uiCustomization';
 import { SearchTab } from './SearchTab';
 import { WishlistTab } from './WishlistTab';
 import { WorkbenchTab } from './WorkbenchTab';
@@ -297,6 +298,13 @@ export function LootWatchHud({
   onCheckForUpdates,
   onInstallUpdate,
 }: LootWatchHudProps) {
+  const [navSide, setNavSide] = useState<NavSide>(() => readNavSide());
+  useEffect(() => {
+    const onCustom = () => setNavSide(readNavSide());
+    window.addEventListener(UI_CUSTOM_EVENT, onCustom);
+    return () => window.removeEventListener(UI_CUSTOM_EVENT, onCustom);
+  }, []);
+
   const [friendsDrawerOpen, setFriendsDrawerOpen] = useState(false);
   const [changelogOpen, setChangelogOpen] = useState<boolean>(() => {
     try {
@@ -1079,11 +1087,11 @@ export function LootWatchHud({
             </div>
           )}
 
-          {/* Middle Split: Vertical Left-Side Tab Rail + Scrollable Main Viewport */}
-          <div className="flex-1 min-h-0 flex">
-            {/* Sleek Vertical LEFT-Side Tab Rail (Dev Mode previews bigger segmented themed rail) */}
+          {/* Middle Split: Vertical Side Tab Rail (Left or Right) + Scrollable Main Viewport */}
+          <div className={`flex-1 min-h-0 flex ${navSide === 'right' ? 'flex-row-reverse' : ''}`}>
+            {/* Sleek Vertical Side Tab Rail (always themed across all faction, custom & holiday themes) */}
             {(() => {
-              const devRail = Boolean(settings.mapPinDragEditorEnabled);
+              const devRail = true;
               return (
             <nav
               aria-label="LootWatch Side Navigation"
@@ -1096,7 +1104,7 @@ export function LootWatchHud({
                     }
                   : undefined
               }
-              className={`${devRail ? 'w-[80px] py-2' : 'w-[68px] py-1.5'} shrink-0 border-r border-white/10 bg-[#0B0D13]/95 flex flex-col items-stretch select-none transition-[width] duration-150`}
+              className={`${devRail ? 'w-[80px] py-2' : 'w-[68px] py-1.5'} shrink-0 ${navSide === 'right' ? 'border-l' : 'border-r'} border-white/10 bg-[#0B0D13]/95 flex flex-col items-stretch select-none transition-[width] duration-150`}
             >
               {/* Dedicated Friends Button at Very Top (above Now) */}
               {devRail && (

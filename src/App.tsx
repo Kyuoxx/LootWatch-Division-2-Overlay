@@ -136,6 +136,7 @@ import {
   upsertUserBuild,
 } from './services/supabase';
 import { scanAndUpdateLivePresence } from './services/presenceScanner';
+import { readToastScale, UI_CUSTOM_EVENT } from './lib/uiCustomization';
 import { BUNDLED_WEEKLY_VENDORS } from './data/modsVendors';
 import {
   normalizeHexColor,
@@ -401,12 +402,29 @@ interface SquadToastItem {
 
 function SquadLinkupToastPopoutApp() {
   const stored = useMemo(() => readStoredSettings(), []);
-  const accentHex = useMemo(
+  const activeHoliday = useMemo(
+    () =>
+      resolveEffectiveHolidayTheme({
+        festiveTheme: stored.festiveTheme,
+        override: stored.holidayThemeOverride,
+      }),
+    [stored.festiveTheme, stored.holidayThemeOverride]
+  );
+  const baseAccent = useMemo(
     () => resolveThemeAccent(stored.themeAccent, stored.customThemeColor).hex,
     [stored.themeAccent, stored.customThemeColor]
   );
+  const accentHex = activeHoliday ? activeHoliday.colors.primary : baseAccent;
+  const secondaryHex = activeHoliday ? activeHoliday.colors.secondary : baseAccent;
+  const [toastScale, setToastScale] = useState(() => readToastScale());
   const [queue, setQueue] = useState<SquadToastItem[]>([]);
   const seenEventIdsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const onCustom = () => setToastScale(readToastScale());
+    window.addEventListener(UI_CUSTOM_EVENT, onCustom);
+    return () => window.removeEventListener(UI_CUSTOM_EVENT, onCustom);
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.add('lw-transparent-window');
@@ -474,6 +492,8 @@ function SquadLinkupToastPopoutApp() {
             mode={item.mode}
             statusText={item.statusText}
             accentColor={accentHex}
+            secondaryAccentColor={secondaryHex}
+            scale={toastScale}
             autoFadeMs={item.mode === 'recap' ? 9000 : 7500}
             onClose={() => handleDismiss(item.id)}
           />
@@ -485,10 +505,26 @@ function SquadLinkupToastPopoutApp() {
 
 function ReshadeBannerPopoutApp() {
   const stored = useMemo(() => readStoredSettings(), []);
-  const accentHex = useMemo(
+  const activeHoliday = useMemo(
+    () =>
+      resolveEffectiveHolidayTheme({
+        festiveTheme: stored.festiveTheme,
+        override: stored.holidayThemeOverride,
+      }),
+    [stored.festiveTheme, stored.holidayThemeOverride]
+  );
+  const baseAccent = useMemo(
     () => resolveThemeAccent(stored.themeAccent, stored.customThemeColor).hex,
     [stored.themeAccent, stored.customThemeColor]
   );
+  const accentHex = activeHoliday ? activeHoliday.colors.primary : baseAccent;
+  const secondaryHex = activeHoliday ? activeHoliday.colors.secondary : baseAccent;
+  const [toastScale, setToastScale] = useState(() => readToastScale());
+  useEffect(() => {
+    const onCustom = () => setToastScale(readToastScale());
+    window.addEventListener(UI_CUSTOM_EVENT, onCustom);
+    return () => window.removeEventListener(UI_CUSTOM_EVENT, onCustom);
+  }, []);
   const params = useMemo(
     () =>
       typeof window !== 'undefined'
@@ -496,7 +532,7 @@ function ReshadeBannerPopoutApp() {
         : new URLSearchParams(),
     []
   );
-  const version = params.get('version') || '1.0.3';
+  const version = params.get('version') || '0.1.0-alpha.2';
   const hotkey = params.get('hotkey') || stored.toggleHotkey || 'F9';
   return (
     <BootStatusToastWindow
@@ -504,6 +540,8 @@ function ReshadeBannerPopoutApp() {
       version={version}
       toggleHotkey={hotkey}
       accentColor={accentHex}
+      secondaryAccentColor={secondaryHex}
+      scale={toastScale}
     />
   );
 }
@@ -1831,8 +1869,8 @@ function MainOverlayApp() {
         setAutoActivityLabel(res.label);
       }
     };
-    const firstId = window.setTimeout(() => void runScan(), 15_000);
-    const loopId = window.setInterval(() => void runScan(), 120_000);
+    const firstId = window.setTimeout(() => void runScan(), 5_000);
+    const loopId = window.setInterval(() => void runScan(), 15_000);
     return () => {
       cancelled = true;
       window.clearTimeout(firstId);
