@@ -433,6 +433,16 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: "v0.1.0-alpha.5 — No Right-Click Menu, Overlay Positions, Sidebar Size & 3s Preview Delay",
+    date: '2026-12-31',
+    highlights: [
+      'Disabled the browser right-click menu completely everywhere in LootWatch.',
+      'Overlay Position: Snap the overlay cleanly to Top-Left, Top-Center, Top-Right, Bottom-Left, Bottom-Center, or Bottom-Right in Settings.',
+      'Sidebar Size: Choose Compact (68px), Standard (80px), or Large (92px) for the navigation rail.',
+      'Developer Mode 3s Delay Toggle: Test all 6 notification types (including After Action Report) 3 seconds later so you can close the overlay first.',
+    ],
+  },
+  {
     version: "v0.1.0-alpha.4 — After Action Report & Clean Dev Previews",
     date: '2026-12-31',
     highlights: [

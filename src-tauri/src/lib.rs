@@ -3440,6 +3440,43 @@ async fn hide_after_action_report(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Snaps the main overlay cleanly to a screen anchor inside the primary monitor's safe work area.
+#[tauri::command]
+fn snap_overlay_to_anchor(app: tauri::AppHandle, anchor: String) -> Result<(), String> {
+    let main = app
+        .get_webview_window("main")
+        .ok_or_else(|| "Main overlay window not found.".to_string())?;
+    let monitor = app
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .ok_or_else(|| "Primary monitor unavailable.".to_string())?;
+    let scale = monitor.scale_factor().max(1.0);
+    let ox = (monitor.position().x as f64) / scale;
+    let oy = (monitor.position().y as f64) / scale;
+    let sw = (monitor.size().width as f64) / scale;
+    let sh = (monitor.size().height as f64) / scale;
+    let win_size = main.outer_size().map_err(|e| e.to_string())?;
+    let ww = (win_size.width as f64) / scale;
+    let wh = (win_size.height as f64) / scale;
+    let pad = 20.0;
+    let taskbar_pad = 54.0;
+
+    let (tx, ty) = match anchor.as_str() {
+        "top-center" => (ox + (sw - ww) / 2.0, oy + pad),
+        "top-right" => (ox + sw - ww - pad, oy + pad),
+        "bottom-left" => (ox + pad, (oy + sh - wh - taskbar_pad).max(oy + pad)),
+        "bottom-center" => (ox + (sw - ww) / 2.0, (oy + sh - wh - taskbar_pad).max(oy + pad)),
+        "bottom-right" => (ox + sw - ww - pad, (oy + sh - wh - taskbar_pad).max(oy + pad)),
+        _ => (ox + pad, oy + pad), // top-left
+    };
+
+    main.set_position(Position::Logical(LogicalPosition::new(tx.max(ox), ty.max(oy))))
+        .map_err(|e| e.to_string())?;
+    capture_and_save_main_bounds(&app, &main);
+    Ok(())
+}
+
 #[cfg(target_os = "windows")]
 fn base64_encode(input: &[u8]) -> String {
     const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -4549,6 +4586,7 @@ pub fn run() {
             hide_squad_linkup_toast,
             show_after_action_report,
             hide_after_action_report,
+            snap_overlay_to_anchor,
             open_mini_pin_window,
             close_mini_pin_window,
             open_arcade_game_window,

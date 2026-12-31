@@ -20,7 +20,13 @@ import {
 import { HudTitleBar } from './HudTitleBar';
 import { HappeningNowTab } from './HappeningNowTab';
 import { TabErrorBoundary } from './TabErrorBoundary';
-import { readNavSide, UI_CUSTOM_EVENT, type NavSide } from '../lib/uiCustomization';
+import {
+  readNavSide,
+  readNavSize,
+  UI_CUSTOM_EVENT,
+  type NavSide,
+  type NavSize,
+} from '../lib/uiCustomization';
 import { SearchTab } from './SearchTab';
 import { WishlistTab } from './WishlistTab';
 import { WorkbenchTab } from './WorkbenchTab';
@@ -299,8 +305,12 @@ export function LootWatchHud({
   onInstallUpdate,
 }: LootWatchHudProps) {
   const [navSide, setNavSide] = useState<NavSide>(() => readNavSide());
+  const [navSize, setNavSize] = useState<NavSize>(() => readNavSize());
   useEffect(() => {
-    const onCustom = () => setNavSide(readNavSide());
+    const onCustom = () => {
+      setNavSide(readNavSide());
+      setNavSize(readNavSize());
+    };
     window.addEventListener(UI_CUSTOM_EVENT, onCustom);
     return () => window.removeEventListener(UI_CUSTOM_EVENT, onCustom);
   }, []);
@@ -1104,7 +1114,7 @@ export function LootWatchHud({
                     }
                   : undefined
               }
-              className={`${devRail ? 'w-[80px] py-2' : 'w-[68px] py-1.5'} shrink-0 ${navSide === 'right' ? 'border-l' : 'border-r'} border-white/10 bg-[#0B0D13]/95 flex flex-col items-stretch select-none transition-[width] duration-150`}
+              className={`${navSize === 'compact' ? 'w-[68px]' : navSize === 'large' ? 'w-[92px]' : 'w-[80px]'} py-2 shrink-0 ${navSide === 'right' ? 'border-l' : 'border-r'} border-white/10 bg-[#0B0D13]/95 flex flex-col items-stretch select-none transition-[width] duration-150`}
             >
               {/* Dedicated Friends Button at Very Top (above Now) */}
               {devRail && (

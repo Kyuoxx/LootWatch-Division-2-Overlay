@@ -6,10 +6,16 @@ import { SquadLinkupToast } from './SquadLinkupToast';
 import { scanAndUpdateLivePresence } from '../services/presenceScanner';
 import {
   readNavSide,
+  readNavSize,
+  readOverlayAnchor,
   readToastScale,
   saveNavSide,
+  saveNavSize,
+  saveOverlayAnchor,
   saveToastScale,
   type NavSide,
+  type NavSize,
+  type OverlayAnchor,
   type ToastScale,
 } from '../lib/uiCustomization';
 import {
@@ -186,6 +192,7 @@ export function SettingsTab({
   const [previewBootToast, setPreviewBootToast] = useState(false);
   const [previewArcadeToast, setPreviewArcadeToast] = useState(false);
   const [previewSquadTierIdx, setPreviewSquadTierIdx] = useState<number | null>(null);
+  const [previewDelay3s, setPreviewDelay3s] = useState(false);
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const [ubiDraft, setUbiDraft] = useState(ubisoftConnect);
   const [ubiLocked, setUbiLocked] = useState<boolean>(() => Boolean(ubisoftConnect.trim()));
@@ -1352,6 +1359,90 @@ export function SettingsTab({
               </div>
             </div>
 
+            {/* Sidebar Size */}
+            <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
+              <div className="space-y-0.5 min-w-0">
+                <div className="text-[11px] font-semibold text-slate-200">
+                  Sidebar Size
+                </div>
+                <p className="text-[10px] text-slate-400">
+                  Adjust the width of the navigation rail.
+                </p>
+              </div>
+              <div className="inline-flex rounded border border-white/10 bg-black/30 p-0.5 shrink-0">
+                {(
+                  [
+                    { label: 'Compact', val: 'compact' },
+                    { label: 'Standard', val: 'standard' },
+                    { label: 'Large', val: 'large' },
+                  ] as Array<{ label: string; val: NavSize }>
+                ).map((opt) => {
+                  const active = readNavSize() === opt.val;
+                  return (
+                    <button
+                      key={opt.val}
+                      type="button"
+                      onClick={() => {
+                        saveNavSize(opt.val);
+                        onUpdateSettings({});
+                      }}
+                      className={`px-2 py-1 rounded text-[10px] font-semibold transition-colors ${
+                        active
+                          ? 'bg-[var(--accent-color)] text-[#0D0F14]'
+                          : 'text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Overlay Screen Position */}
+            <div className="pt-2 border-t border-white/[0.06] space-y-1.5">
+              <div className="space-y-0.5">
+                <div className="text-[11px] font-semibold text-slate-200">
+                  Overlay Position
+                </div>
+                <p className="text-[10px] text-slate-400">
+                  Snap the overlay cleanly to any corner or edge of your screen.
+                </p>
+              </div>
+              <div className="grid grid-cols-3 gap-1">
+                {(
+                  [
+                    { label: 'Top-Left', val: 'top-left' },
+                    { label: 'Top-Center', val: 'top-center' },
+                    { label: 'Top-Right', val: 'top-right' },
+                    { label: 'Bottom-Left', val: 'bottom-left' },
+                    { label: 'Bottom-Center', val: 'bottom-center' },
+                    { label: 'Bottom-Right', val: 'bottom-right' },
+                  ] as Array<{ label: string; val: OverlayAnchor }>
+                ).map((opt) => {
+                  const active = readOverlayAnchor() === opt.val;
+                  return (
+                    <button
+                      key={opt.val}
+                      type="button"
+                      onClick={() => {
+                        saveOverlayAnchor(opt.val);
+                        void invoke('snap_overlay_to_anchor', { anchor: opt.val }).catch(() => {});
+                        onUpdateSettings({});
+                      }}
+                      className={`px-2 py-1.5 rounded border text-[9.5px] font-semibold transition-colors ${
+                        active
+                          ? 'bg-[var(--accent-color)] text-[#0D0F14] border-[var(--accent-color)]'
+                          : 'bg-black/30 text-slate-300 border-white/10 hover:text-white hover:border-white/25'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Notification Size */}
             <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
               <div className="space-y-0.5 min-w-0">
@@ -1695,18 +1786,43 @@ export function SettingsTab({
 
                     {/* Live Toast & Notification Previews */}
                     <div className="space-y-1.5 pt-2 border-t border-white/[0.07]">
-                      <div className="text-[10px] font-semibold text-white">
-                        Toast &amp; Notification Previews
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-[10px] font-semibold text-white">
+                          Toast &amp; Notification Previews
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewDelay3s((v) => !v)}
+                          className={`px-2 py-0.5 rounded border text-[9px] font-semibold transition-colors ${
+                            previewDelay3s
+                              ? 'bg-[var(--accent-color)]/20 border-[var(--accent-color)] text-[var(--accent-color)]'
+                              : 'bg-white/[0.04] border-white/15 text-slate-300 hover:text-white'
+                          }`}
+                        >
+                          {previewDelay3s ? '3s Delay: ON' : '3s Delay: OFF'}
+                        </button>
                       </div>
                       <p className="text-[9.5px] text-slate-400 leading-snug">
-                        Trigger the real native overlay toasts in real time to inspect layout &amp; animations.
+                        {previewDelay3s
+                          ? 'Click any button, then close the overlay (F9) — the real native window fires in 3s.'
+                          : 'Trigger the real native overlay toasts in real time to inspect layout & animations.'}
                       </p>
                       <div className="grid grid-cols-2 gap-1.5">
                         <button
                           type="button"
                           onClick={() => {
-                            setPreviewBootToast(true);
-                            window.setTimeout(() => setPreviewBootToast(false), 6200);
+                            const run = () => {
+                              void invoke('show_reshade_banner').catch(() => {
+                                setPreviewBootToast(true);
+                                window.setTimeout(() => setPreviewBootToast(false), 6200);
+                              });
+                            };
+                            if (previewDelay3s) {
+                              setDevCalibrateMsg('Online Banner firing in 3s…');
+                              window.setTimeout(run, 3000);
+                            } else {
+                              run();
+                            }
                           }}
                           className="px-2 py-1.5 rounded border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-semibold text-slate-100"
                         >
@@ -1714,7 +1830,15 @@ export function SettingsTab({
                         </button>
                         <button
                           type="button"
-                          onClick={() => setPreviewArcadeToast(true)}
+                          onClick={() => {
+                            const run = () => setPreviewArcadeToast(true);
+                            if (previewDelay3s) {
+                              setDevCalibrateMsg('Arcade Invite firing in 3s…');
+                              window.setTimeout(run, 3000);
+                            } else {
+                              run();
+                            }
+                          }}
                           className="px-2 py-1.5 rounded border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-semibold text-slate-100"
                         >
                           Arcade Invite Toast
@@ -1724,24 +1848,33 @@ export function SettingsTab({
                         <button
                           type="button"
                           onClick={() => {
-                            try {
-                              localStorage.setItem(
-                                'lootwatch_squad_toast_payload_v1',
-                                JSON.stringify({
-                                  friendName: 'Supokux',
-                                  sessions: 0,
-                                  minutes: 0,
-                                  streakDays: 0,
-                                  mode: 'online',
-                                  statusText: 'In The Division 2',
-                                })
+                            const run = () => {
+                              try {
+                                localStorage.setItem(
+                                  'lootwatch_squad_toast_payload_v1',
+                                  JSON.stringify({
+                                    eventId: `preview-online-${Date.now()}`,
+                                    friendName: 'Supokux',
+                                    sessions: 0,
+                                    minutes: 0,
+                                    streakDays: 0,
+                                    mode: 'online',
+                                    statusText: 'In The Division 2',
+                                  })
+                                );
+                              } catch {
+                                // ignore
+                              }
+                              void invoke('show_squad_linkup_toast').catch((err) =>
+                                setDevCalibrateMsg(String(err || 'Could not show online toast.'))
                               );
-                            } catch {
-                              // ignore
+                            };
+                            if (previewDelay3s) {
+                              setDevCalibrateMsg('Friend Online Toast firing in 3s…');
+                              window.setTimeout(run, 3000);
+                            } else {
+                              run();
                             }
-                            void invoke('show_squad_linkup_toast').catch((err) =>
-                              setDevCalibrateMsg(String(err || 'Could not show online toast.'))
-                            );
                           }}
                           className="px-2 py-1.5 rounded border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-semibold text-slate-100"
                         >
@@ -1753,23 +1886,32 @@ export function SettingsTab({
                             const nextIdx =
                               previewSquadTierIdx === null ? 0 : (previewSquadTierIdx + 1) % 5;
                             setPreviewSquadTierIdx(nextIdx);
-                            try {
-                              localStorage.setItem(
-                                'lootwatch_squad_toast_payload_v1',
-                                JSON.stringify({
-                                  friendName: 'Supokux',
-                                  sessions: [1, 4, 9, 18, 35][nextIdx],
-                                  minutes: [25, 110, 340, 850, 1920][nextIdx],
-                                  streakDays: [1, 4, 9, 18, 35][nextIdx],
-                                  mode: 'squad',
-                                })
+                            const run = () => {
+                              try {
+                                localStorage.setItem(
+                                  'lootwatch_squad_toast_payload_v1',
+                                  JSON.stringify({
+                                    eventId: `preview-squad-${Date.now()}`,
+                                    friendName: 'Supokux',
+                                    sessions: [1, 4, 9, 18, 35][nextIdx],
+                                    minutes: [25, 110, 340, 850, 1920][nextIdx],
+                                    streakDays: [1, 4, 9, 18, 35][nextIdx],
+                                    mode: 'squad',
+                                  })
+                                );
+                              } catch {
+                                // ignore
+                              }
+                              void invoke('show_squad_linkup_toast').catch((err) =>
+                                setDevCalibrateMsg(String(err || 'Could not show squad toast.'))
                               );
-                            } catch {
-                              // ignore
+                            };
+                            if (previewDelay3s) {
+                              setDevCalibrateMsg('Joined Squad Toast firing in 3s…');
+                              window.setTimeout(run, 3000);
+                            } else {
+                              run();
                             }
-                            void invoke('show_squad_linkup_toast').catch((err) =>
-                              setDevCalibrateMsg(String(err || 'Could not show squad toast.'))
-                            );
                           }}
                           className="px-2 py-1.5 rounded border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-semibold text-slate-100"
                         >
@@ -1780,25 +1922,33 @@ export function SettingsTab({
                         <button
                           type="button"
                           onClick={() => {
-                            try {
-                              localStorage.setItem(
-                                'lootwatch_squad_toast_payload_v1',
-                                JSON.stringify({
-                                  eventId: `preview-reset-${Date.now()}`,
-                                  friendName: 'Daily Reset in 10m',
-                                  sessions: 0,
-                                  minutes: 0,
-                                  streakDays: 0,
-                                  mode: 'reset',
-                                  statusText: 'Projects, bounties & loot rotating',
-                                })
+                            const run = () => {
+                              try {
+                                localStorage.setItem(
+                                  'lootwatch_squad_toast_payload_v1',
+                                  JSON.stringify({
+                                    eventId: `preview-reset-${Date.now()}`,
+                                    friendName: 'Daily Reset in 10m',
+                                    sessions: 0,
+                                    minutes: 0,
+                                    streakDays: 0,
+                                    mode: 'reset',
+                                    statusText: 'Projects, bounties & loot rotating',
+                                  })
+                                );
+                              } catch {
+                                // ignore
+                              }
+                              void invoke('show_squad_linkup_toast').catch((err) =>
+                                setDevCalibrateMsg(String(err || 'Could not show reset toast.'))
                               );
-                            } catch {
-                              // ignore
+                            };
+                            if (previewDelay3s) {
+                              setDevCalibrateMsg('10m Reset Warning firing in 3s…');
+                              window.setTimeout(run, 3000);
+                            } else {
+                              run();
                             }
-                            void invoke('show_squad_linkup_toast').catch((err) =>
-                              setDevCalibrateMsg(String(err || 'Could not show reset toast.'))
-                            );
                           }}
                           className="px-2 py-1.5 rounded border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-semibold text-slate-100"
                         >
@@ -1807,45 +1957,39 @@ export function SettingsTab({
                         <button
                           type="button"
                           onClick={() => {
-                            try {
-                              localStorage.setItem(
-                                'lootwatch_aar_payload_v1',
-                                JSON.stringify({
-                                  totalMinutes: 102,
-                                  closingLine: 'Logged for today.',
-                                  entries: [
-                                    { mode: 'Guardians Hunt', minutes: 48 },
-                                    { mode: 'Control Point', minutes: 32 },
-                                    { mode: 'Bounty', minutes: 22 },
-                                  ],
-                                })
+                            const run = () => {
+                              try {
+                                localStorage.setItem(
+                                  'lootwatch_aar_payload_v1',
+                                  JSON.stringify({
+                                    totalMinutes: 102,
+                                    closingLine: 'Logged for today.',
+                                    entries: [
+                                      { mode: 'Guardians Hunt', minutes: 48 },
+                                      { mode: 'Control Point', minutes: 32 },
+                                      { mode: 'Bounty', minutes: 22 },
+                                    ],
+                                  })
+                                );
+                              } catch {
+                                // ignore
+                              }
+                              void invoke('show_after_action_report').catch((err) =>
+                                setDevCalibrateMsg(String(err || 'Could not show After Action Report.'))
                               );
-                            } catch {
-                              // ignore
+                            };
+                            if (previewDelay3s) {
+                              setDevCalibrateMsg('After Action Report firing in 3s…');
+                              window.setTimeout(run, 3000);
+                            } else {
+                              run();
                             }
-                            void invoke('show_after_action_report').catch((err) =>
-                              setDevCalibrateMsg(String(err || 'Could not show After Action Report.'))
-                            );
                           }}
                           className="px-2 py-1.5 rounded border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-semibold text-slate-100"
                         >
                           After Action Report
                         </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDevCalibrateMsg('Hiding? Native Online Banner will pop in 3 seconds…');
-                          window.setTimeout(() => {
-                            void invoke('show_reshade_banner').catch((err) =>
-                              setDevCalibrateMsg(String(err || 'Failed to spawn native banner.'))
-                            );
-                          }, 3000);
-                        }}
-                        className="w-full px-2 py-1.5 rounded border border-[#FF6B00]/45 bg-[#FF6B00]/12 hover:bg-[#FF6B00]/20 text-[10px] font-semibold text-orange-200"
-                      >
-                        Test Real Window (3s Delay — Close Overlay to Test)
-                      </button>
                       {false && (
                         <SquadLinkupToast friendName="Supokux" sessions={0} minutes={0} />
                       )}

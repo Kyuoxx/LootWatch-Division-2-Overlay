@@ -3,6 +3,15 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 
+// Disable the browser/WebView2 right-click context menu completely everywhere in LootWatch
+window.addEventListener(
+  'contextmenu',
+  (e) => {
+    e.preventDefault();
+  },
+  { capture: true }
+);
+
 interface ErrorBoundaryState {
   error: Error | null;
 }
