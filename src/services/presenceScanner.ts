@@ -20,10 +20,10 @@ const AFK_THRESHOLD_MS = 5 * 60_000;
 let lastFrameHash: number | null = null;
 let lastFrameChangedAt = Date.now();
 
-// 2-scan confirmation + sticky memory so a single weird hover/loading frame never flips Discord
+// 2-scan confirmation + sticky mode memory so menus/tooltips never overwrite what you're playing
 let pendingKey: string | null = null;
 let pendingCount = 0;
-let confirmedStatus = 'In Game';
+let confirmedMode = 'Open World';
 let confirmedDetail = '';
 let lastDebugSnapshot: OcrDebugSnapshot | null = null;
 
@@ -33,12 +33,12 @@ export function getLastOcrDebugSnapshot(): OcrDebugSnapshot | null {
 
 function classifyHudZones(
   res: LocalOcrPresenceResult
-): { status: string; detail: string; isMajorMode: boolean } {
+): { kind: 'main_menu' | 'menu_freeze' | 'mode' | 'open_world'; status: string; detail: string } {
   const topBar = (res.top_bar || '').toLowerCase();
   const centerBottom = (res.center_bottom || '').toLowerCase();
   const allText = (res.all_text || '').toLowerCase();
 
-  // 1. Main menu / title / character select (fixed screen position in Division 2)
+  // 1. Title / character select screen (never logs to Recent Activities)
   if (
     centerBottom.includes('press any key') ||
     centerBottom.includes('press space') ||
@@ -46,69 +46,70 @@ function classifyHudZones(
     centerBottom.includes('character select') ||
     (centerBottom.includes('connecting') && centerBottom.includes('ubisoft'))
   ) {
-    return { status: 'In Main Menu', detail: '', isMajorMode: false };
+    return { kind: 'main_menu', status: 'In Main Menu', detail: '' };
   }
 
-  // 2. Menus (fixed top header bar in Division 2 — skips mode checks so tooltips never misfire)
-  if (/\binventory\b/.test(topBar) && /\b(loadout|expertise|stats|gear|weapons)\b/.test(topBar)) {
-    return { status: 'In Menus', detail: 'Inventory', isMajorMode: false };
-  }
-  if (/\bmega map\b/.test(topBar) || (/\bmap\b/.test(topBar) && /\b(targeted loot|bounties|matchmake)\b/.test(topBar))) {
-    return { status: 'In Menus', detail: 'Map', isMajorMode: false };
-  }
-  if (/\bprojects\b/.test(topBar) && /\b(daily|weekly|season)\b/.test(topBar)) {
-    return { status: 'In Menus', detail: 'Projects', isMajorMode: false };
-  }
-  if (/\bmatchmaking\b/.test(topBar)) {
-    return { status: 'Matchmaking', detail: '', isMajorMode: false };
+  // 2. Full-screen menus: FREEZE current activity (don't spam "In Menus" or trigger false modes)
+  if (
+    (/\binventory\b/.test(topBar) && /\b(loadout|expertise|stats|gear|weapons)\b/.test(topBar)) ||
+    /\bmega map\b/.test(topBar) ||
+    (/\bmap\b/.test(topBar) && /\b(targeted loot|bounties|matchmake)\b/.test(topBar)) ||
+    (/\bprojects\b/.test(topBar) && /\b(daily|weekly|season)\b/.test(topBar))
+  ) {
+    return { kind: 'menu_freeze', status: confirmedMode, detail: confirmedDetail };
   }
 
-  // 3. Major active modes (scans FULL frame so ANY custom HUD layout works,
-  //    but requires strict multi-signal phrases + 2 consecutive scans to confirm)
-  if (allText.includes('dz east') || allText.includes('dark zone east')) {
-    return { status: 'In Dark Zone', detail: 'DZ East', isMajorMode: true };
+  // 3. Distinctive active modes (full-frame so ANY custom HUD layout works;
+  //    strict multi-word phrases + 2 consecutive scans required to confirm)
+  if (allText.includes('escalation') && (allText.includes('mission') || allText.includes('objective') || allText.includes('target loot') || allText.includes('targeted loot'))) {
+    return { kind: 'mode', status: 'Escalation', detail: '' };
   }
-  if (allText.includes('dz south') || allText.includes('dark zone south')) {
-    return { status: 'In Dark Zone', detail: 'DZ South', isMajorMode: true };
+  if (allText.includes('paradise lost') && (allText.includes('incursion') || allText.includes('objective') || allText.includes('boss'))) {
+    return { kind: 'mode', status: 'Incursion', detail: 'Paradise Lost' };
   }
-  if (allText.includes('dz west') || allText.includes('dark zone west')) {
-    return { status: 'In Dark Zone', detail: 'DZ West', isMajorMode: true };
-  }
-  if (allText.includes('the summit') && allText.includes('floor')) {
-    return { status: 'The Summit', detail: '', isMajorMode: true };
-  }
-  if (allText.includes('countdown') && (allText.includes('objective') || allText.includes('extract') || allText.includes('power plant'))) {
-    return { status: 'Countdown', detail: '', isMajorMode: true };
-  }
-  if (allText.includes('descent') && (allText.includes('loop') || allText.includes('nemesis') || allText.includes('room'))) {
-    return { status: 'Descent', detail: '', isMajorMode: true };
+  if (allText.includes('broken rain') && (allText.includes('incursion') || allText.includes('objective') || allText.includes('boss'))) {
+    return { kind: 'mode', status: 'Incursion', detail: 'Broken Rain' };
   }
   if (allText.includes('operation dark hours') || (allText.includes('dark hours') && allText.includes('raid'))) {
-    return { status: 'Raid', detail: 'Operation Dark Hours', isMajorMode: true };
+    return { kind: 'mode', status: 'Raid', detail: 'Operation Dark Hours' };
   }
   if (allText.includes('operation iron horse') || (allText.includes('iron horse') && allText.includes('raid'))) {
-    return { status: 'Raid', detail: 'Operation Iron Horse', isMajorMode: true };
+    return { kind: 'mode', status: 'Raid', detail: 'Operation Iron Horse' };
   }
-  if (allText.includes('paradise lost') && (allText.includes('incursion') || allText.includes('objective'))) {
-    return { status: 'Incursion', detail: 'Paradise Lost', isMajorMode: true };
+  if (allText.includes('dz east') || allText.includes('dark zone east')) {
+    return { kind: 'mode', status: 'Dark Zone', detail: 'DZ East' };
   }
-  if (allText.includes('broken rain') && (allText.includes('incursion') || allText.includes('objective'))) {
-    return { status: 'Incursion', detail: 'Broken Rain', isMajorMode: true };
+  if (allText.includes('dz south') || allText.includes('dark zone south')) {
+    return { kind: 'mode', status: 'Dark Zone', detail: 'DZ South' };
+  }
+  if (allText.includes('dz west') || allText.includes('dark zone west')) {
+    return { kind: 'mode', status: 'Dark Zone', detail: 'DZ West' };
+  }
+  if (allText.includes('the summit') && allText.includes('floor')) {
+    return { kind: 'mode', status: 'The Summit', detail: '' };
+  }
+  if (allText.includes('countdown') && (allText.includes('objective') || allText.includes('extract') || allText.includes('power plant'))) {
+    return { kind: 'mode', status: 'Countdown', detail: '' };
+  }
+  if (allText.includes('descent') && (allText.includes('loop') || allText.includes('nemesis') || allText.includes('room'))) {
+    return { kind: 'mode', status: 'Descent', detail: '' };
   }
   if (
     allText.includes('conflict') &&
     (allText.includes('skirmish') || allText.includes('domination') || allText.includes('round'))
   ) {
-    return { status: 'Conflict PvP', detail: '', isMajorMode: true };
+    return { kind: 'mode', status: 'Conflict', detail: '' };
   }
 
-  return { status: 'In Game', detail: '', isMajorMode: false };
+  return { kind: 'open_world', status: 'Open World', detail: '' };
 }
 
 /**
  * 100% local, free, unlimited Windows OCR activity scanner.
- * Scans ONLY the 3 real HUD regions (top_bar, top_left, center_bottom), applies strict
- * multi-word matching + 2-scan confirmation so chat/tooltips never trigger false modes.
+ * - Tracks ONLY real playable modes (Escalation, Incursion, Raid, Dark Zone, Countdown,
+ *   The Summit, Descent, Conflict, Open World).
+ * - Freezes current mode while inside Inventory / Map / Projects menus.
+ * - Shows live "AFK" when screen is unchanged for 5+ min (never logged to Recent Activities).
  */
 export async function scanAndUpdateLivePresence(): Promise<{
   ok: boolean;
@@ -124,53 +125,67 @@ export async function scanAndUpdateLivePresence(): Promise<{
       lastFrameChangedAt = now;
     }
 
-    let raw: { status: string; detail: string; isMajorMode: boolean };
-    if (now - lastFrameChangedAt >= AFK_THRESHOLD_MS) {
-      raw = { status: 'AFK', detail: 'In Game', isMajorMode: false };
+    const isAfk = now - lastFrameChangedAt >= AFK_THRESHOLD_MS;
+    let displayStatus: string;
+    let displayDetail: string;
+
+    if (isAfk) {
+      // Live AFK indicator for Discord & Friends online dot (snaps back on movement)
+      displayStatus = 'AFK';
+      displayDetail = confirmedMode;
     } else {
-      raw = classifyHudZones(res);
-    }
-
-    const candidateKey = raw.detail ? `${raw.status}|${raw.detail}` : raw.status;
-    const confirmedKey = confirmedDetail ? `${confirmedStatus}|${confirmedDetail}` : confirmedStatus;
-
-    if (raw.isMajorMode) {
-      // Require 2 consecutive matching scans before switching into a major mode
-      if (candidateKey === confirmedKey) {
+      const classified = classifyHudZones(res);
+      if (classified.kind === 'main_menu') {
         pendingKey = null;
         pendingCount = 0;
-      } else if (pendingKey === candidateKey) {
-        pendingCount += 1;
-        if (pendingCount >= 2) {
-          confirmedStatus = raw.status;
-          confirmedDetail = raw.detail;
+        displayStatus = 'In Main Menu';
+        displayDetail = '';
+      } else if (classified.kind === 'menu_freeze') {
+        // Keep whatever real mode you were playing — never overwrite with "In Menus"
+        displayStatus = confirmedMode;
+        displayDetail = confirmedDetail;
+      } else {
+        const candidateKey = classified.detail
+          ? `${classified.status}|${classified.detail}`
+          : classified.status;
+        const confirmedKey = confirmedDetail
+          ? `${confirmedMode}|${confirmedDetail}`
+          : confirmedMode;
+
+        if (candidateKey === confirmedKey) {
           pendingKey = null;
           pendingCount = 0;
+        } else if (pendingKey === candidateKey) {
+          pendingCount += 1;
+          // Require 2 consecutive matching scans before switching modes
+          if (pendingCount >= 2) {
+            confirmedMode = classified.status;
+            confirmedDetail = classified.detail;
+            pendingKey = null;
+            pendingCount = 0;
+          }
+        } else {
+          pendingKey = candidateKey;
+          pendingCount = 1;
         }
-      } else {
-        pendingKey = candidateKey;
-        pendingCount = 1;
+
+        displayStatus = confirmedMode;
+        displayDetail = confirmedDetail;
       }
-    } else {
-      // Menus, Main Menu, AFK, or safe fallback update immediately
-      pendingKey = null;
-      pendingCount = 0;
-      confirmedStatus = raw.status;
-      confirmedDetail = raw.detail;
     }
 
-    const label = confirmedDetail ? `${confirmedStatus} • ${confirmedDetail}` : confirmedStatus;
+    const label = displayDetail ? `${displayStatus} • ${displayDetail}` : displayStatus;
     lastDebugSnapshot = {
       topBar: (res.top_bar || '').slice(0, 80).replace(/\s+/g, ' ').trim(),
       centerBottom: (res.center_bottom || '').slice(0, 80).replace(/\s+/g, ' ').trim(),
       allText: (res.all_text || '').slice(0, 120).replace(/\s+/g, ' ').trim(),
-      rawStatus: raw.detail ? `${raw.status} • ${raw.detail}` : raw.status,
+      rawStatus: isAfk ? 'AFK' : `${confirmedMode}${confirmedDetail ? ` • ${confirmedDetail}` : ''}`,
       confirmedStatus: label,
       updatedAt: new Date().toLocaleTimeString(),
     };
 
-    await invoke('set_discord_rpc_activity', { activity: confirmedStatus, detail: confirmedDetail });
-    return { ok: true, label, status: confirmedStatus, detail: confirmedDetail };
+    await invoke('set_discord_rpc_activity', { activity: displayStatus, detail: displayDetail });
+    return { ok: true, label, status: displayStatus, detail: displayDetail };
   } catch {
     return { ok: false, label: '' };
   }
