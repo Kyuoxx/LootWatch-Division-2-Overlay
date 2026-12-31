@@ -193,6 +193,10 @@ export function SettingsTab({
   const [previewArcadeToast, setPreviewArcadeToast] = useState(false);
   const [previewSquadTierIdx, setPreviewSquadTierIdx] = useState<number | null>(null);
   const [previewDelay3s, setPreviewDelay3s] = useState(false);
+  const [overlayAnchor, setOverlayAnchor] = useState<OverlayAnchor>(() => readOverlayAnchor());
+  const [navSideState, setNavSideState] = useState<NavSide>(() => readNavSide());
+  const [navSizeState, setNavSizeState] = useState<NavSize>(() => readNavSize());
+  const [toastScaleState, setToastScaleState] = useState<ToastScale>(() => readToastScale());
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const [ubiDraft, setUbiDraft] = useState(ubisoftConnect);
   const [ubiLocked, setUbiLocked] = useState<boolean>(() => Boolean(ubisoftConnect.trim()));
@@ -1337,14 +1341,14 @@ export function SettingsTab({
               </div>
               <div className="inline-flex rounded border border-white/10 bg-black/30 p-0.5 shrink-0">
                 {(['left', 'right'] as NavSide[]).map((side) => {
-                  const active = readNavSide() === side;
+                  const active = navSideState === side;
                   return (
                     <button
                       key={side}
                       type="button"
                       onClick={() => {
+                        setNavSideState(side);
                         saveNavSide(side);
-                        onUpdateSettings({});
                       }}
                       className={`px-2.5 py-1 rounded text-[10px] font-semibold capitalize transition-colors ${
                         active
@@ -1377,14 +1381,14 @@ export function SettingsTab({
                     { label: 'Large', val: 'large' },
                   ] as Array<{ label: string; val: NavSize }>
                 ).map((opt) => {
-                  const active = readNavSize() === opt.val;
+                  const active = navSizeState === opt.val;
                   return (
                     <button
                       key={opt.val}
                       type="button"
                       onClick={() => {
+                        setNavSizeState(opt.val);
                         saveNavSize(opt.val);
-                        onUpdateSettings({});
                       }}
                       className={`px-2 py-1 rounded text-[10px] font-semibold transition-colors ${
                         active
@@ -1420,15 +1424,17 @@ export function SettingsTab({
                     { label: 'Bottom-Right', val: 'bottom-right' },
                   ] as Array<{ label: string; val: OverlayAnchor }>
                 ).map((opt) => {
-                  const active = readOverlayAnchor() === opt.val;
+                  const active = overlayAnchor === opt.val;
                   return (
                     <button
                       key={opt.val}
                       type="button"
                       onClick={() => {
+                        setOverlayAnchor(opt.val);
                         saveOverlayAnchor(opt.val);
-                        void invoke('snap_overlay_to_anchor', { anchor: opt.val }).catch(() => {});
-                        onUpdateSettings({});
+                        void invoke('snap_overlay_to_anchor', { anchor: opt.val }).catch((err) => {
+                          console.error('snap_overlay_to_anchor failed:', err);
+                        });
                       }}
                       className={`px-2 py-1.5 rounded border text-[9.5px] font-semibold transition-colors ${
                         active
@@ -1461,14 +1467,14 @@ export function SettingsTab({
                     { label: '115%', val: 1.15 },
                   ] as Array<{ label: string; val: ToastScale }>
                 ).map((opt) => {
-                  const active = readToastScale() === opt.val;
+                  const active = toastScaleState === opt.val;
                   return (
                     <button
                       key={opt.val}
                       type="button"
                       onClick={() => {
+                        setToastScaleState(opt.val);
                         saveToastScale(opt.val);
-                        onUpdateSettings({});
                       }}
                       className={`px-2 py-1 rounded text-[10px] font-mono font-semibold transition-colors ${
                         active

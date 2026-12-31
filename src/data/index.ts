@@ -433,6 +433,14 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: "v0.1.0-alpha.6 — Overlay Position & Instant Settings Fix",
+    date: '2026-12-31',
+    highlights: [
+      'Fixed Overlay Position snapping on Windows (now runs on the main thread using physical monitor coordinates so it works on every display & DPI scale).',
+      'Instant UI response when clicking Overlay Position, Navigation Rail Side, Sidebar Size, and Notification Size.',
+    ],
+  },
+  {
     version: "v0.1.0-alpha.5 — No Right-Click Menu, Overlay Positions, Sidebar Size & 3s Preview Delay",
     date: '2026-12-31',
     highlights: [

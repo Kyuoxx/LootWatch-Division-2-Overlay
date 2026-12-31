@@ -3440,40 +3440,51 @@ async fn hide_after_action_report(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// Snaps the main overlay cleanly to a screen anchor inside the primary monitor's safe work area.
+/// Snaps the main overlay cleanly to a screen anchor inside the active monitor's safe work area.
 #[tauri::command]
-fn snap_overlay_to_anchor(app: tauri::AppHandle, anchor: String) -> Result<(), String> {
-    let main = app
-        .get_webview_window("main")
-        .ok_or_else(|| "Main overlay window not found.".to_string())?;
-    let monitor = app
-        .primary_monitor()
-        .ok()
-        .flatten()
-        .ok_or_else(|| "Primary monitor unavailable.".to_string())?;
-    let scale = monitor.scale_factor().max(1.0);
-    let ox = (monitor.position().x as f64) / scale;
-    let oy = (monitor.position().y as f64) / scale;
-    let sw = (monitor.size().width as f64) / scale;
-    let sh = (monitor.size().height as f64) / scale;
-    let win_size = main.outer_size().map_err(|e| e.to_string())?;
-    let ww = (win_size.width as f64) / scale;
-    let wh = (win_size.height as f64) / scale;
-    let pad = 20.0;
-    let taskbar_pad = 54.0;
+async fn snap_overlay_to_anchor(app: tauri::AppHandle, anchor: String) -> Result<(), String> {
+    let app_handle = app.clone();
+    app.run_on_main_thread(move || {
+        let Some(main) = app_handle.get_webview_window("main") else {
+            return;
+        };
+        let monitor = main
+            .current_monitor()
+            .ok()
+            .flatten()
+            .or_else(|| app_handle.primary_monitor().ok().flatten());
+        let Some(monitor) = monitor else {
+            return;
+        };
+        let scale = monitor.scale_factor().max(1.0);
+        let ox = monitor.position().x;
+        let oy = monitor.position().y;
+        let sw = monitor.size().width as i32;
+        let sh = monitor.size().height as i32;
+        let Ok(win_size) = main.outer_size() else {
+            return;
+        };
+        let ww = win_size.width as i32;
+        let wh = win_size.height as i32;
+        let pad = (20.0 * scale) as i32;
+        let taskbar_pad = (54.0 * scale) as i32;
 
-    let (tx, ty) = match anchor.as_str() {
-        "top-center" => (ox + (sw - ww) / 2.0, oy + pad),
-        "top-right" => (ox + sw - ww - pad, oy + pad),
-        "bottom-left" => (ox + pad, (oy + sh - wh - taskbar_pad).max(oy + pad)),
-        "bottom-center" => (ox + (sw - ww) / 2.0, (oy + sh - wh - taskbar_pad).max(oy + pad)),
-        "bottom-right" => (ox + sw - ww - pad, (oy + sh - wh - taskbar_pad).max(oy + pad)),
-        _ => (ox + pad, oy + pad), // top-left
-    };
+        let (tx, ty) = match anchor.as_str() {
+            "top-center" => (ox + (sw - ww) / 2, oy + pad),
+            "top-right" => (ox + sw - ww - pad, oy + pad),
+            "bottom-left" => (ox + pad, (oy + sh - wh - taskbar_pad).max(oy + pad)),
+            "bottom-center" => (ox + (sw - ww) / 2, (oy + sh - wh - taskbar_pad).max(oy + pad)),
+            "bottom-right" => (ox + sw - ww - pad, (oy + sh - wh - taskbar_pad).max(oy + pad)),
+            _ => (ox + pad, oy + pad), // top-left
+        };
 
-    main.set_position(Position::Logical(LogicalPosition::new(tx.max(ox), ty.max(oy))))
-        .map_err(|e| e.to_string())?;
-    capture_and_save_main_bounds(&app, &main);
+        let _ = main.set_position(Position::Physical(tauri::PhysicalPosition::new(
+            tx.max(ox),
+            ty.max(oy),
+        )));
+        capture_and_save_main_bounds(&app_handle, &main);
+    })
+    .map_err(|e| format!("Failed to move overlay: {e}"))?;
     Ok(())
 }
 
