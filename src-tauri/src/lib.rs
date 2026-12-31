@@ -134,7 +134,7 @@ impl Default for OverlayState {
             minimize_to_tray_on_close: AtomicBool::new(true),
             division2_running: AtomicBool::new(false),
             division2_pids: Mutex::new(Vec::new()),
-            game_exit_action: Mutex::new("tray".to_string()),
+            game_exit_action: Mutex::new("close".to_string()),
             toggle_hotkey_label: Mutex::new("F9".to_string()),
             base_overlay_width: Mutex::new(None),
             active_extension_width: Mutex::new(0.0),

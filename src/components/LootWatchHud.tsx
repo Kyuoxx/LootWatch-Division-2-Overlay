@@ -1080,56 +1080,91 @@ export function LootWatchHud({
 
           {/* Middle Split: Vertical Left-Side Tab Rail + Scrollable Main Viewport */}
           <div className="flex-1 min-h-0 flex">
-            {/* Sleek Vertical LEFT-Side Tab Rail (Friends at top, core tabs, Settings pinned at bottom) */}
+            {/* Sleek Vertical LEFT-Side Tab Rail (Dev Mode previews bigger segmented themed rail) */}
+            {(() => {
+              const devRail = Boolean(settings.mapPinDragEditorEnabled);
+              return (
             <nav
               aria-label="LootWatch Side Navigation"
-              className="w-[68px] shrink-0 border-r border-white/10 bg-[#0B0D13]/95 flex flex-col items-stretch py-1.5 select-none"
+              className={`${devRail ? 'w-[80px] py-2' : 'w-[68px] py-1.5'} shrink-0 border-r border-white/10 bg-[#0B0D13]/95 flex flex-col items-stretch select-none transition-[width] duration-150`}
             >
               {/* Dedicated Friends Button at Very Top (above Now) */}
+              {devRail && (
+                <div className="px-2 pb-1 text-[7.5px] font-bold uppercase tracking-widest text-slate-500 text-center">
+                  Social
+                </div>
+              )}
               <button
                 type="button"
                 onClick={handleOpenFriendsDrawer}
                 title="Account, Discord Profile & Friends"
                 aria-label="Open Account and Friends Drawer"
-                className={`mx-1.5 mb-1.5 py-2 rounded flex flex-col items-center justify-center gap-0.5 border transition-colors ${
+                className={`mx-1.5 mb-1.5 ${devRail ? 'py-2.5 rounded-lg' : 'py-2 rounded'} flex flex-col items-center justify-center gap-1 border transition-all ${
                   friendsDrawerOpen
-                    ? 'text-[var(--accent-color)] border-[var(--accent-color)]/60 bg-[var(--accent-color)]/12'
-                    : 'text-slate-200 hover:text-white hover:bg-white/10 border-white/10 bg-white/[0.04]'
+                    ? 'text-[var(--accent-color)] border-[var(--accent-color)]/70 bg-[var(--accent-color)]/14 shadow-[0_0_12px_rgba(255,107,0,0.18)]'
+                    : devRail
+                      ? 'text-slate-100 hover:text-[var(--accent-color)] hover:border-[var(--accent-color)]/45 hover:bg-[var(--accent-color)]/10 border-white/12 bg-white/[0.05]'
+                      : 'text-slate-200 hover:text-white hover:bg-white/10 border-white/10 bg-white/[0.04]'
                 }`}
               >
-                <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span className="text-[9px] font-semibold tracking-wide whitespace-nowrap">
+                <Users className={devRail ? 'w-5 h-5 shrink-0' : 'w-4 h-4 shrink-0'} aria-hidden="true" />
+                <span className={`${devRail ? 'text-[10px]' : 'text-[9px]'} font-semibold tracking-wide whitespace-nowrap`}>
                   Friends
                 </span>
               </button>
 
               <div className="mx-2 mb-1.5 border-t border-white/10" />
 
-              {/* Stacked Core Navigation Tabs: Now, Search, List, Builds, Walkthroughs, Maps, News */}
-              <div className="flex flex-col gap-0.5 overflow-y-auto hud-scroll">
-                {railTabs.map((tab) => {
+              {/* Stacked Core Navigation Tabs */}
+              <div className={`flex flex-col ${devRail ? 'gap-1 px-1.5' : 'gap-0.5'} overflow-y-auto hud-scroll`}>
+                {railTabs.map((tab, idx) => {
                   const Icon = tab.icon;
                   const active = activeTab === tab.id;
+                  const showDividerBefore =
+                    devRail && (tab.id === 'search' || tab.id === 'walkthroughs');
+                  const sectionLabel =
+                    devRail && idx === 0
+                      ? 'Live'
+                      : devRail && tab.id === 'search'
+                        ? 'Gear'
+                        : devRail && tab.id === 'walkthroughs'
+                          ? 'Intel'
+                          : null;
                   return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => onTabChange(tab.id)}
-                      className={`relative flex flex-col items-center justify-center gap-1 py-2 px-1 text-[9px] font-semibold whitespace-nowrap transition-colors ${
-                        active
-                          ? 'text-[var(--accent-color)] bg-white/[0.06]'
-                          : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.03]'
-                      }`}
-                    >
-                      {active && (
-                        <span className="absolute left-0 inset-y-1.5 w-[2.5px] rounded-r bg-[var(--accent-color)]" />
+                    <React.Fragment key={tab.id}>
+                      {showDividerBefore && (
+                        <div className="mx-1 my-1 border-t border-white/10" />
                       )}
-                      <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      <span className="leading-none tracking-tight">
-                        {tab.label}
-                        {tab.badge !== undefined ? ` ${tab.badge}` : ''}
-                      </span>
-                    </button>
+                      {sectionLabel && (
+                        <div className="pt-0.5 pb-0.5 text-[7.5px] font-bold uppercase tracking-widest text-slate-500 text-center">
+                          {sectionLabel}
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onTabChange(tab.id)}
+                        className={`relative flex flex-col items-center justify-center gap-1 whitespace-nowrap transition-all ${
+                          devRail ? 'py-2.5 px-1 rounded-lg border text-[10px] font-semibold' : 'py-2 px-1 text-[9px] font-semibold'
+                        } ${
+                          active
+                            ? devRail
+                              ? 'text-[var(--accent-color)] bg-[var(--accent-color)]/14 border-[var(--accent-color)]/55 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.04)]'
+                              : 'text-[var(--accent-color)] bg-white/[0.06]'
+                            : devRail
+                              ? 'text-slate-300 border-transparent hover:text-white hover:bg-white/[0.06] hover:border-white/15'
+                              : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.03]'
+                        }`}
+                      >
+                        {active && !devRail && (
+                          <span className="absolute left-0 inset-y-1.5 w-[2.5px] rounded-r bg-[var(--accent-color)]" />
+                        )}
+                        <Icon className={devRail ? 'w-5 h-5 shrink-0' : 'w-4 h-4 shrink-0'} aria-hidden="true" />
+                        <span className="leading-none tracking-tight">
+                          {tab.label}
+                          {tab.badge !== undefined ? ` ${tab.badge}` : ''}
+                        </span>
+                      </button>
+                    </React.Fragment>
                   );
                 })}
               </div>
@@ -1159,7 +1194,7 @@ export function LootWatchHud({
                   onClick={() => onTabChange('settings')}
                   title="Overlay Settings, Zoom & Window Size"
                   aria-label="Open Settings"
-                  className={`relative w-full flex flex-col items-center justify-center gap-1 py-2 px-1 text-[10px] font-semibold whitespace-nowrap transition-colors ${
+                  className={`relative w-full flex flex-col items-center justify-center gap-1 ${devRail ? 'py-2.5' : 'py-2'} px-1 text-[10px] font-semibold whitespace-nowrap transition-colors ${
                     isSettingsActive
                       ? 'text-[var(--accent-color)] bg-white/[0.06]'
                       : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.03]'
@@ -1197,6 +1232,8 @@ export function LootWatchHud({
                 </div>
               </div>
             </nav>
+              );
+            })()}
 
             {/* Main Tab Content */}
             <main className="flex-1 min-w-0 overflow-y-auto hud-scroll p-3">

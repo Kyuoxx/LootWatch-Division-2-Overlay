@@ -383,7 +383,7 @@ export function SlideOutMenuDrawer({
   const activeBannerTheme =
     BANNER_THEMES.find((t) => t.id === bannerTheme) ?? BANNER_THEMES[0];
 
-  const activityMinutesKey = `lootwatch_activity_minutes_v1_${profile.id || 'guest'}`;
+  const activityMinutesKey = `lootwatch_activity_minutes_v2_${profile.id || 'guest'}`;
   const [activityMinutes, setActivityMinutes] = useState<Record<string, number>>(() => {
     try {
       const raw = localStorage.getItem(activityMinutesKey);

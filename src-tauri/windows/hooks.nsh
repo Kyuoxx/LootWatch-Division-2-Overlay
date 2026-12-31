@@ -3,10 +3,10 @@
 ; Standard startup is handled cleanly by tauri-plugin-autostart when enabled by the user.
 
 !macro NSIS_HOOK_POSTINSTALL
-  DetailPrint "Configuring LootWatch background startup..."
+  DetailPrint "Configuring LootWatch lightweight game watcher..."
   ; Remove dead legacy VBS watcher entry if present
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "LootWatchGameWatcher"
-  ; Always pin Windows Startup to the newly installed exe so updates never break auto-launch
+  ; Pin Windows Startup to the overlay exe --wait-for-game (auto-updated cleanly every patch)
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "LootWatch" '"$INSTDIR\lootwatch-overlay.exe" --wait-for-game'
 !macroend
 

@@ -2,7 +2,8 @@
   [Parameter(Mandatory = $true)]
   [string]$Version,
   [Parameter(Mandatory = $true)]
-  [string]$NotesFile
+  [string]$NotesFile,
+  [switch]$PreRelease
 )
 
 $ErrorActionPreference = 'Stop'
@@ -80,15 +81,22 @@ if ($bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
 Write-Host ("    latest.json verified no-BOM (first byte: 0x{0:X2})" -f $bytes[0]) -ForegroundColor Green
 
 Write-Host "==> Publishing GitHub Release v$Version..." -ForegroundColor Cyan
-gh release create "v$Version" `
-  $latestJsonPath `
-  $nsisPath `
-  $nsisSigPath `
-  $msiPath `
-  $msiSigPath `
-  --title "LootWatch v$Version" `
-  --notes-file $NotesFile `
-  --latest
+$ghArgs = @(
+  'release', 'create', "v$Version",
+  $latestJsonPath,
+  $nsisPath,
+  $nsisSigPath,
+  $msiPath,
+  $msiSigPath,
+  '--title', "LootWatch v$Version",
+  '--notes-file', $NotesFile
+)
+if ($PreRelease) {
+  $ghArgs += '--prerelease'
+} else {
+  $ghArgs += '--latest'
+}
+& gh @ghArgs
 
 if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
 Write-Host "==> Successfully published LootWatch v$Version!" -ForegroundColor Green

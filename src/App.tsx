@@ -175,7 +175,7 @@ const DISCORD_PROMPT_DISMISSED_KEY = 'lootwatch_discord_prompt_dismissed_v1';
 const OVERLAY_PINNED_STORAGE_KEY = 'lootwatch_overlay_pinned_v1';
 const PREVIEW_HUD_OFFSET_STORAGE_KEY = 'lootwatch_preview_hud_offset_v1';
 
-const SETTINGS_SCHEMA_VERSION = 4;
+const SETTINGS_SCHEMA_VERSION = 5;
 
 const DEFAULT_SETTINGS: OverlaySettings = {
   settingsVersion: SETTINGS_SCHEMA_VERSION,
@@ -199,7 +199,7 @@ const DEFAULT_SETTINGS: OverlaySettings = {
   autoLaunchWithGame: true,
   autoOpenOnGameStart: true,
   autoHideOnGameFocus: true,
-  onGameExitAction: 'hide',
+  onGameExitAction: 'exit',
   minimizeToTrayOnClose: true,
   staticTimerBar: false,
   discordRichPresenceEnabled: true,
@@ -297,7 +297,7 @@ function readStoredSettings(): OverlaySettings {
           merged.settingsVersion = SETTINGS_SCHEMA_VERSION;
           merged.startWithWindows = false;
           merged.autoLaunchWithGame = parsed.autoLaunchWithGame ?? true;
-          merged.onGameExitAction = 'hide';
+          merged.onGameExitAction = 'exit';
         }
         try {
           localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(merged));

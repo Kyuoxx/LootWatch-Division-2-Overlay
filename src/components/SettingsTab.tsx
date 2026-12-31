@@ -460,6 +460,18 @@ export function SettingsTab({
             </button>
           </div>
 
+          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-white/[0.06] text-[10px] text-slate-400">
+            <span>Pre-Alpha Channel · Earlier v1.x releases archived on GitHub</span>
+            <a
+              href="https://github.com/Kyuoxx/LootWatch-Division-2-Overlay/releases"
+              target="_blank"
+              rel="noreferrer"
+              className="text-[var(--accent-color)] hover:underline font-semibold shrink-0"
+            >
+              Download Alpha
+            </a>
+          </div>
+
           {/* Live Download Progress Bar (0%–100%) */}
           {(updateState.phase === 'downloading' ||
             updateState.phase === 'installing') && (
