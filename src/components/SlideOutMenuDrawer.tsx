@@ -394,20 +394,23 @@ export function SlideOutMenuDrawer({
   });
 
   // Automatically log minutes spent in each real detected in-game activity
+  // (paused immediately whenever AFK, in Main Menu, or in menus — groups by base mode without difficulty)
   React.useEffect(() => {
     if (!isLoggedIn || !profile.is_playing_division_2) return;
     const raw = (discordActivityStatus || '').trim();
-    if (
-      !raw ||
-      /^(offline|paused|in main menu|idle|waiting|in app|afk|playing the division 2|matchmaking queue)/i.test(
-        raw
-      )
-    ) {
+    const live = (profile.current_activity || '').trim();
+    const blockRe =
+      /^(offline|paused|in main menu|in menus|in game|idle|waiting|in app|afk|playing the division 2|matchmaking)/i;
+    if (!raw || blockRe.test(raw) || (live && /\bafk\b/i.test(live))) {
       return;
     }
+    const baseMode = raw
+      .replace(/\s*•\s*(Normal|Hard|Challenging|Heroic|Legendary)\s*$/i, '')
+      .trim();
+    if (!baseMode || blockRe.test(baseMode)) return;
     const tick = () => {
       setActivityMinutes((prev) => {
-        const next = { ...prev, [raw]: (prev[raw] ?? 0) + 1 };
+        const next = { ...prev, [baseMode]: (prev[baseMode] ?? 0) + 1 };
         try {
           localStorage.setItem(activityMinutesKey, JSON.stringify(next));
         } catch {
@@ -418,7 +421,13 @@ export function SlideOutMenuDrawer({
     };
     const id = window.setInterval(tick, 60_000);
     return () => window.clearInterval(id);
-  }, [isLoggedIn, profile.is_playing_division_2, discordActivityStatus, activityMinutesKey]);
+  }, [
+    isLoggedIn,
+    profile.is_playing_division_2,
+    profile.current_activity,
+    discordActivityStatus,
+    activityMinutesKey,
+  ]);
 
   const topTrackedActivity = useMemo(() => {
     let bestName = '';
