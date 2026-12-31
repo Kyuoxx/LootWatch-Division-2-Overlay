@@ -345,6 +345,7 @@ export function SlideOutMenuDrawer({
           localStorage.setItem(
             'lootwatch_squad_toast_payload_v1',
             JSON.stringify({
+              eventId: `${f.friend_user_id}-${Date.now()}`,
               friendName: f.display_name,
               sessions: st?.sessions ?? 0,
               minutes: st?.minutes ?? 0,
@@ -440,7 +441,20 @@ export function SlideOutMenuDrawer({
   }>(() => {
     try {
       const raw = localStorage.getItem(profileStorageKey);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed?.recentActivities)) {
+          const junkRe = /^(offline|paused|in main menu|in menus|in game|playing the division 2|idle|waiting|in app|afk|matchmaking)/i;
+          const cleaned = parsed.recentActivities.filter(
+            (r: { activity?: string }) => r?.activity && !junkRe.test(r.activity.trim())
+          );
+          if (cleaned.length !== parsed.recentActivities.length) {
+            parsed.recentActivities = cleaned;
+            localStorage.setItem(profileStorageKey, JSON.stringify(parsed));
+          }
+        }
+        return parsed;
+      }
     } catch {
       // ignore
     }

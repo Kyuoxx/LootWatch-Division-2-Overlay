@@ -433,6 +433,16 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: 'v1.1.6 — Mode-Only Activity Tracking, Live AFK & Auto-Cleanup',
+    date: '2026-12-31',
+    highlights: [
+      'Real Modes Only (Works on Any Custom HUD): Local Windows OCR now scans full-frame text for major modes (Escalation, Incursion, Raid, Dark Zone, Countdown, The Summit, Descent, Conflict, Open World) with strict multi-word matching and 2-scan confirmation.',
+      'Freezes During Menus & Live AFK: Opening Inventory, Map, or Projects keeps showing what you are actually playing instead of "In Menus". Shows live AFK after 5+ min unchanged screen without logging it to Recent Activities.',
+      'Auto-Cleanup of Recent Activities: Automatically removes old leftover menu, AFK, "In Game", and "Playing The Division 2" spam entries on startup.',
+      'Wake/Reconnect Sync & Deduped Friend Toasts: Automatically re-syncs presence and friends after sleep or network reconnect, and prevents duplicate or dropped friend-online toasts.',
+    ],
+  },
+  {
     version: 'v1.1.5 — Local Windows OCR Activity Detection (Zero API Limits)',
     date: '2026-12-31',
     highlights: [

@@ -406,6 +406,7 @@ function SquadLinkupToastPopoutApp() {
     [stored.themeAccent, stored.customThemeColor]
   );
   const [queue, setQueue] = useState<SquadToastItem[]>([]);
+  const seenEventIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     document.documentElement.classList.add('lw-transparent-window');
@@ -416,10 +417,14 @@ function SquadLinkupToastPopoutApp() {
       try {
         const raw = localStorage.getItem('lootwatch_squad_toast_payload_v1');
         if (!raw) return;
-        const parsed = JSON.parse(raw) as Omit<SquadToastItem, 'id'>;
+        const parsed = JSON.parse(raw) as Omit<SquadToastItem, 'id'> & { eventId?: string };
+        if (parsed.eventId) {
+          if (seenEventIdsRef.current.has(parsed.eventId)) return;
+          seenEventIdsRef.current.add(parsed.eventId);
+        }
         const item: SquadToastItem = {
           ...parsed,
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          id: parsed.eventId || `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         };
         setQueue((prev) => [...prev.slice(-5), item]);
       } catch {
@@ -1637,14 +1642,33 @@ function MainOverlayApp() {
     return () => window.clearInterval(hbId);
   }, [authUserId, isDivision2Running, liveActivityForFriends]);
 
-  // Safety-net friends refresh every 45s alongside Supabase Realtime
+  // Safety-net friends refresh every 45s + instant resync on wake/reconnect alongside Realtime
   useEffect(() => {
     if (!authUserId) return;
+    const resync = () => {
+      void fetchFriendships(authUserId).then(setFriends);
+      void updatePresence(
+        authUserId,
+        isDivision2Running,
+        liveActivityForFriends,
+        profileRef.current.active_build_name
+      );
+    };
     const id = window.setInterval(() => {
       void fetchFriendships(authUserId).then(setFriends);
     }, 45_000);
-    return () => window.clearInterval(id);
-  }, [authUserId]);
+    const onOnline = () => resync();
+    const onVis = () => {
+      if (document.visibilityState === 'visible') resync();
+    };
+    window.addEventListener('online', onOnline);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener('online', onOnline);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [authUserId, isDivision2Running, liveActivityForFriends]);
 
   // Automatic free-tier in-game activity scanner (updates Discord RPC + Supabase activity + tracking)
   useEffect(() => {
