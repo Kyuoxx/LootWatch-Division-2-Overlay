@@ -433,6 +433,16 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: 'v1.1.4 — Live Presence, Auto Activity Scanner, Toasts & Startup Fix',
+    date: '2026-12-31',
+    highlights: [
+      'Live Supabase Realtime & Heartbeat: Enabled Realtime on profiles, friendships, shared builds, wishlist, and builds. Added a 2-minute presence heartbeat and 45s friends refresh so online friends never flip to Offline mid-session.',
+      'Automatic Activity Scanner: Automatically scans in-game status 15s after Division 2 launches and every 2 minutes to update Discord Rich Presence, friend status, and activity minutes.',
+      'Reliable Notifications: Friend Online / Joined Squad toasts now trigger reliably once per session when a friend launches Division 2, and the LOOTWATCH Active banner always appears once the game window is live.',
+      'Rock-Solid Startup & Updates: NSIS installer now cleans up legacy dead VBS watcher keys and re-pins Windows Startup to the exact installed exe on every update.',
+    ],
+  },
+  {
     version: 'v1.1.3 — Native Toasts, Official Icons, 10x Maps & Friends Polish',
     date: '2026-12-29',
     highlights: [
