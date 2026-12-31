@@ -3582,8 +3582,8 @@ async fn capture_game_screenshot(app: tauri::AppHandle) -> Result<String, String
 #[derive(serde::Serialize)]
 struct LocalOcrPresenceResult {
     top_bar: String,
-    top_left: String,
     center_bottom: String,
+    all_text: String,
     frame_hash: u64,
 }
 
@@ -3753,7 +3753,8 @@ async fn scan_local_presence_ocr(_app: tauri::AppHandle) -> Result<LocalOcrPrese
             let engine = OcrEngine::TryCreateFromUserProfileLanguages()
                 .map_err(|e| format!("Windows OCR unavailable: {e}"))?;
 
-            // Crop only the 3 real Division 2 HUD zones (ignoring chat, tooltips & item text)
+            // Menus & main-menu prompts are fixed positions in Division 2 (cannot be moved).
+            // For active gameplay modes, scan the full frame so custom HUD layouts work for everyone.
             let top_bar = ocr_bgra_region(
                 &engine,
                 &pixels,
@@ -3763,16 +3764,6 @@ async fn scan_local_presence_ocr(_app: tauri::AppHandle) -> Result<LocalOcrPrese
                 0,
                 (width as f32 * 0.70) as i32,
                 (height as f32 * 0.14) as i32,
-            );
-            let top_left = ocr_bgra_region(
-                &engine,
-                &pixels,
-                width,
-                height,
-                0,
-                0,
-                (width as f32 * 0.35) as i32,
-                (height as f32 * 0.24) as i32,
             );
             let center_bottom = ocr_bgra_region(
                 &engine,
@@ -3784,11 +3775,21 @@ async fn scan_local_presence_ocr(_app: tauri::AppHandle) -> Result<LocalOcrPrese
                 (width as f32 * 0.60) as i32,
                 (height as f32 * 0.37) as i32,
             );
+            let all_text = ocr_bgra_region(
+                &engine,
+                &pixels,
+                width,
+                height,
+                0,
+                0,
+                width,
+                height,
+            );
 
             Ok(LocalOcrPresenceResult {
                 top_bar,
-                top_left,
                 center_bottom,
+                all_text,
                 frame_hash,
             })
         })

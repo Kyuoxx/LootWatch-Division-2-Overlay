@@ -2,15 +2,15 @@ import { invoke } from '@tauri-apps/api/core';
 
 interface LocalOcrPresenceResult {
   top_bar: string;
-  top_left: string;
   center_bottom: string;
+  all_text: string;
   frame_hash: number;
 }
 
 export interface OcrDebugSnapshot {
   topBar: string;
-  topLeft: string;
   centerBottom: string;
+  allText: string;
   rawStatus: string;
   confirmedStatus: string;
   updatedAt: string;
@@ -35,10 +35,10 @@ function classifyHudZones(
   res: LocalOcrPresenceResult
 ): { status: string; detail: string; isMajorMode: boolean } {
   const topBar = (res.top_bar || '').toLowerCase();
-  const topLeft = (res.top_left || '').toLowerCase();
   const centerBottom = (res.center_bottom || '').toLowerCase();
+  const allText = (res.all_text || '').toLowerCase();
 
-  // 1. Main menu / title / character select (ONLY from center-bottom prompts)
+  // 1. Main menu / title / character select (fixed screen position in Division 2)
   if (
     centerBottom.includes('press any key') ||
     centerBottom.includes('press space') ||
@@ -49,7 +49,7 @@ function classifyHudZones(
     return { status: 'In Main Menu', detail: '', isMajorMode: false };
   }
 
-  // 2. Menus (ONLY from top header bar — ignores item tooltips & descriptions)
+  // 2. Menus (fixed top header bar in Division 2 — skips mode checks so tooltips never misfire)
   if (/\binventory\b/.test(topBar) && /\b(loadout|expertise|stats|gear|weapons)\b/.test(topBar)) {
     return { status: 'In Menus', detail: 'Inventory', isMajorMode: false };
   }
@@ -63,46 +63,45 @@ function classifyHudZones(
     return { status: 'Matchmaking', detail: '', isMajorMode: false };
   }
 
-  // 3. Major active modes (STRICT multi-signal match ONLY from top-left objective HUD)
-  if (topLeft.includes('dz east') || topLeft.includes('dark zone east')) {
+  // 3. Major active modes (scans FULL frame so ANY custom HUD layout works,
+  //    but requires strict multi-signal phrases + 2 consecutive scans to confirm)
+  if (allText.includes('dz east') || allText.includes('dark zone east')) {
     return { status: 'In Dark Zone', detail: 'DZ East', isMajorMode: true };
   }
-  if (topLeft.includes('dz south') || topLeft.includes('dark zone south')) {
+  if (allText.includes('dz south') || allText.includes('dark zone south')) {
     return { status: 'In Dark Zone', detail: 'DZ South', isMajorMode: true };
   }
-  if (topLeft.includes('dz west') || topLeft.includes('dark zone west')) {
+  if (allText.includes('dz west') || allText.includes('dark zone west')) {
     return { status: 'In Dark Zone', detail: 'DZ West', isMajorMode: true };
   }
-  if (topLeft.includes('the summit') && topLeft.includes('floor')) {
+  if (allText.includes('the summit') && allText.includes('floor')) {
     return { status: 'The Summit', detail: '', isMajorMode: true };
   }
-  if (topLeft.includes('countdown') && (topLeft.includes('objective') || topLeft.includes('extract') || topLeft.includes('power plant'))) {
+  if (allText.includes('countdown') && (allText.includes('objective') || allText.includes('extract') || allText.includes('power plant'))) {
     return { status: 'Countdown', detail: '', isMajorMode: true };
   }
-  if (topLeft.includes('descent') && (topLeft.includes('loop') || topLeft.includes('nemesis') || topLeft.includes('room'))) {
+  if (allText.includes('descent') && (allText.includes('loop') || allText.includes('nemesis') || allText.includes('room'))) {
     return { status: 'Descent', detail: '', isMajorMode: true };
   }
-  if (topLeft.includes('dark hours')) {
+  if (allText.includes('operation dark hours') || (allText.includes('dark hours') && allText.includes('raid'))) {
     return { status: 'Raid', detail: 'Operation Dark Hours', isMajorMode: true };
   }
-  if (topLeft.includes('iron horse')) {
+  if (allText.includes('operation iron horse') || (allText.includes('iron horse') && allText.includes('raid'))) {
     return { status: 'Raid', detail: 'Operation Iron Horse', isMajorMode: true };
   }
-  if (topLeft.includes('paradise lost')) {
+  if (allText.includes('paradise lost') && (allText.includes('incursion') || allText.includes('objective'))) {
     return { status: 'Incursion', detail: 'Paradise Lost', isMajorMode: true };
   }
-  if (topLeft.includes('broken rain')) {
+  if (allText.includes('broken rain') && (allText.includes('incursion') || allText.includes('objective'))) {
     return { status: 'Incursion', detail: 'Broken Rain', isMajorMode: true };
   }
-  // Conflict PvP requires TWO explicit Conflict HUD signals (never a single stray word)
   if (
-    topLeft.includes('conflict') &&
-    (topLeft.includes('skirmish') || topLeft.includes('domination') || topLeft.includes('round'))
+    allText.includes('conflict') &&
+    (allText.includes('skirmish') || allText.includes('domination') || allText.includes('round'))
   ) {
     return { status: 'Conflict PvP', detail: '', isMajorMode: true };
   }
 
-  // Fallback safely instead of guessing wrong
   return { status: 'In Game', detail: '', isMajorMode: false };
 }
 
@@ -163,8 +162,8 @@ export async function scanAndUpdateLivePresence(): Promise<{
     const label = confirmedDetail ? `${confirmedStatus} • ${confirmedDetail}` : confirmedStatus;
     lastDebugSnapshot = {
       topBar: (res.top_bar || '').slice(0, 80).replace(/\s+/g, ' ').trim(),
-      topLeft: (res.top_left || '').slice(0, 80).replace(/\s+/g, ' ').trim(),
       centerBottom: (res.center_bottom || '').slice(0, 80).replace(/\s+/g, ' ').trim(),
+      allText: (res.all_text || '').slice(0, 120).replace(/\s+/g, ' ').trim(),
       rawStatus: raw.detail ? `${raw.status} • ${raw.detail}` : raw.status,
       confirmedStatus: label,
       updatedAt: new Date().toLocaleTimeString(),
