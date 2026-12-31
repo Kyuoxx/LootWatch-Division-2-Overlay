@@ -30,6 +30,19 @@ let pendingDifficulty = '';
 let pendingDifficultyCount = 0;
 let lastDebugSnapshot: OcrDebugSnapshot | null = null;
 
+function detectSquadStatus(text: string): 'Solo' | 'In Squad' {
+  // Look for explicit co-op / group HUD cues (menu screens are already frozen before this runs)
+  const hasGroupCue =
+    /\b(leave group|kick from group|promote to leader|call for backup|group leader|agent down|ally down|reviving agent|squad member)\b/.test(
+      text
+    );
+  return hasGroupCue ? 'In Squad' : 'Solo';
+}
+
+let confirmedSquad: 'Solo' | 'In Squad' = 'Solo';
+let pendingSquad: 'Solo' | 'In Squad' | '' = '';
+let pendingSquadCount = 0;
+
 function detectDifficulty(text: string): string {
   // Match difficulty either with a HUD/objective context cue OR on its own short line
   const hasCtx = /\b(difficulty|global|directive|directives|world|mission|incursion|raid|summit|countdown|bounty|control point|stronghold|guardians|neutralize|hunt|objective)\b/.test(text);
@@ -337,7 +350,27 @@ export async function scanAndUpdateLivePresence(): Promise<{
       updatedAt: new Date().toLocaleTimeString(),
     };
 
-    await invoke('set_discord_rpc_activity', { activity: label, detail: '' });
+    // Update Line 2 (Solo / In Squad) cleanly with 2-scan confirmation while in-game
+    if (!isAfk && displayStatus !== 'In Main Menu') {
+      const detectedSquad = detectSquadStatus((res.all_text || '').toLowerCase());
+      if (detectedSquad === confirmedSquad) {
+        pendingSquad = '';
+        pendingSquadCount = 0;
+      } else if (pendingSquad === detectedSquad) {
+        pendingSquadCount += 1;
+        if (pendingSquadCount >= 2) {
+          confirmedSquad = detectedSquad;
+          pendingSquad = '';
+          pendingSquadCount = 0;
+        }
+      } else {
+        pendingSquad = detectedSquad;
+        pendingSquadCount = 1;
+      }
+    }
+
+    const squadLine = displayStatus === 'In Main Menu' ? '' : confirmedSquad;
+    await invoke('set_discord_rpc_activity', { activity: label, detail: squadLine });
     return { ok: true, label, status: displayStatus, detail: displayDetail };
   } catch {
     return { ok: false, label: '' };
