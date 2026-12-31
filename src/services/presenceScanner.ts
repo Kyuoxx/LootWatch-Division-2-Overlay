@@ -30,8 +30,29 @@ let pendingDifficulty = '';
 let pendingDifficultyCount = 0;
 let lastDebugSnapshot: OcrDebugSnapshot | null = null;
 
-function detectSquadStatus(text: string): 'Solo' | 'In Squad' {
-  // Look for explicit co-op / group HUD cues (menu screens are already frozen before this runs)
+export interface KnownSquadMember {
+  id: string;
+  names: string[];
+}
+
+function detectSquadStatus(text: string, knownMembers: KnownSquadMember[]): string {
+  // 1. Count distinct accepted friends visible on screen (deduped by friend ID so
+  //    a friend whose Ubisoft Connect & Discord names differ is never double-counted)
+  const matchedIds = new Set<string>();
+  for (const member of knownMembers) {
+    for (const rawName of member.names) {
+      const clean = rawName.trim().toLowerCase();
+      if (clean.length >= 3 && text.includes(clean)) {
+        matchedIds.add(member.id);
+        break;
+      }
+    }
+  }
+  if (matchedIds.size > 0) {
+    const total = Math.min(4, 1 + matchedIds.size);
+    return `In Squad (${total}/4)`;
+  }
+  // 2. Fallback: explicit co-op / group HUD text (menu screens are already frozen)
   const hasGroupCue =
     /\b(leave group|kick from group|promote to leader|call for backup|group leader|agent down|ally down|reviving agent|squad member)\b/.test(
       text
@@ -39,8 +60,8 @@ function detectSquadStatus(text: string): 'Solo' | 'In Squad' {
   return hasGroupCue ? 'In Squad' : 'Solo';
 }
 
-let confirmedSquad: 'Solo' | 'In Squad' = 'Solo';
-let pendingSquad: 'Solo' | 'In Squad' | '' = '';
+let confirmedSquad = 'Solo';
+let pendingSquad = '';
 let pendingSquadCount = 0;
 
 function detectDifficulty(text: string): string {
@@ -252,7 +273,9 @@ function classifyHudZones(
  * - Freezes current mode while inside Inventory / Map / Projects menus.
  * - Shows live "AFK" when screen is unchanged for 5+ min (never logged to Recent Activities).
  */
-export async function scanAndUpdateLivePresence(): Promise<{
+export async function scanAndUpdateLivePresence(
+  knownMembers: KnownSquadMember[] = []
+): Promise<{
   ok: boolean;
   label: string;
   status?: string;
@@ -350,9 +373,12 @@ export async function scanAndUpdateLivePresence(): Promise<{
       updatedAt: new Date().toLocaleTimeString(),
     };
 
-    // Update Line 2 (Solo / In Squad) cleanly with 2-scan confirmation while in-game
+    // Update Line 2 (Solo / In Squad (X/4)) cleanly with 2-scan confirmation while in-game
     if (!isAfk && displayStatus !== 'In Main Menu') {
-      const detectedSquad = detectSquadStatus((res.all_text || '').toLowerCase());
+      const detectedSquad = detectSquadStatus(
+        (res.all_text || '').toLowerCase(),
+        knownMembers
+      );
       if (detectedSquad === confirmedSquad) {
         pendingSquad = '';
         pendingSquadCount = 0;

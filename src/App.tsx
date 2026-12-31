@@ -1670,12 +1670,24 @@ function MainOverlayApp() {
     };
   }, [authUserId, isDivision2Running, liveActivityForFriends]);
 
-  // Automatic free-tier in-game activity scanner (updates Discord RPC + Supabase activity + tracking)
+  const friendsRef = useRef(friends);
+  friendsRef.current = friends;
+
+  // Automatic local Windows OCR activity scanner (updates Discord RPC + Supabase activity + tracking)
   useEffect(() => {
     if (!inTauri || !isDivision2Running) return;
     let cancelled = false;
     const runScan = async () => {
-      const res = await scanAndUpdateLivePresence();
+      const squadMembers = friendsRef.current
+        .filter((f) => f.status === 'accepted')
+        .map((f) => ({
+          id: f.friend_user_id,
+          names: [f.ubisoft_connect ?? '', f.display_name ?? ''].filter(
+            (n) => n.trim().length >= 3
+          ),
+        }))
+        .filter((m) => m.names.length > 0);
+      const res = await scanAndUpdateLivePresence(squadMembers);
       if (!cancelled && res.ok && res.label) {
         setAutoActivityLabel(res.label);
       }
