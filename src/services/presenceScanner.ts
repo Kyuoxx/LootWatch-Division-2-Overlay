@@ -23,9 +23,24 @@ let lastFrameChangedAt = Date.now();
 // 2-scan confirmation + sticky mode memory so menus/tooltips never overwrite what you're playing
 let pendingKey: string | null = null;
 let pendingCount = 0;
-let confirmedMode = 'Open World';
+let confirmedMode = 'In Open World';
 let confirmedDetail = '';
+let confirmedDifficulty = '';
+let pendingDifficulty = '';
+let pendingDifficultyCount = 0;
 let lastDebugSnapshot: OcrDebugSnapshot | null = null;
+
+function detectDifficulty(text: string): string {
+  // Match explicit difficulty keywords paired with a HUD context cue to avoid stray tooltip/chat text
+  const hasCtx = /\b(difficulty|global|directive|directives|world|mission|incursion|raid|summit|countdown)\b/.test(text);
+  if (!hasCtx) return '';
+  if (/\blegendary\b/.test(text)) return 'Legendary';
+  if (/\bheroic\b/.test(text)) return 'Heroic';
+  if (/\bchallenging\b/.test(text)) return 'Challenging';
+  if (/\bhard\b/.test(text)) return 'Hard';
+  if (/\bnormal\b/.test(text)) return 'Normal';
+  return '';
+}
 
 export function getLastOcrDebugSnapshot(): OcrDebugSnapshot | null {
   return lastDebugSnapshot;
@@ -101,7 +116,7 @@ function classifyHudZones(
     return { kind: 'mode', status: 'Conflict', detail: '' };
   }
 
-  return { kind: 'open_world', status: 'Open World', detail: '' };
+  return { kind: 'open_world', status: 'In Open World', detail: '' };
 }
 
 /**
@@ -134,6 +149,29 @@ export async function scanAndUpdateLivePresence(): Promise<{
       displayStatus = 'AFK';
       displayDetail = confirmedMode;
     } else {
+      // Update sticky difficulty when strongly detected (2 consecutive scans)
+      const detectedDiff = detectDifficulty(`${res.top_bar || ''} ${res.all_text || ''}`.toLowerCase());
+      if (detectedDiff) {
+        if (detectedDiff === confirmedDifficulty) {
+          pendingDifficulty = '';
+          pendingDifficultyCount = 0;
+        } else if (pendingDifficulty === detectedDiff) {
+          pendingDifficultyCount += 1;
+          if (pendingDifficultyCount >= 2) {
+            confirmedDifficulty = detectedDiff;
+            pendingDifficulty = '';
+            pendingDifficultyCount = 0;
+          }
+        } else {
+          pendingDifficulty = detectedDiff;
+          pendingDifficultyCount = 1;
+        }
+      }
+
+      const modeWithDiff = confirmedDifficulty
+        ? `${confirmedDifficulty} ${confirmedMode}`
+        : confirmedMode;
+
       const classified = classifyHudZones(res);
       if (classified.kind === 'main_menu') {
         pendingKey = null;
@@ -142,7 +180,7 @@ export async function scanAndUpdateLivePresence(): Promise<{
         displayDetail = '';
       } else if (classified.kind === 'menu_freeze') {
         // Keep whatever real mode you were playing — never overwrite with "In Menus"
-        displayStatus = confirmedMode;
+        displayStatus = modeWithDiff;
         displayDetail = confirmedDetail;
       } else {
         const candidateKey = classified.detail
@@ -169,7 +207,9 @@ export async function scanAndUpdateLivePresence(): Promise<{
           pendingCount = 1;
         }
 
-        displayStatus = confirmedMode;
+        displayStatus = confirmedDifficulty
+          ? `${confirmedDifficulty} ${confirmedMode}`
+          : confirmedMode;
         displayDetail = confirmedDetail;
       }
     }
