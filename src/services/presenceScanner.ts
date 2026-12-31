@@ -1,116 +1,115 @@
 import { invoke } from '@tauri-apps/api/core';
 
 interface LocalOcrPresenceResult {
-  text: string;
+  top_bar: string;
+  top_left: string;
+  center_bottom: string;
   frame_hash: number;
+}
+
+export interface OcrDebugSnapshot {
+  topBar: string;
+  topLeft: string;
+  centerBottom: string;
+  rawStatus: string;
+  confirmedStatus: string;
+  updatedAt: string;
 }
 
 const AFK_THRESHOLD_MS = 5 * 60_000;
 let lastFrameHash: number | null = null;
 let lastFrameChangedAt = Date.now();
 
-function classifyDivision2OcrText(rawText: string): { status: string; detail: string } {
-  const t = rawText.toLowerCase();
+// 2-scan confirmation + sticky memory so a single weird hover/loading frame never flips Discord
+let pendingKey: string | null = null;
+let pendingCount = 0;
+let confirmedStatus = 'In Game';
+let confirmedDetail = '';
+let lastDebugSnapshot: OcrDebugSnapshot | null = null;
 
-  // Main menu / title / character select screens
+export function getLastOcrDebugSnapshot(): OcrDebugSnapshot | null {
+  return lastDebugSnapshot;
+}
+
+function classifyHudZones(
+  res: LocalOcrPresenceResult
+): { status: string; detail: string; isMajorMode: boolean } {
+  const topBar = (res.top_bar || '').toLowerCase();
+  const topLeft = (res.top_left || '').toLowerCase();
+  const centerBottom = (res.center_bottom || '').toLowerCase();
+
+  // 1. Main menu / title / character select (ONLY from center-bottom prompts)
   if (
-    t.includes('press any key') ||
-    t.includes('press space') ||
-    t.includes('start game') ||
-    t.includes('continue') && t.includes('characters') ||
-    t.includes('character select') ||
-    t.includes('connecting') && t.includes('ubisoft')
+    centerBottom.includes('press any key') ||
+    centerBottom.includes('press space') ||
+    (centerBottom.includes('continue') && centerBottom.includes('characters')) ||
+    centerBottom.includes('character select') ||
+    (centerBottom.includes('connecting') && centerBottom.includes('ubisoft'))
   ) {
-    return { status: 'In Main Menu', detail: '' };
+    return { status: 'In Main Menu', detail: '', isMajorMode: false };
   }
 
-  // Dark Zone detection
-  if (t.includes('dz east') || t.includes('dark zone east')) {
-    return { status: 'In Dark Zone', detail: 'DZ East' };
+  // 2. Menus (ONLY from top header bar — ignores item tooltips & descriptions)
+  if (/\binventory\b/.test(topBar) && /\b(loadout|expertise|stats|gear|weapons)\b/.test(topBar)) {
+    return { status: 'In Menus', detail: 'Inventory', isMajorMode: false };
   }
-  if (t.includes('dz south') || t.includes('dark zone south')) {
-    return { status: 'In Dark Zone', detail: 'DZ South' };
+  if (/\bmega map\b/.test(topBar) || (/\bmap\b/.test(topBar) && /\b(targeted loot|bounties|matchmake)\b/.test(topBar))) {
+    return { status: 'In Menus', detail: 'Map', isMajorMode: false };
   }
-  if (t.includes('dz west') || t.includes('dark zone west')) {
-    return { status: 'In Dark Zone', detail: 'DZ West' };
+  if (/\bprojects\b/.test(topBar) && /\b(daily|weekly|season)\b/.test(topBar)) {
+    return { status: 'In Menus', detail: 'Projects', isMajorMode: false };
   }
-  if (t.includes('dark zone') || t.includes('contaminated') || t.includes('rogue')) {
-    return { status: 'In Dark Zone', detail: '' };
-  }
-
-  // Endgame modes
-  if (t.includes('the summit') || (t.includes('floor') && t.includes('summit'))) {
-    return { status: 'The Summit', detail: '' };
-  }
-  if (t.includes('countdown')) {
-    return { status: 'Countdown', detail: '' };
-  }
-  if (t.includes('descent')) {
-    return { status: 'Descent', detail: '' };
-  }
-  if (t.includes('dark hours')) {
-    return { status: 'Raid', detail: 'Operation Dark Hours' };
-  }
-  if (t.includes('iron horse')) {
-    return { status: 'Raid', detail: 'Operation Iron Horse' };
-  }
-  if (t.includes('paradise lost')) {
-    return { status: 'Incursion', detail: 'Paradise Lost' };
-  }
-  if (t.includes('broken rain')) {
-    return { status: 'Incursion', detail: 'Broken Rain' };
-  }
-  if (t.includes('conflict') || t.includes('skirmish') || t.includes('domination')) {
-    return { status: 'Conflict PvP', detail: '' };
+  if (/\bmatchmaking\b/.test(topBar)) {
+    return { status: 'Matchmaking', detail: '', isMajorMode: false };
   }
 
-  // Menus
-  if (t.includes('inventory') && (t.includes('loadout') || t.includes('armor') || t.includes('weapon') || t.includes('expertise'))) {
-    return { status: 'In Menus', detail: 'Inventory' };
+  // 3. Major active modes (STRICT multi-signal match ONLY from top-left objective HUD)
+  if (topLeft.includes('dz east') || topLeft.includes('dark zone east')) {
+    return { status: 'In Dark Zone', detail: 'DZ East', isMajorMode: true };
   }
-  if (t.includes('mega map') || (t.includes('fast travel') && t.includes('targeted loot'))) {
-    return { status: 'In Menus', detail: 'Map' };
+  if (topLeft.includes('dz south') || topLeft.includes('dark zone south')) {
+    return { status: 'In Dark Zone', detail: 'DZ South', isMajorMode: true };
   }
-  if (t.includes('projects') && (t.includes('daily') || t.includes('weekly'))) {
-    return { status: 'In Menus', detail: 'Projects' };
+  if (topLeft.includes('dz west') || topLeft.includes('dark zone west')) {
+    return { status: 'In Dark Zone', detail: 'DZ West', isMajorMode: true };
   }
-  if (t.includes('matchmaking')) {
-    return { status: 'Matchmaking', detail: '' };
+  if (topLeft.includes('the summit') && topLeft.includes('floor')) {
+    return { status: 'The Summit', detail: '', isMajorMode: true };
   }
-
-  // Regions / Free Roam
-  if (t.includes('central park')) {
-    return { status: 'Free Roam', detail: 'Central Park' };
+  if (topLeft.includes('countdown') && (topLeft.includes('objective') || topLeft.includes('extract') || topLeft.includes('power plant'))) {
+    return { status: 'Countdown', detail: '', isMajorMode: true };
   }
-  if (t.includes('brooklyn')) {
-    return { status: 'Free Roam', detail: 'Brooklyn' };
+  if (topLeft.includes('descent') && (topLeft.includes('loop') || topLeft.includes('nemesis') || topLeft.includes('room'))) {
+    return { status: 'Descent', detail: '', isMajorMode: true };
   }
-  if (t.includes('lower manhattan') || t.includes('manhattan') || t.includes('new york')) {
-    return { status: 'Free Roam', detail: 'New York City' };
+  if (topLeft.includes('dark hours')) {
+    return { status: 'Raid', detail: 'Operation Dark Hours', isMajorMode: true };
   }
+  if (topLeft.includes('iron horse')) {
+    return { status: 'Raid', detail: 'Operation Iron Horse', isMajorMode: true };
+  }
+  if (topLeft.includes('paradise lost')) {
+    return { status: 'Incursion', detail: 'Paradise Lost', isMajorMode: true };
+  }
+  if (topLeft.includes('broken rain')) {
+    return { status: 'Incursion', detail: 'Broken Rain', isMajorMode: true };
+  }
+  // Conflict PvP requires TWO explicit Conflict HUD signals (never a single stray word)
   if (
-    t.includes('white house') ||
-    t.includes('downtown') ||
-    t.includes('foggy bottom') ||
-    t.includes('federal triangle') ||
-    t.includes('judiciary square') ||
-    t.includes('constitution hall') ||
-    t.includes('southwest') ||
-    t.includes('west end') ||
-    t.includes('west potomac') ||
-    t.includes('east mall') ||
-    t.includes('washington')
+    topLeft.includes('conflict') &&
+    (topLeft.includes('skirmish') || topLeft.includes('domination') || topLeft.includes('round'))
   ) {
-    return { status: 'Free Roam', detail: 'Washington, D.C.' };
+    return { status: 'Conflict PvP', detail: '', isMajorMode: true };
   }
 
-  return { status: 'In Game', detail: '' };
+  // Fallback safely instead of guessing wrong
+  return { status: 'In Game', detail: '', isMajorMode: false };
 }
 
 /**
  * 100% local, free, unlimited Windows OCR activity scanner.
- * Runs built-in Windows 10/11 OCR entirely inside Rust on the player's own PC —
- * zero Gemini API calls, zero Supabase Edge Function quota, zero screenshots uploaded.
+ * Scans ONLY the 3 real HUD regions (top_bar, top_left, center_bottom), applies strict
+ * multi-word matching + 2-scan confirmation so chat/tooltips never trigger false modes.
  */
 export async function scanAndUpdateLivePresence(): Promise<{
   ok: boolean;
@@ -126,20 +125,53 @@ export async function scanAndUpdateLivePresence(): Promise<{
       lastFrameChangedAt = now;
     }
 
-    let status: string;
-    let detail: string;
+    let raw: { status: string; detail: string; isMajorMode: boolean };
     if (now - lastFrameChangedAt >= AFK_THRESHOLD_MS) {
-      status = 'AFK';
-      detail = 'In Game';
+      raw = { status: 'AFK', detail: 'In Game', isMajorMode: false };
     } else {
-      const classified = classifyDivision2OcrText(res.text || '');
-      status = classified.status;
-      detail = classified.detail;
+      raw = classifyHudZones(res);
     }
 
-    const label = detail ? `${status} • ${detail}` : status;
-    await invoke('set_discord_rpc_activity', { activity: status, detail });
-    return { ok: true, label, status, detail };
+    const candidateKey = raw.detail ? `${raw.status}|${raw.detail}` : raw.status;
+    const confirmedKey = confirmedDetail ? `${confirmedStatus}|${confirmedDetail}` : confirmedStatus;
+
+    if (raw.isMajorMode) {
+      // Require 2 consecutive matching scans before switching into a major mode
+      if (candidateKey === confirmedKey) {
+        pendingKey = null;
+        pendingCount = 0;
+      } else if (pendingKey === candidateKey) {
+        pendingCount += 1;
+        if (pendingCount >= 2) {
+          confirmedStatus = raw.status;
+          confirmedDetail = raw.detail;
+          pendingKey = null;
+          pendingCount = 0;
+        }
+      } else {
+        pendingKey = candidateKey;
+        pendingCount = 1;
+      }
+    } else {
+      // Menus, Main Menu, AFK, or safe fallback update immediately
+      pendingKey = null;
+      pendingCount = 0;
+      confirmedStatus = raw.status;
+      confirmedDetail = raw.detail;
+    }
+
+    const label = confirmedDetail ? `${confirmedStatus} • ${confirmedDetail}` : confirmedStatus;
+    lastDebugSnapshot = {
+      topBar: (res.top_bar || '').slice(0, 80).replace(/\s+/g, ' ').trim(),
+      topLeft: (res.top_left || '').slice(0, 80).replace(/\s+/g, ' ').trim(),
+      centerBottom: (res.center_bottom || '').slice(0, 80).replace(/\s+/g, ' ').trim(),
+      rawStatus: raw.detail ? `${raw.status} • ${raw.detail}` : raw.status,
+      confirmedStatus: label,
+      updatedAt: new Date().toLocaleTimeString(),
+    };
+
+    await invoke('set_discord_rpc_activity', { activity: confirmedStatus, detail: confirmedDetail });
+    return { ok: true, label, status: confirmedStatus, detail: confirmedDetail };
   } catch {
     return { ok: false, label: '' };
   }

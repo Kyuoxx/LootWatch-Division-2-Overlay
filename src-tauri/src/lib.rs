@@ -3581,21 +3581,78 @@ async fn capture_game_screenshot(app: tauri::AppHandle) -> Result<String, String
 
 #[derive(serde::Serialize)]
 struct LocalOcrPresenceResult {
-    text: String,
+    top_bar: String,
+    top_left: String,
+    center_bottom: String,
     frame_hash: u64,
 }
 
-/// 100% local, offline, zero-cost Windows OCR capture of The Division 2 window.
-/// Runs built-in Windows 10/11 `Windows.Media.Ocr` entirely in memory with no network
-/// requests, no API keys, no rate limits, and no screenshots leaving the PC.
+/// Crops a BGRA32 top-down image buffer into a tight HUD sub-region and runs Windows OCR on it.
+#[cfg(target_os = "windows")]
+fn ocr_bgra_region(
+    engine: &windows::Media::Ocr::OcrEngine,
+    src: &[u8],
+    src_w: i32,
+    src_h: i32,
+    rx: i32,
+    ry: i32,
+    rw: i32,
+    rh: i32,
+) -> String {
+    use windows::Graphics::Imaging::{BitmapPixelFormat, SoftwareBitmap};
+    use windows::Storage::Streams::{DataWriter, InMemoryRandomAccessStream};
+
+    let x0 = rx.clamp(0, src_w.saturating_sub(1));
+    let y0 = ry.clamp(0, src_h.saturating_sub(1));
+    let w = rw.clamp(1, src_w - x0);
+    let h = rh.clamp(1, src_h - y0);
+    if w < 16 || h < 16 {
+        return String::new();
+    }
+
+    let mut region = vec![0u8; (w as usize) * (h as usize) * 4];
+    let src_stride = (src_w as usize) * 4;
+    let dst_stride = (w as usize) * 4;
+    for row in 0..(h as usize) {
+        let s_off = ((y0 as usize) + row) * src_stride + (x0 as usize) * 4;
+        let d_off = row * dst_stride;
+        region[d_off..d_off + dst_stride].copy_from_slice(&src[s_off..s_off + dst_stride]);
+    }
+
+    let stream = match InMemoryRandomAccessStream::new() {
+        Ok(s) => s,
+        Err(_) => return String::new(),
+    };
+    let writer = match DataWriter::CreateDataWriter(&stream) {
+        Ok(w) => w,
+        Err(_) => return String::new(),
+    };
+    if writer.WriteBytes(&region).is_err() {
+        return String::new();
+    }
+    let buffer = match writer.DetachBuffer() {
+        Ok(b) => b,
+        Err(_) => return String::new(),
+    };
+    let soft_bmp = match SoftwareBitmap::CreateCopyFromBuffer(&buffer, BitmapPixelFormat::Bgra8, w, h) {
+        Ok(b) => b,
+        Err(_) => return String::new(),
+    };
+    let res = match engine.RecognizeAsync(&soft_bmp).and_then(|op| op.get()) {
+        Ok(r) => r,
+        Err(_) => return String::new(),
+    };
+    res.Text().map(|s| s.to_string_lossy()).unwrap_or_default()
+}
+
+/// 100% local, offline, zero-cost Windows OCR capture of ONLY The Division 2's key HUD zones
+/// (`top_bar`, `top_left`, `center_bottom`) — ignoring chat, item tooltips, and random map labels.
 #[tauri::command]
 async fn scan_local_presence_ocr(_app: tauri::AppHandle) -> Result<LocalOcrPresenceResult, String> {
     #[cfg(target_os = "windows")]
     {
         tokio::task::spawn_blocking(|| -> Result<LocalOcrPresenceResult, String> {
-            use windows::Graphics::Imaging::{BitmapPixelFormat, SoftwareBitmap};
             use windows::Media::Ocr::OcrEngine;
-            use windows::Storage::Streams::{DataWriter, InMemoryRandomAccessStream};
             use windows::Win32::Foundation::{HWND, RECT};
             use windows::Win32::Graphics::Gdi::{
                 BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC,
@@ -3684,7 +3741,7 @@ async fn scan_local_presence_ocr(_app: tauri::AppHandle) -> Result<LocalOcrPrese
                         let b = pixels[idx] as u32;
                         let g = pixels[idx + 1] as u32;
                         let r = pixels[idx + 2] as u32;
-                        let lum = ((r * 30 + g * 59 + b * 11) / 100) >> 4; // quantized 0..15
+                        let lum = ((r * 30 + g * 59 + b * 11) / 100) >> 4;
                         hash ^= lum as u64;
                         hash = hash.wrapping_mul(1099511628211);
                     }
@@ -3696,34 +3753,42 @@ async fn scan_local_presence_ocr(_app: tauri::AppHandle) -> Result<LocalOcrPrese
             let engine = OcrEngine::TryCreateFromUserProfileLanguages()
                 .map_err(|e| format!("Windows OCR unavailable: {e}"))?;
 
-            let stream = InMemoryRandomAccessStream::new()
-                .map_err(|e| format!("OCR stream error: {e}"))?;
-            let writer = DataWriter::CreateDataWriter(&stream)
-                .map_err(|e| format!("OCR writer error: {e}"))?;
-            writer
-                .WriteBytes(&pixels)
-                .map_err(|e| format!("OCR buffer write error: {e}"))?;
-            let buffer = writer
-                .DetachBuffer()
-                .map_err(|e| format!("OCR buffer detach error: {e}"))?;
-
-            let soft_bmp =
-                SoftwareBitmap::CreateCopyFromBuffer(&buffer, BitmapPixelFormat::Bgra8, width, height)
-                    .map_err(|e| format!("OCR bitmap error: {e}"))?;
-
-            let ocr_result = engine
-                .RecognizeAsync(&soft_bmp)
-                .map_err(|e| format!("OCR recognize start error: {e}"))?
-                .get()
-                .map_err(|e| format!("OCR recognize error: {e}"))?;
-
-            let text = ocr_result
-                .Text()
-                .map(|s| s.to_string_lossy())
-                .unwrap_or_default();
+            // Crop only the 3 real Division 2 HUD zones (ignoring chat, tooltips & item text)
+            let top_bar = ocr_bgra_region(
+                &engine,
+                &pixels,
+                width,
+                height,
+                (width as f32 * 0.15) as i32,
+                0,
+                (width as f32 * 0.70) as i32,
+                (height as f32 * 0.14) as i32,
+            );
+            let top_left = ocr_bgra_region(
+                &engine,
+                &pixels,
+                width,
+                height,
+                0,
+                0,
+                (width as f32 * 0.35) as i32,
+                (height as f32 * 0.24) as i32,
+            );
+            let center_bottom = ocr_bgra_region(
+                &engine,
+                &pixels,
+                width,
+                height,
+                (width as f32 * 0.20) as i32,
+                (height as f32 * 0.55) as i32,
+                (width as f32 * 0.60) as i32,
+                (height as f32 * 0.37) as i32,
+            );
 
             Ok(LocalOcrPresenceResult {
-                text,
+                top_bar,
+                top_left,
+                center_bottom,
                 frame_hash,
             })
         })
