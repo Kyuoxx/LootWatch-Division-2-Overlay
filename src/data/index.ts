@@ -433,6 +433,15 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: 'v1.2.1 — Stay Alive in System Tray (Always Catches Every Game Launch)',
+    date: '2026-12-31',
+    highlights: [
+      'Permanent Game-Launch Fix: Changed default "When The Division 2 Closes" behavior to hide silently to the system tray (just like RivaTuner/Discord) instead of quitting the app.',
+      'Existing installs automatically migrate once (settings v4) so LootWatch always catches your 2nd, 3rd, and every future Division 2 launch of the day without rebooting or reopening manually.',
+      'Session Recap toast still fires smoothly every time Division 2 closes.',
+    ],
+  },
+  {
     version: 'v1.2.0 — Session Recap, Reset Warnings, Bigger Banner, Free Roaming & Security Hardening',
     date: '2026-12-31',
     highlights: [
