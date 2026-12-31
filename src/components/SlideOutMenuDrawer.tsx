@@ -433,6 +433,7 @@ export function SlideOutMenuDrawer({
     let bestName = '';
     let bestMins = 0;
     for (const [name, mins] of Object.entries(activityMinutes)) {
+      if (/^(in )?open world$/i.test(name.trim())) continue;
       if (mins > bestMins) {
         bestName = name;
         bestMins = mins;
