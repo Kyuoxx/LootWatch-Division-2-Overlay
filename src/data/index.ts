@@ -433,6 +433,15 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: 'v1.1.5 — Local Windows OCR Activity Detection (Zero API Limits)',
+    date: '2026-12-31',
+    highlights: [
+      '100% Local Windows OCR: Replaced the Gemini Edge Function presence scanner with built-in Windows 10/11 OCR running locally in Rust. Zero API keys, zero outside cost, zero rate limits, and zero screenshots leaving your PC.',
+      'Smart AFK & Mode Detection: Automatically detects Main Menu, Inventory, Map, Projects, Matchmaking, Dark Zone (East/South/West), The Summit, Countdown, Descent, Raids, Incursions, Conflict PvP, Free Roam regions, and AFK (5+ min unchanged screen).',
+      'Clean Background Tray Startup: Keeps the overlay silently hidden in the system tray ready for F9 when Division 2 launches, and reliably triggers the LOOTWATCH Active banner once per game session.',
+    ],
+  },
+  {
     version: 'v1.1.4 — Live Presence, Auto Activity Scanner, Toasts & Startup Fix',
     date: '2026-12-31',
     highlights: [
