@@ -458,7 +458,9 @@ export function SlideOutMenuDrawer({
     const raw = (discordActivityStatus || '').trim();
     if (
       !raw ||
-      /^(offline|paused|in main menu|idle|waiting|in app|matchmaking queue)/i.test(raw)
+      /^(offline|paused|in main menu|in menus|in game|playing the division 2|idle|waiting|in app|afk|matchmaking)/i.test(
+        raw
+      )
     ) {
       return;
     }
@@ -1080,7 +1082,9 @@ export function SlideOutMenuDrawer({
                                   const raw = (selectedFriend.current_activity ?? '').trim();
                                   if (
                                     !raw ||
-                                    /^(in main menu|offline|paused|idle|in app|afk)/i.test(raw)
+                                    /^(in main menu|in menus|in game|playing the division 2|offline|paused|idle|in app|afk|matchmaking)/i.test(
+                                      raw
+                                    )
                                   ) {
                                     return 'None logged';
                                   }
