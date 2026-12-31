@@ -12,6 +12,10 @@ import { resolveThemeAccent } from './lib/themeAccents';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { LootSpotCalibratorWindow } from './components/LootSpotCalibratorWindow';
 import { SquadLinkupToast } from './components/SquadLinkupToast';
+import {
+  AfterActionReportWindow,
+  type AfterActionReportPayload,
+} from './components/AfterActionReportWindow';
 import { ArcadeGamePopoutWindow } from './components/ArcadeGamePopoutWindow';
 import { ItemCompareSidePanel } from './components/ItemCompareSidePanel';
 import { PixelGamepadIcon } from './components/ArcadePixelSprites';
@@ -503,6 +507,69 @@ function SquadLinkupToastPopoutApp() {
   );
 }
 
+function AfterActionReportPopoutApp() {
+  const stored = useMemo(() => readStoredSettings(), []);
+  const activeHoliday = useMemo(
+    () =>
+      resolveEffectiveHolidayTheme({
+        festiveTheme: stored.festiveTheme,
+        override: stored.holidayThemeOverride,
+      }),
+    [stored.festiveTheme, stored.holidayThemeOverride]
+  );
+  const baseAccent = useMemo(
+    () => resolveThemeAccent(stored.themeAccent, stored.customThemeColor).hex,
+    [stored.themeAccent, stored.customThemeColor]
+  );
+  const accentHex = activeHoliday ? activeHoliday.colors.primary : baseAccent;
+  const secondaryHex = activeHoliday ? activeHoliday.colors.secondary : baseAccent;
+  const [payload, setPayload] = useState<AfterActionReportPayload | null>(null);
+
+  useEffect(() => {
+    document.documentElement.classList.add('lw-transparent-window');
+    document.documentElement.style.background = 'transparent';
+    document.body.style.background = 'transparent';
+
+    const readPayload = () => {
+      try {
+        const raw = localStorage.getItem('lootwatch_aar_payload_v1');
+        if (!raw) return;
+        setPayload(JSON.parse(raw) as AfterActionReportPayload);
+      } catch {
+        // ignore
+      }
+    };
+    readPayload();
+    let unlisten: (() => void) | undefined;
+    void import('@tauri-apps/api/event').then(({ listen }) =>
+      listen('after-action-report-show', () => readPayload()).then((fn) => {
+        unlisten = fn;
+      })
+    );
+    return () => {
+      document.documentElement.classList.remove('lw-transparent-window');
+      unlisten?.();
+    };
+  }, []);
+
+  if (!payload) return null;
+  return (
+    <div className="w-screen h-screen bg-transparent overflow-hidden flex items-end justify-center p-2">
+      <AfterActionReportWindow
+        payload={payload}
+        accentColor={accentHex}
+        secondaryAccentColor={secondaryHex}
+        autoFadeMs={9000}
+        onClose={() => {
+          void import('@tauri-apps/api/core').then(({ invoke }) =>
+            invoke('hide_after_action_report').catch(() => {})
+          );
+        }}
+      />
+    </div>
+  );
+}
+
 function ReshadeBannerPopoutApp() {
   const stored = useMemo(() => readStoredSettings(), []);
   const activeHoliday = useMemo(
@@ -677,6 +744,7 @@ export default function App() {
       const label = getCurrentWindow().label;
       if (
         label === 'squad-linkup-toast' ||
+        label === 'after-action-report' ||
         label === 'reshade-banner' ||
         label === 'loot-calibrator' ||
         label === 'arcade-invite-toast'
@@ -712,6 +780,9 @@ export default function App() {
   }
   if (popoutRoute === 'squad-linkup-toast') {
     return <SquadLinkupToastPopoutApp />;
+  }
+  if (popoutRoute === 'after-action-report') {
+    return <AfterActionReportPopoutApp />;
   }
 
   return <MainOverlayApp />;
@@ -1711,52 +1782,76 @@ function MainOverlayApp() {
   const friendsRef = useRef(friends);
   friendsRef.current = friends;
 
-  // Track live Division 2 session for clean non-cringe end-of-session recap toast
+  // Track live Division 2 session for bottom-slide After Action Report (with full timesheet)
   const sessionStartMsRef = useRef<number | null>(null);
   const sessionModesRef = useRef<Set<string>>(new Set());
+  const sessionModeMinutesRef = useRef<Record<string, number>>({});
   const sessionHadEndgameRef = useRef(false);
   const wasDiv2RunningRef = useRef(false);
+
+  // Increment per-activity session minutes every 60s (pauses on AFK / Main Menu / menus)
+  useEffect(() => {
+    if (!isDivision2Running) return;
+    const raw = (autoActivityLabel || '').trim();
+    if (
+      !raw ||
+      /^(afk|in main menu|in menus|in game|free roaming|open world|in open world|playing the division 2)/i.test(
+        raw
+      )
+    ) {
+      return;
+    }
+    const base = raw
+      .replace(/\s*•\s*(Normal|Hard|Challenging|Heroic|Legendary)\s*$/i, '')
+      .trim();
+    if (!base) return;
+    const id = window.setInterval(() => {
+      sessionModeMinutesRef.current[base] =
+        (sessionModeMinutesRef.current[base] ?? 0) + 1;
+    }, 60_000);
+    return () => window.clearInterval(id);
+  }, [isDivision2Running, autoActivityLabel]);
 
   useEffect(() => {
     if (isDivision2Running && !wasDiv2RunningRef.current) {
       sessionStartMsRef.current = Date.now();
       sessionModesRef.current = new Set();
+      sessionModeMinutesRef.current = {};
       sessionHadEndgameRef.current = false;
     } else if (!isDivision2Running && wasDiv2RunningRef.current && sessionStartMsRef.current) {
       const elapsedMins = Math.max(
         1,
         Math.round((Date.now() - sessionStartMsRef.current) / 60_000)
       );
-      const hrs = Math.floor(elapsedMins / 60);
-      const rem = elapsedMins % 60;
-      const durText = hrs > 0 ? `${hrs}h ${rem}m` : `${elapsedMins}m`;
-      const modes = Array.from(sessionModesRef.current).slice(0, 3);
-      const closing = sessionHadEndgameRef.current
+      const closingLine = sessionHadEndgameRef.current
         ? 'Endgame run logged.'
         : elapsedMins >= 120
           ? 'Long session logged.'
           : elapsedMins >= 30
             ? 'Logged for today.'
             : 'Session complete.';
-      const statusText = [durText, modes.join(', '), closing]
-        .filter(Boolean)
-        .join(' · ');
+      const entries = Object.entries(sessionModeMinutesRef.current)
+        .map(([mode, minutes]) => ({ mode, minutes }))
+        .sort((a, b) => b.minutes - a.minutes);
+      // Ensure any quick mode touched under 1 minute still appears in the timesheet
+      for (const m of sessionModesRef.current) {
+        if (!entries.some((e) => e.mode === m)) {
+          entries.push({ mode: m, minutes: 1 });
+        }
+      }
 
       if (inTauri) {
         try {
           localStorage.setItem(
-            'lootwatch_squad_toast_payload_v1',
+            'lootwatch_aar_payload_v1',
             JSON.stringify({
-              eventId: `recap-${Date.now()}`,
-              friendName: 'Session Recap',
-              sessions: 0,
-              minutes: elapsedMins,
-              mode: 'recap',
-              statusText,
+              totalMinutes: elapsedMins,
+              closingLine,
+              entries,
             })
           );
           void import('@tauri-apps/api/core').then(({ invoke }) =>
-            invoke('show_squad_linkup_toast').catch(() => {})
+            invoke('show_after_action_report').catch(() => {})
           );
         } catch {
           // ignore

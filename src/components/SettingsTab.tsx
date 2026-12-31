@@ -1391,63 +1391,6 @@ export function SettingsTab({
                 })}
               </div>
             </div>
-
-            {/* 1-Click Live Preview for ALL Notification Types */}
-            <div className="pt-2 border-t border-white/[0.06] space-y-1.5">
-              <div className="text-[11px] font-semibold text-slate-200">
-                Preview All Notifications
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    void import('@tauri-apps/api/core').then(({ invoke }) =>
-                      invoke('show_reshade_banner').catch(() => {})
-                    );
-                  }}
-                  className="px-2 py-1 rounded border border-white/15 bg-black/30 hover:border-[var(--accent-color)]/60 text-[10px] font-medium text-slate-200 transition-colors"
-                >
-                  LOOTWATCH Active
-                </button>
-                {(
-                  [
-                    { label: 'Friend Online', mode: 'online', friendName: 'Supokux', statusText: 'Guardians Hunt • Heroic', streakDays: 0 },
-                    { label: 'Joined Squad', mode: 'squad', friendName: 'Supokux', statusText: '', streakDays: 5 },
-                    { label: '10m Reset', mode: 'reset', friendName: 'Daily Reset in 10m', statusText: 'Projects, bounties & loot rotating', streakDays: 0 },
-                    { label: 'Session Recap', mode: 'recap', friendName: 'Session Recap', statusText: '1h 42m · Guardians Hunt, Bounty · Logged for today.', streakDays: 0 },
-                  ] as const
-                ).map((p) => (
-                  <button
-                    key={p.label}
-                    type="button"
-                    onClick={() => {
-                      try {
-                        localStorage.setItem(
-                          'lootwatch_squad_toast_payload_v1',
-                          JSON.stringify({
-                            eventId: `preview-${p.mode}-${Date.now()}`,
-                            friendName: p.friendName,
-                            sessions: p.mode === 'squad' ? 5 : 0,
-                            minutes: p.mode === 'squad' ? 185 : 0,
-                            streakDays: p.streakDays,
-                            mode: p.mode,
-                            statusText: p.statusText,
-                          })
-                        );
-                        void import('@tauri-apps/api/core').then(({ invoke }) =>
-                          invoke('show_squad_linkup_toast').catch(() => {})
-                        );
-                      } catch {
-                        // ignore
-                      }
-                    }}
-                    className="px-2 py-1 rounded border border-white/15 bg-black/30 hover:border-[var(--accent-color)]/60 text-[10px] font-medium text-slate-200 transition-colors"
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
 
 
@@ -1831,6 +1774,62 @@ export function SettingsTab({
                           className="px-2 py-1.5 rounded border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-semibold text-slate-100"
                         >
                           Joined Squad (5 Sizes)
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            try {
+                              localStorage.setItem(
+                                'lootwatch_squad_toast_payload_v1',
+                                JSON.stringify({
+                                  eventId: `preview-reset-${Date.now()}`,
+                                  friendName: 'Daily Reset in 10m',
+                                  sessions: 0,
+                                  minutes: 0,
+                                  streakDays: 0,
+                                  mode: 'reset',
+                                  statusText: 'Projects, bounties & loot rotating',
+                                })
+                              );
+                            } catch {
+                              // ignore
+                            }
+                            void invoke('show_squad_linkup_toast').catch((err) =>
+                              setDevCalibrateMsg(String(err || 'Could not show reset toast.'))
+                            );
+                          }}
+                          className="px-2 py-1.5 rounded border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-semibold text-slate-100"
+                        >
+                          10m Reset Warning
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            try {
+                              localStorage.setItem(
+                                'lootwatch_aar_payload_v1',
+                                JSON.stringify({
+                                  totalMinutes: 102,
+                                  closingLine: 'Logged for today.',
+                                  entries: [
+                                    { mode: 'Guardians Hunt', minutes: 48 },
+                                    { mode: 'Control Point', minutes: 32 },
+                                    { mode: 'Bounty', minutes: 22 },
+                                  ],
+                                })
+                              );
+                            } catch {
+                              // ignore
+                            }
+                            void invoke('show_after_action_report').catch((err) =>
+                              setDevCalibrateMsg(String(err || 'Could not show After Action Report.'))
+                            );
+                          }}
+                          className="px-2 py-1.5 rounded border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-[10px] font-semibold text-slate-100"
+                        >
+                          After Action Report
                         </button>
                       </div>
                       <button

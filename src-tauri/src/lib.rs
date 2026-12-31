@@ -3401,6 +3401,45 @@ async fn hide_squad_linkup_toast(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Shows the pre-declared `after-action-report` native window sliding up from bottom-center.
+#[tauri::command]
+async fn show_after_action_report(app: tauri::AppHandle) -> Result<(), String> {
+    let (win_x, win_y) = app
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .map(|monitor| {
+            let scale = monitor.scale_factor().max(1.0);
+            let origin_x = (monitor.position().x as f64) / scale;
+            let origin_y = (monitor.position().y as f64) / scale;
+            let screen_w = (monitor.size().width as f64) / scale;
+            let screen_h = (monitor.size().height as f64) / scale;
+            (
+                origin_x + (screen_w - 460.0) / 2.0,
+                (origin_y + screen_h - 280.0 - 44.0).max(origin_y + 16.0),
+            )
+        })
+        .unwrap_or((730.0, 740.0));
+
+    if let Some(win) = app.get_webview_window("after-action-report") {
+        let _ = win.set_position(Position::Logical(LogicalPosition::new(win_x, win_y)));
+        let _ = win.set_size(Size::Logical(LogicalSize::new(460.0, 280.0)));
+        let _ = win.set_ignore_cursor_events(false);
+        let _ = win.set_always_on_top(true);
+        let _ = win.emit("after-action-report-show", true);
+        let _ = win.show();
+    }
+    Ok(())
+}
+
+#[tauri::command]
+async fn hide_after_action_report(app: tauri::AppHandle) -> Result<(), String> {
+    if let Some(win) = app.get_webview_window("after-action-report") {
+        let _ = win.hide();
+    }
+    Ok(())
+}
+
 #[cfg(target_os = "windows")]
 fn base64_encode(input: &[u8]) -> String {
     const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -4508,6 +4547,8 @@ pub fn run() {
             show_reshade_banner,
             show_squad_linkup_toast,
             hide_squad_linkup_toast,
+            show_after_action_report,
+            hide_after_action_report,
             open_mini_pin_window,
             close_mini_pin_window,
             open_arcade_game_window,

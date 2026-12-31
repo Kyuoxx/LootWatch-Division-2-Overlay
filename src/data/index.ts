@@ -433,6 +433,14 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: "v0.1.0-alpha.4 — After Action Report & Clean Dev Previews",
+    date: '2026-12-31',
+    highlights: [
+      'After Action Report: Renamed Session Recap and moved it into its own larger card that slides up from the bottom of the screen when you close The Division 2 — showing a full activity timesheet with duration bars, total playtime, and a clean closing line.',
+      'Cleaner Settings: Moved all notification preview buttons into one tidy 2-column grid inside Developer Mode (with 10m Reset Warning and After Action Report added).',
+    ],
+  },
+  {
     version: "v0.1.0-alpha.3 — Custom UI, Festive Toasts & Faster 15s Activity Tracking",
     date: '2026-12-31',
     highlights: [
