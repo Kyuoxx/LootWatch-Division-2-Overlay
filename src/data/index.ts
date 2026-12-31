@@ -433,6 +433,15 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: "v0.1.0-alpha.2 — Friend Toast Fix & Theme-Matched Dev Rail",
+    date: '2026-12-31',
+    highlights: [
+      'Fixed a bug where friends coming online showed "joined squad" and added to your streak even when playing solo.',
+      'Removed the extra "Download Alpha" link from Settings → App Updates.',
+      'Developer Mode preview: the bigger segmented side navigation bar and tab cards now match all faction and holiday themes.',
+    ],
+  },
+  {
     version: "v0.1.0-alpha.1 — We're Back in Alpha!",
     date: '2026-12-31',
     highlights: [
