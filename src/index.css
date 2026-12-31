@@ -53,6 +53,27 @@ body,
   background: #0A0C12 !important;
 }
 
+/* Developer-Mode-only theme-matched UI polish across all tabs & holiday themes */
+.hud-theme-shell[data-dev-ui="true"] main {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent-color) 5%, transparent) 0%,
+    transparent 28%,
+    color-mix(in srgb, var(--accent-color) 3%, transparent) 100%
+  );
+}
+
+.hud-theme-shell[data-dev-ui="true"] main section,
+.hud-theme-shell[data-dev-ui="true"] main article {
+  border-color: color-mix(in srgb, var(--accent-color) 22%, rgba(255, 255, 255, 0.08));
+  background-color: color-mix(in srgb, var(--accent-color) 4%, rgba(17, 21, 32, 0.88));
+}
+
+.hud-theme-shell[data-dev-ui="true"] main section:hover,
+.hud-theme-shell[data-dev-ui="true"] main article:hover {
+  border-color: color-mix(in srgb, var(--accent-color) 38%, rgba(255, 255, 255, 0.14));
+}
+
 .hud-light {
   color: #0F172A;
 }

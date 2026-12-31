@@ -903,6 +903,7 @@ export function LootWatchHud({
 
   return (
     <div
+      data-dev-ui={settings.mapPinDragEditorEnabled ? 'true' : undefined}
       className={`hud-theme-shell relative overflow-hidden border box-border shadow-2xl ${
         settings.colorMode === 'light' ? 'hud-light' : ''
       } ${
@@ -1086,11 +1087,23 @@ export function LootWatchHud({
               return (
             <nav
               aria-label="LootWatch Side Navigation"
+              style={
+                devRail
+                  ? {
+                      background:
+                        'linear-gradient(180deg, color-mix(in srgb, var(--accent-color) 10%, var(--theme-bg, #0B0D13)) 0%, var(--theme-bg, #0B0D13) 42%, color-mix(in srgb, var(--accent-color) 6%, var(--theme-bg, #0B0D13)) 100%)',
+                      borderColor: 'color-mix(in srgb, var(--accent-color) 28%, rgba(255,255,255,0.1))',
+                    }
+                  : undefined
+              }
               className={`${devRail ? 'w-[80px] py-2' : 'w-[68px] py-1.5'} shrink-0 border-r border-white/10 bg-[#0B0D13]/95 flex flex-col items-stretch select-none transition-[width] duration-150`}
             >
               {/* Dedicated Friends Button at Very Top (above Now) */}
               {devRail && (
-                <div className="px-2 pb-1 text-[7.5px] font-bold uppercase tracking-widest text-slate-500 text-center">
+                <div
+                  className="px-2 pb-1 text-[7.5px] font-bold uppercase tracking-widest text-center"
+                  style={{ color: 'color-mix(in srgb, var(--accent-color) 75%, #94a3b8)' }}
+                >
                   Social
                 </div>
               )}
@@ -1099,11 +1112,23 @@ export function LootWatchHud({
                 onClick={handleOpenFriendsDrawer}
                 title="Account, Discord Profile & Friends"
                 aria-label="Open Account and Friends Drawer"
+                style={
+                  devRail
+                    ? {
+                        borderColor: friendsDrawerOpen
+                          ? 'var(--accent-color)'
+                          : 'color-mix(in srgb, var(--accent-color) 32%, rgba(255,255,255,0.14))',
+                        background: friendsDrawerOpen
+                          ? 'color-mix(in srgb, var(--accent-color) 18%, transparent)'
+                          : 'color-mix(in srgb, var(--accent-color) 8%, rgba(255,255,255,0.03))',
+                      }
+                    : undefined
+                }
                 className={`mx-1.5 mb-1.5 ${devRail ? 'py-2.5 rounded-lg' : 'py-2 rounded'} flex flex-col items-center justify-center gap-1 border transition-all ${
                   friendsDrawerOpen
-                    ? 'text-[var(--accent-color)] border-[var(--accent-color)]/70 bg-[var(--accent-color)]/14 shadow-[0_0_12px_rgba(255,107,0,0.18)]'
+                    ? 'text-[var(--accent-color)] border-[var(--accent-color)]/60 bg-[var(--accent-color)]/12'
                     : devRail
-                      ? 'text-slate-100 hover:text-[var(--accent-color)] hover:border-[var(--accent-color)]/45 hover:bg-[var(--accent-color)]/10 border-white/12 bg-white/[0.05]'
+                      ? 'text-slate-100 hover:text-[var(--accent-color)]'
                       : 'text-slate-200 hover:text-white hover:bg-white/10 border-white/10 bg-white/[0.04]'
                 }`}
               >
@@ -1113,10 +1138,17 @@ export function LootWatchHud({
                 </span>
               </button>
 
-              <div className="mx-2 mb-1.5 border-t border-white/10" />
+              <div
+                className="mx-2 mb-1.5 border-t border-white/10"
+                style={
+                  devRail
+                    ? { borderColor: 'color-mix(in srgb, var(--accent-color) 22%, rgba(255,255,255,0.08))' }
+                    : undefined
+                }
+              />
 
               {/* Stacked Core Navigation Tabs */}
-              <div className={`flex flex-col ${devRail ? 'gap-1 px-1.5' : 'gap-0.5'} overflow-y-auto hud-scroll`}>
+              <div className={`flex flex-col ${devRail ? 'gap-1 px-1.5 flex-1 justify-start' : 'gap-0.5'} overflow-y-auto hud-scroll`}>
                 {railTabs.map((tab, idx) => {
                   const Icon = tab.icon;
                   const active = activeTab === tab.id;
@@ -1133,29 +1165,47 @@ export function LootWatchHud({
                   return (
                     <React.Fragment key={tab.id}>
                       {showDividerBefore && (
-                        <div className="mx-1 my-1 border-t border-white/10" />
+                        <div
+                          className="mx-1 my-1 border-t border-white/10"
+                          style={{ borderColor: 'color-mix(in srgb, var(--accent-color) 22%, rgba(255,255,255,0.08))' }}
+                        />
                       )}
                       {sectionLabel && (
-                        <div className="pt-0.5 pb-0.5 text-[7.5px] font-bold uppercase tracking-widest text-slate-500 text-center">
+                        <div
+                          className="pt-0.5 pb-0.5 text-[7.5px] font-bold uppercase tracking-widest text-center"
+                          style={{ color: 'color-mix(in srgb, var(--accent-color) 75%, #94a3b8)' }}
+                        >
                           {sectionLabel}
                         </div>
                       )}
                       <button
                         type="button"
                         onClick={() => onTabChange(tab.id)}
+                        style={
+                          devRail && active
+                            ? {
+                                background: 'color-mix(in srgb, var(--accent-color) 18%, transparent)',
+                                borderColor: 'color-mix(in srgb, var(--accent-color) 65%, transparent)',
+                                boxShadow: '0 0 10px color-mix(in srgb, var(--accent-color) 22%, transparent)',
+                              }
+                            : devRail
+                              ? {
+                                  background: 'rgba(255,255,255,0.025)',
+                                  borderColor: 'rgba(255,255,255,0.06)',
+                                }
+                              : undefined
+                        }
                         className={`relative flex flex-col items-center justify-center gap-1 whitespace-nowrap transition-all ${
                           devRail ? 'py-2.5 px-1 rounded-lg border text-[10px] font-semibold' : 'py-2 px-1 text-[9px] font-semibold'
                         } ${
                           active
-                            ? devRail
-                              ? 'text-[var(--accent-color)] bg-[var(--accent-color)]/14 border-[var(--accent-color)]/55 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.04)]'
-                              : 'text-[var(--accent-color)] bg-white/[0.06]'
+                            ? 'text-[var(--accent-color)] bg-white/[0.06]'
                             : devRail
-                              ? 'text-slate-300 border-transparent hover:text-white hover:bg-white/[0.06] hover:border-white/15'
+                              ? 'text-slate-200 hover:text-[var(--accent-color)]'
                               : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.03]'
                         }`}
                       >
-                        {active && !devRail && (
+                        {active && (
                           <span className="absolute left-0 inset-y-1.5 w-[2.5px] rounded-r bg-[var(--accent-color)]" />
                         )}
                         <Icon className={devRail ? 'w-5 h-5 shrink-0' : 'w-4 h-4 shrink-0'} aria-hidden="true" />

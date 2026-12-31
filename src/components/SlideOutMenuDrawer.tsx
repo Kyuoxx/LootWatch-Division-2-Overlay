@@ -350,7 +350,7 @@ export function SlideOutMenuDrawer({
               sessions: st?.sessions ?? 0,
               minutes: st?.minutes ?? 0,
               streakDays: st?.streakDays ?? 0,
-              mode: profile.is_playing_division_2 ? 'squad' : 'online',
+              mode: 'online',
               statusText: actLabel || 'In The Division 2',
             })
           );
@@ -364,9 +364,12 @@ export function SlideOutMenuDrawer({
     }
   }, [isLoggedIn, friends, profile.is_playing_division_2]);
 
-  // Automatically record co-op squad sessions when you & accepted friends play Division 2 together.
+  // Co-op streak only increments when a friend is confirmed in the SAME squad
+  // (never just because both players happen to have Division 2 open solo).
   React.useEffect(() => {
     if (!isLoggedIn || !profile.is_playing_division_2) return;
+    const isActuallyInSquad = /\bin squad\b/i.test(discordActivityStatus || '');
+    if (!isActuallyInSquad) return;
     const tick = () => {
       const playingTogether = friends
         .filter((f) => f.status === 'accepted' && getFriendPresence(f).isTrulyOnline && f.is_playing_division_2)
@@ -378,7 +381,7 @@ export function SlideOutMenuDrawer({
     tick();
     const id = window.setInterval(tick, 60_000);
     return () => window.clearInterval(id);
-  }, [isLoggedIn, profile.is_playing_division_2, friends]);
+  }, [isLoggedIn, profile.is_playing_division_2, friends, discordActivityStatus]);
 
   const activeBannerTheme =
     BANNER_THEMES.find((t) => t.id === bannerTheme) ?? BANNER_THEMES[0];
