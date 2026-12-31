@@ -2,7 +2,7 @@
 // Automatically logs when you and an accepted friend are playing The Division 2 at the same time
 // so LootWatch can highlight your most-played squadmates.
 
-const SQUAD_STATS_KEY = 'lootwatch_coop_squad_stats_v1';
+const SQUAD_STATS_KEY = 'lootwatch_coop_squad_stats_v2';
 
 export interface SquadmateCoopStat {
   friendUserId: string;

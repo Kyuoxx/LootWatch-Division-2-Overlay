@@ -72,7 +72,7 @@ const LOCAL_KEYS = {
   friends: 'lootwatch_friends_v2',
   sharedBuilds: 'lootwatch_shared_builds_v2',
   walkthroughProgress: 'lootwatch_walkthrough_progress_v1',
-  arcadeRecords: 'lootwatch_arcade_records_v1',
+  arcadeRecords: 'lootwatch_arcade_records_v2',
 };
 
 // Android SocialUtils.normalizeWishlistItemId parity
