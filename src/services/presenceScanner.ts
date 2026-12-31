@@ -168,9 +168,9 @@ export async function scanAndUpdateLivePresence(): Promise<{
         }
       }
 
-      const modeWithDiff = confirmedDifficulty
-        ? `${confirmedDifficulty} ${confirmedMode}`
-        : confirmedMode;
+      const segmentedDetail = [confirmedDetail, confirmedDifficulty]
+        .filter(Boolean)
+        .join(' • ');
 
       const classified = classifyHudZones(res);
       if (classified.kind === 'main_menu') {
@@ -180,8 +180,8 @@ export async function scanAndUpdateLivePresence(): Promise<{
         displayDetail = '';
       } else if (classified.kind === 'menu_freeze') {
         // Keep whatever real mode you were playing — never overwrite with "In Menus"
-        displayStatus = modeWithDiff;
-        displayDetail = confirmedDetail;
+        displayStatus = confirmedMode;
+        displayDetail = segmentedDetail;
       } else {
         const candidateKey = classified.detail
           ? `${classified.status}|${classified.detail}`
@@ -207,10 +207,10 @@ export async function scanAndUpdateLivePresence(): Promise<{
           pendingCount = 1;
         }
 
-        displayStatus = confirmedDifficulty
-          ? `${confirmedDifficulty} ${confirmedMode}`
-          : confirmedMode;
-        displayDetail = confirmedDetail;
+        displayStatus = confirmedMode;
+        displayDetail = [confirmedDetail, confirmedDifficulty]
+          .filter(Boolean)
+          .join(' • ');
       }
     }
 
