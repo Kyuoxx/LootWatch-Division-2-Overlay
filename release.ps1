@@ -40,15 +40,21 @@ $keyPath = "$env:USERPROFILE\.tauri\lootwatch.key"
 if (-not (Test-Path $keyPath)) { throw "Signing key not found at $keyPath" }
 $env:TAURI_SIGNING_PRIVATE_KEY = [System.IO.File]::ReadAllText($keyPath)
 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ''
-npm run tauri:build:release
-if ($LASTEXITCODE -ne 0) { throw "tauri:build:release failed" }
+if ($PreRelease) {
+  npx tauri build --bundles nsis
+} else {
+  npm run tauri:build:release
+}
+if ($LASTEXITCODE -ne 0) { throw "tauri build failed" }
 
 $nsisPath = "src-tauri\target\release\bundle\nsis\LootWatch_${Version}_x64-setup.exe"
 $nsisSigPath = "$nsisPath.sig"
 $msiPath = "src-tauri\target\release\bundle\msi\LootWatch_${Version}_x64_en-US.msi"
 $msiSigPath = "$msiPath.sig"
 
-foreach ($p in @($nsisPath, $nsisSigPath, $msiPath, $msiSigPath)) {
+$requiredArtifacts = @($nsisPath, $nsisSigPath)
+if (-not $PreRelease) { $requiredArtifacts += @($msiPath, $msiSigPath) }
+foreach ($p in $requiredArtifacts) {
   if (-not (Test-Path $p)) { throw "Missing build artifact: $p" }
 }
 
@@ -85,12 +91,12 @@ $ghArgs = @(
   'release', 'create', "v$Version",
   $latestJsonPath,
   $nsisPath,
-  $nsisSigPath,
-  $msiPath,
-  $msiSigPath,
-  '--title', "LootWatch v$Version",
-  '--notes-file', $NotesFile
+  $nsisSigPath
 )
+if (-not $PreRelease) {
+  $ghArgs += @($msiPath, $msiSigPath)
+}
+$ghArgs += @('--title', "LootWatch v$Version", '--notes-file', $NotesFile)
 if ($PreRelease) {
   $ghArgs += '--prerelease'
 } else {
