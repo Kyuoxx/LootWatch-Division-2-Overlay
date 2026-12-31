@@ -46,6 +46,92 @@ export function getLastOcrDebugSnapshot(): OcrDebugSnapshot | null {
   return lastDebugSnapshot;
 }
 
+// Built-in lookup lists — maps raw HUD names to clean Activity Types (never displays raw names)
+const STRONGHOLD_NAMES = [
+  'district union arena',
+  'roosevelt island',
+  'capitol building',
+  'manning national zoo',
+  'tidal basin',
+];
+
+const MISSION_NAMES = [
+  // Washington, D.C.
+  'grand washington hotel',
+  'jefferson trade center',
+  'viewpoint museum',
+  'american history museum',
+  'air & space museum',
+  'air and space museum',
+  'space administration hq',
+  'jefferson plaza',
+  'bank headquarters',
+  'dcd headquarters',
+  'lincoln memorial',
+  'potomac event center',
+  'federal emergency bunker',
+  'camp white oak',
+  'the pentagon',
+  'darpa research labs',
+  // New York / Coney Island
+  'coney island ballpark',
+  'coney island amusement park',
+  'liberty island',
+  'pathway park',
+  'stranded tanker',
+  'wall street',
+  'the tombs',
+  // Echoes of Central Park DLC
+  'one columbus circle',
+  'natural history museum',
+];
+
+const CONTROL_POINT_NAMES = [
+  // Washington, D.C.
+  'overgrowth',
+  'ivy tunnel',
+  'fallen cranes',
+  'the vault',
+  'sleeping giant',
+  'no hope hotel',
+  'sinkhole',
+  'solar farm',
+  'crash site',
+  'navy plaza',
+  'the choke',
+  'metro ruins',
+  'flooded levee',
+  'washington monument',
+  'the nest',
+  'taxi graveyard',
+  'the mast',
+  'new venice',
+  'cinderblock',
+  'mlk library',
+  'red dragon',
+  'navy hill',
+  'riverside gas station',
+  'the shop',
+  'demolition site',
+  'haunted house',
+  'the fallen',
+  'the library',
+  'the attic',
+  // New York
+  'celebration hotel',
+  'brooklyn bridge',
+  'the gate',
+  'city hall',
+  'the archive',
+  'food bank',
+  // Echoes of Central Park DLC (Dakota District & Lincoln Square)
+  'the addington',
+  'sleeping point',
+  'the handle',
+  "bird's nest",
+  'birds nest',
+];
+
 function classifyHudZones(
   res: LocalOcrPresenceResult
 ): { kind: 'main_menu' | 'menu_freeze' | 'mode' | 'open_world'; status: string; detail: string } {
@@ -114,6 +200,24 @@ function classifyHudZones(
     (allText.includes('skirmish') || allText.includes('domination') || allText.includes('round'))
   ) {
     return { kind: 'mode', status: 'Conflict', detail: '' };
+  }
+
+  // 4. Activity type lookup (Stronghold / Mission / Control Point / Bounty)
+  //    Maps exact HUD names (including Echoes of Central Park DLC) to clean activity types.
+  if (STRONGHOLD_NAMES.some((n) => allText.includes(n))) {
+    return { kind: 'mode', status: 'Stronghold', detail: '' };
+  }
+  if (
+    allText.includes('bounty') &&
+    (allText.includes('target') || allText.includes('locate') || allText.includes('eliminate') || allText.includes('hostile'))
+  ) {
+    return { kind: 'mode', status: 'Bounty', detail: '' };
+  }
+  if (CONTROL_POINT_NAMES.some((n) => allText.includes(n))) {
+    return { kind: 'mode', status: 'Control Point', detail: '' };
+  }
+  if (MISSION_NAMES.some((n) => allText.includes(n))) {
+    return { kind: 'mode', status: 'Mission', detail: '' };
   }
 
   return { kind: 'open_world', status: 'In Open World', detail: '' };
