@@ -31,9 +31,10 @@ let pendingDifficultyCount = 0;
 let lastDebugSnapshot: OcrDebugSnapshot | null = null;
 
 function detectDifficulty(text: string): string {
-  // Match explicit difficulty keywords paired with a HUD context cue to avoid stray tooltip/chat text
-  const hasCtx = /\b(difficulty|global|directive|directives|world|mission|incursion|raid|summit|countdown)\b/.test(text);
-  if (!hasCtx) return '';
+  // Match difficulty either with a HUD/objective context cue OR on its own short line
+  const hasCtx = /\b(difficulty|global|directive|directives|world|mission|incursion|raid|summit|countdown|bounty|control point|stronghold|guardians|neutralize|hunt|objective)\b/.test(text);
+  const hasStandalone = /(?:^|\n)\s*[v^<>•·\-]*\s*(legendary|heroic|challenging|hard|normal)\s*(?:\n|$)/i.test(text);
+  if (!hasCtx && !hasStandalone) return '';
   if (/\blegendary\b/.test(text)) return 'Legendary';
   if (/\bheroic\b/.test(text)) return 'Heroic';
   if (/\bchallenging\b/.test(text)) return 'Challenging';
@@ -162,6 +163,14 @@ function classifyHudZones(
 
   // 3. Distinctive active modes (full-frame so ANY custom HUD layout works;
   //    strict multi-word phrases + 2 consecutive scans required to confirm)
+  // Echoes of Central Park DLC signature endgame activity ("Hunt the Guardians")
+  if (
+    allText.includes('hunt the guardians') ||
+    allText.includes('neutralize the guardians') ||
+    (allText.includes('guardians') && allText.includes('threat'))
+  ) {
+    return { kind: 'mode', status: 'Guardians Hunt', detail: '' };
+  }
   if (allText.includes('escalation') && (allText.includes('mission') || allText.includes('objective') || allText.includes('target loot') || allText.includes('targeted loot'))) {
     return { kind: 'mode', status: 'Escalation', detail: '' };
   }
