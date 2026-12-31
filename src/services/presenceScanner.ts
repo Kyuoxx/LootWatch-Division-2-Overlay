@@ -224,7 +224,7 @@ export async function scanAndUpdateLivePresence(): Promise<{
       updatedAt: new Date().toLocaleTimeString(),
     };
 
-    await invoke('set_discord_rpc_activity', { activity: displayStatus, detail: displayDetail });
+    await invoke('set_discord_rpc_activity', { activity: label, detail: '' });
     return { ok: true, label, status: displayStatus, detail: displayDetail };
   } catch {
     return { ok: false, label: '' };
