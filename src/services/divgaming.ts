@@ -331,11 +331,7 @@ export async function syncDivGamingCatalog(options?: {
   const discoveredByNormName = new Map<string, DivisionCatalogItem>();
   let sourceFilesOk = 0;
 
-  const candidateBases = [
-    `${DIVGAMING_ORIGIN}/data`,
-    `${DIVGAMING_ORIGIN}/api/v1/data`,
-    `${DIVGAMING_ORIGIN}/division-2/data`,
-  ];
+  const candidateBases = [`${DIVGAMING_ORIGIN}/data`];
 
   // Probe the first working base path quickly with weapons.json so offline/404 doesn't spam 24 requests
   let activeBase: string | null = null;

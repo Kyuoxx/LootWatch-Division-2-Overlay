@@ -433,6 +433,15 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: "v0.1.0-alpha.10 — Reliability, Watcher Guard & Warning Cleanup",
+    date: '2026-12-31',
+    highlights: [
+      'Added a single-instance guard to lootwatch-watcher.exe so duplicate watchers can never run side by side after updates or restarts.',
+      'Pruned dead DivGaming fallback URLs (401/404) to eliminate wasted startup requests.',
+      'Cleared the last Rust compiler warnings — clean 0-error, 0-warning build.',
+    ],
+  },
+  {
     version: "v0.1.0-alpha.9 — Faction Ambient Themes, Smooth Sliders, Flush Docks & Main Menu Fix",
     date: '2026-12-31',
     highlights: [

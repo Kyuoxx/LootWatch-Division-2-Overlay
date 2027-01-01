@@ -48,8 +48,29 @@ fn overlay_exe_path() -> Option<PathBuf> {
     None
 }
 
+fn another_watcher_running(sys: &mut System) -> bool {
+    let my_pid = sysinfo::get_current_pid().ok();
+    sys.refresh_processes_specifics(
+        ProcessesToUpdate::All,
+        true,
+        ProcessRefreshKind::nothing(),
+    );
+    sys.processes().iter().any(|(pid, p)| {
+        if Some(*pid) == my_pid {
+            return false;
+        }
+        let name = p.name().to_string_lossy().to_lowercase();
+        name == "lootwatch-watcher.exe" || name == "lootwatch-watcher"
+    })
+}
+
 fn main() {
     let mut sys = System::new();
+    // Single-instance guard: exit immediately if another watcher is already running
+    // (prevents duplicate watchers after NSIS updates or restarts).
+    if another_watcher_running(&mut sys) {
+        return;
+    }
     let mut game_was_running = false;
 
     loop {

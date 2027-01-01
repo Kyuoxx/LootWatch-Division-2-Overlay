@@ -3541,10 +3541,8 @@ fn compute_anchor_pos_physical(
     let ox = work.position.x;
     let oy = work.position.y;
     let sw = work.size.width as i32;
-    let sh = work.size.height as i32;
     let win_size = main.outer_size().ok()?;
     let ww = win_size.width as i32;
-    let wh = win_size.height as i32;
 
     let (tx, ty) = match anchor {
         "top-right" => (ox + sw - ww, oy),
