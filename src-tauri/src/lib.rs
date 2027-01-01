@@ -4701,9 +4701,19 @@ pub fn run() {
                         }
 
                         if game_was_detected && !is_running {
-                            // Wait 2 seconds and confirm TheDivision2.exe is still gone before exiting
-                            std::thread::sleep(Duration::from_millis(2000));
-                            let (still_running, _still_win, still_pids) = scan_division2(&mut sys);
+                            // Easy Anti-Cheat grace window (up to 20s, polling every 2s):
+                            // Prevents closing during Division 2's splash-to-game process handoff.
+                            let mut still_running = false;
+                            let mut still_pids = Vec::new();
+                            for _ in 0..10 {
+                                std::thread::sleep(Duration::from_millis(2000));
+                                let (r, _still_win, pids) = scan_division2(&mut sys);
+                                if r {
+                                    still_running = true;
+                                    still_pids = pids;
+                                    break;
+                                }
+                            }
                             state.division2_running.store(still_running, Ordering::SeqCst);
                             if let Ok(mut pid_guard) = state.division2_pids.lock() {
                                 *pid_guard = still_pids;

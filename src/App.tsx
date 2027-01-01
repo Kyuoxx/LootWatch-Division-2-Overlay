@@ -1853,10 +1853,14 @@ function MainOverlayApp() {
       sessionModeMinutesRef.current = {};
       sessionHadEndgameRef.current = false;
     } else if (!isDivision2Running && wasDiv2RunningRef.current && sessionStartMsRef.current) {
-      const elapsedMins = Math.max(
-        1,
-        Math.round((Date.now() - sessionStartMsRef.current) / 60_000)
-      );
+      const elapsedMs = Date.now() - sessionStartMsRef.current;
+      // Skip bogus After Action Reports for brief Easy Anti-Cheat splash handoffs (< 60s)
+      if (elapsedMs < 60_000) {
+        sessionStartMsRef.current = null;
+        wasDiv2RunningRef.current = isDivision2Running;
+        return;
+      }
+      const elapsedMins = Math.max(1, Math.round(elapsedMs / 60_000));
       const closingLine = sessionHadEndgameRef.current
         ? 'Endgame run logged.'
         : elapsedMins >= 120

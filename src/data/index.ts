@@ -433,6 +433,13 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: 'v0.2.0-beta.6',
+    date: '2027-01-01',
+    highlights: [
+      'Fixed an issue where LootWatch could close early during The Division 2 startup and show a 1-minute After Action Report.',
+    ],
+  },
+  {
     version: 'v0.2.0-beta.5',
     date: '2027-01-01',
     highlights: [
