@@ -35,6 +35,9 @@ jobs:
             npm install --legacy-peer-deps
           }
 
+      - name: Build pure-Rust game watcher (lootwatch-watcher.exe)
+        run: cargo build --release --manifest-path src-tauri/Cargo.toml --bin lootwatch-watcher
+
       - name: Build Windows Debug EXE
         run: npm run tauri:build:debug
         env:
