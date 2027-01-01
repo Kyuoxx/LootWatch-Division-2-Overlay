@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { readAfkMinutes } from '../lib/uiCustomization';
 
 interface LocalOcrPresenceResult {
   top_bar: string;
@@ -177,13 +178,16 @@ function classifyHudZones(
   const centerBottom = (res.center_bottom || '').toLowerCase();
   const allText = (res.all_text || '').toLowerCase();
 
-  // 1. Title / character select screen (never logs to Recent Activities)
+  // 1. Title / character select / main menu screen (never logs to Recent Activities)
   if (
     centerBottom.includes('press any key') ||
     centerBottom.includes('press space') ||
     (centerBottom.includes('continue') && centerBottom.includes('characters')) ||
     centerBottom.includes('character select') ||
-    (centerBottom.includes('connecting') && centerBottom.includes('ubisoft'))
+    (centerBottom.includes('connecting') && centerBottom.includes('ubisoft')) ||
+    (allText.includes('quit game') && (allText.includes('patch notes') || allText.includes('continue') || allText.includes('store'))) ||
+    (allText.includes('time played') && allText.includes('online friends')) ||
+    (allText.includes('boosted character') && allText.includes('crossplay'))
   ) {
     return { kind: 'main_menu', status: 'In Main Menu', detail: '' };
   }
@@ -316,7 +320,8 @@ export async function scanAndUpdateLivePresence(
       typeof res.idle_ms === 'number' && Number.isFinite(res.idle_ms)
         ? res.idle_ms
         : now - lastFrameChangedAt;
-    const isAfk = idleMs >= AFK_THRESHOLD_MS;
+    const afkMinutes = readAfkMinutes();
+    const isAfk = afkMinutes > 0 && idleMs >= afkMinutes * 60_000;
     let displayStatus: string;
     let displayDetail: string;
 

@@ -405,8 +405,22 @@ interface SquadToastItem {
   statusText?: string;
 }
 
+function useLiveStoredSettings() {
+  const [stored, setStored] = useState(() => readStoredSettings());
+  useEffect(() => {
+    const sync = () => setStored(readStoredSettings());
+    window.addEventListener('storage', sync);
+    window.addEventListener(UI_CUSTOM_EVENT, sync);
+    return () => {
+      window.removeEventListener('storage', sync);
+      window.removeEventListener(UI_CUSTOM_EVENT, sync);
+    };
+  }, []);
+  return stored;
+}
+
 function SquadLinkupToastPopoutApp() {
-  const stored = useMemo(() => readStoredSettings(), []);
+  const stored = useLiveStoredSettings();
   const activeHoliday = useMemo(
     () =>
       resolveEffectiveHolidayTheme({
@@ -509,7 +523,7 @@ function SquadLinkupToastPopoutApp() {
 }
 
 function AfterActionReportPopoutApp() {
-  const stored = useMemo(() => readStoredSettings(), []);
+  const stored = useLiveStoredSettings();
   const activeHoliday = useMemo(
     () =>
       resolveEffectiveHolidayTheme({
@@ -572,7 +586,7 @@ function AfterActionReportPopoutApp() {
 }
 
 function ReshadeBannerPopoutApp() {
-  const stored = useMemo(() => readStoredSettings(), []);
+  const stored = useLiveStoredSettings();
   const activeHoliday = useMemo(
     () =>
       resolveEffectiveHolidayTheme({
@@ -1784,13 +1798,17 @@ function MainOverlayApp() {
   friendsRef.current = friends;
 
   // Track live Division 2 session for bottom-slide After Action Report (with full timesheet)
-  // Sync saved overlay anchor into Rust on startup so the position lock respects your choice immediately.
+  // Sync saved overlay anchor into Rust after initial paint so WebView2 never stalls on startup.
   useEffect(() => {
     if (!inTauri) return;
     const savedAnchor = readOverlayAnchor();
-    void import('@tauri-apps/api/core').then(({ invoke }) =>
-      invoke('snap_overlay_to_anchor', { anchor: savedAnchor }).catch(() => {})
-    );
+    if (savedAnchor === 'top-left') return;
+    const timer = window.setTimeout(() => {
+      void import('@tauri-apps/api/core').then(({ invoke }) =>
+        invoke('snap_overlay_to_anchor', { anchor: savedAnchor }).catch(() => {})
+      );
+    }, 300);
+    return () => window.clearTimeout(timer);
   }, [inTauri]);
 
   const sessionStartMsRef = useRef<number | null>(null);

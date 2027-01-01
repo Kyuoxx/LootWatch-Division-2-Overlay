@@ -23,9 +23,14 @@ import { TabErrorBoundary } from './TabErrorBoundary';
 import {
   readNavSide,
   readNavSize,
+  readOverlayAnchor,
+  readTickerMode,
+  readCustomBaseColor,
   UI_CUSTOM_EVENT,
   type NavSide,
   type NavSize,
+  type OverlayAnchor,
+  type TickerMode,
 } from '../lib/uiCustomization';
 import { SearchTab } from './SearchTab';
 import { WishlistTab } from './WishlistTab';
@@ -43,6 +48,7 @@ import { ItemDetailSidePanel } from './ItemDetailSidePanel';
 import { ItemCompareSidePanel } from './ItemCompareSidePanel';
 import { BuildBreakdownWindow } from './BuildBreakdownWindow';
 import { FestiveEdgeLights, FestiveSnowLayer } from './FestiveOverlayEffects';
+import { FactionAmbientLayer } from './FactionAmbientLayer';
 import { SlideOutMenuDrawer } from './SlideOutMenuDrawer';
 import {
   QueueArcadeModal,
@@ -77,7 +83,7 @@ import {
   subscribeWindowBoundsSaved,
   type DiscordRpcStatus,
 } from '../lib/tauriOverlay';
-import { resolveThemeAccent } from '../lib/themeAccents';
+import { isClassicDefaultTheme, resolveThemeAccent } from '../lib/themeAccents';
 import {
   WINDOW_SIZE_PRESETS,
   type AgentProfile,
@@ -306,10 +312,18 @@ export function LootWatchHud({
 }: LootWatchHudProps) {
   const [navSide, setNavSide] = useState<NavSide>(() => readNavSide());
   const [navSize, setNavSize] = useState<NavSize>(() => readNavSize());
+  const [overlayAnchor, setOverlayAnchor] = useState<OverlayAnchor>(() => readOverlayAnchor());
+  const [tickerMode, setTickerMode] = useState<TickerMode>(() => readTickerMode());
+  const [customBaseColor, setCustomBaseColor] = useState<string>(() => readCustomBaseColor());
+  const [classicTheme, setClassicTheme] = useState<boolean>(() => isClassicDefaultTheme());
   useEffect(() => {
     const onCustom = () => {
       setNavSide(readNavSide());
       setNavSize(readNavSize());
+      setOverlayAnchor(readOverlayAnchor());
+      setTickerMode(readTickerMode());
+      setCustomBaseColor(readCustomBaseColor());
+      setClassicTheme(isClassicDefaultTheme());
     };
     window.addEventListener(UI_CUSTOM_EVENT, onCustom);
     return () => window.removeEventListener(UI_CUSTOM_EVENT, onCustom);
@@ -890,7 +904,7 @@ export function LootWatchHud({
       badge: activeWishlist.length > 0 ? activeWishlist.length : undefined,
     },
     { id: 'workbench', label: 'Builds', icon: Wrench },
-    { id: 'walkthroughs', label: 'Walkthroughs', icon: Compass },
+    { id: 'walkthroughs', label: 'Guides', icon: Compass },
     { id: 'maps', label: 'Maps', icon: MapIcon },
     { id: 'news', label: 'News', icon: Newspaper },
   ];
@@ -918,9 +932,21 @@ export function LootWatchHud({
       } as React.CSSProperties);
 
   const isSettingsActive = activeTab === 'settings';
+  const isRightDock = overlayAnchor === 'top-right';
+  const effectiveNavSide: NavSide = isRightDock ? 'right' : 'left';
+  const fullViewportShapeClass = isRightDock
+    ? 'w-screen h-screen rounded-l-2xl rounded-r-none border-r-0'
+    : 'w-screen h-screen rounded-r-2xl rounded-l-none border-l-0';
 
   return (
     <div
+      data-faction={
+        settings.festiveTheme
+          ? 'festive'
+          : classicTheme
+            ? 'classic'
+            : settings.themeAccent
+      }
       data-dev-ui={settings.mapPinDragEditorEnabled ? 'true' : undefined}
       className={`hud-theme-shell relative overflow-hidden border box-border shadow-2xl ${
         settings.colorMode === 'light' ? 'hud-light' : ''
@@ -928,7 +954,7 @@ export function LootWatchHud({
         settings.reduceAnimations ? 'hud-reduced-motion' : ''
       } ${
         fullViewport
-          ? `w-screen h-screen rounded-r-2xl rounded-l-none border-l-0 transition-opacity ${
+          ? `${fullViewportShapeClass} transition-opacity ${
               drawerSlideOpen
                 ? 'opacity-100 duration-[140ms] ease-out'
                 : 'opacity-0 duration-[110ms] ease-in pointer-events-none'
@@ -939,8 +965,21 @@ export function LootWatchHud({
       } ${
         isClickThrough ? 'pointer-events-none select-none' : ''
       } ${!isOverlayVisible ? 'hud-suspended' : ''}`}
-      style={outerPreviewStyle}
+      style={
+        settings.themeAccent === 'custom'
+          ? {
+              ...outerPreviewStyle,
+              ['--custom-base-bg' as string]: customBaseColor,
+            }
+          : outerPreviewStyle
+      }
     >
+      {/* Zero-FPS pure-CSS ambient faction backgrounds (auto-paused when hidden, Light Mode, or Max FPS) */}
+      <FactionAmbientLayer
+        faction={isFestive ? 'festive' : classicTheme ? 'classic' : settings.themeAccent}
+        isPaused={!isOverlayVisible}
+        disabled={settings.reduceAnimations || settings.colorMode === 'light' || isFestive || classicTheme}
+      />
       {/* Calendar-Aware Holiday & Division 2 Anniversary Particle Effects & Edge Lights (paused/unmounted when hidden) */}
       <FestiveSnowLayer
         active={isFestive}
@@ -1097,9 +1136,8 @@ export function LootWatchHud({
             </div>
           )}
 
-          {/* Middle Split: Vertical Side Tab Rail (Left or Right) + Scrollable Main Viewport */}
-          <div className={`flex-1 min-h-0 flex ${navSide === 'right' ? 'flex-row-reverse' : ''}`}>
-            {/* Sleek Vertical Side Tab Rail (always themed across all faction, custom & holiday themes) */}
+          {/* Middle Split: Vertical Side Tab Rail (Left Dock / Mirrored Right Dock) + Scrollable Main Viewport */}
+          <div className={`flex-1 min-h-0 flex ${effectiveNavSide === 'right' ? 'flex-row-reverse' : ''}`}>
             {(() => {
               const devRail = true;
               return (
@@ -1111,10 +1149,11 @@ export function LootWatchHud({
                       background:
                         'linear-gradient(180deg, color-mix(in srgb, var(--accent-color) 10%, var(--theme-bg, #0B0D13)) 0%, var(--theme-bg, #0B0D13) 42%, color-mix(in srgb, var(--accent-color) 6%, var(--theme-bg, #0B0D13)) 100%)',
                       borderColor: 'color-mix(in srgb, var(--accent-color) 28%, rgba(255,255,255,0.1))',
+                      width: `${Math.round(68 * (settings.uiScale ?? 1))}px`,
                     }
                   : undefined
               }
-              className={`${navSize === 'compact' ? 'w-[68px]' : navSize === 'large' ? 'w-[92px]' : 'w-[80px]'} py-2 shrink-0 ${navSide === 'right' ? 'border-l' : 'border-r'} border-white/10 bg-[#0B0D13]/95 flex flex-col items-stretch select-none transition-[width] duration-150`}
+              className={`py-2 shrink-0 ${effectiveNavSide === 'right' ? 'border-l' : 'border-r'} border-white/10 bg-[#0B0D13]/95 flex flex-col items-stretch select-none transition-[width] duration-150`}
             >
               {/* Dedicated Friends Button at Very Top (above Now) */}
               {devRail && (
@@ -1224,7 +1263,9 @@ export function LootWatchHud({
                         }`}
                       >
                         {active && (
-                          <span className="absolute left-0 inset-y-1.5 w-[2.5px] rounded-r bg-[var(--accent-color)]" />
+                          <span
+                            className={`absolute ${effectiveNavSide === 'right' ? 'right-0 rounded-l' : 'left-0 rounded-r'} inset-y-1.5 w-[2.5px] bg-[var(--accent-color)]`}
+                          />
                         )}
                         <Icon className={devRail ? 'w-5 h-5 shrink-0' : 'w-4 h-4 shrink-0'} aria-hidden="true" />
                         <span className="leading-none tracking-tight">
@@ -1269,7 +1310,9 @@ export function LootWatchHud({
                   }`}
                 >
                   {isSettingsActive && (
-                    <span className="absolute left-0 inset-y-1.5 w-[2.5px] rounded-r bg-[var(--accent-color)]" />
+                    <span
+                      className={`absolute ${effectiveNavSide === 'right' ? 'right-0 rounded-l' : 'left-0 rounded-r'} inset-y-1.5 w-[2.5px] bg-[var(--accent-color)]`}
+                    />
                   )}
                   <div className="relative">
                     <Settings className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -1458,13 +1501,15 @@ export function LootWatchHud({
             </main>
           </div>
 
-          {/* Continuous News-Ticker (or Static) UTC Timer Bar Pinned Along the Bottom */}
-          <BottomTimerTicker
-            autoRefreshOnReset={settings.autoRefreshOnReset}
-            onTimerResetRefresh={onForceRefresh}
-            isActive={isOverlayVisible}
-            staticMode={settings.staticTimerBar}
-          />
+          {/* Continuous News-Ticker (or Static / Hidden) UTC Timer Bar Pinned Along the Bottom */}
+          {tickerMode !== 'hidden' && (
+            <BottomTimerTicker
+              autoRefreshOnReset={settings.autoRefreshOnReset}
+              onTimerResetRefresh={onForceRefresh}
+              isActive={isOverlayVisible}
+              staticMode={settings.staticTimerBar || tickerMode === 'static'}
+            />
+          )}
 
           {/* Left-Anchored Account & Friends Slide-Out Drawer */}
           <SlideOutMenuDrawer

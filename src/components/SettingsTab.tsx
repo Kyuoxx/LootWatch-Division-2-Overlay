@@ -5,17 +5,29 @@ import { ArcadeInviteToastWindow } from './ArcadeInviteToastWindow';
 import { SquadLinkupToast } from './SquadLinkupToast';
 import { scanAndUpdateLivePresence } from '../services/presenceScanner';
 import {
-  readNavSide,
-  readNavSize,
+  deleteSavedCustomTheme,
+  readAfkMinutes,
+  readCustomBaseColor,
+  readDockWidth,
   readOverlayAnchor,
+  readSavedCustomThemes,
+  readTickerMode,
+  readToastCorner,
   readToastScale,
-  saveNavSide,
-  saveNavSize,
+  resetAllVisualDefaults,
+  saveAfkMinutes,
+  saveCustomBaseColor,
+  saveDockWidth,
+  saveNamedCustomTheme,
   saveOverlayAnchor,
+  saveTickerMode,
+  saveToastCorner,
   saveToastScale,
-  type NavSide,
-  type NavSize,
+  type AfkMinutes,
   type OverlayAnchor,
+  type SavedCustomTheme,
+  type TickerMode,
+  type ToastCorner,
   type ToastScale,
 } from '../lib/uiCustomization';
 import {
@@ -23,6 +35,7 @@ import {
   Radio,
   RefreshCw,
   Sliders,
+  X,
   Code2,
   ScrollText,
   Trash2,
@@ -67,6 +80,8 @@ import {
 } from '../lib/appUpdater';
 import {
   FACTION_THEME_PRESETS,
+  isClassicDefaultTheme,
+  setClassicDefaultTheme,
   isValidHexColor,
   normalizeHexColor,
 } from '../lib/themeAccents';
@@ -194,8 +209,22 @@ export function SettingsTab({
   const [previewSquadTierIdx, setPreviewSquadTierIdx] = useState<number | null>(null);
   const [previewDelay3s, setPreviewDelay3s] = useState(false);
   const [overlayAnchor, setOverlayAnchor] = useState<OverlayAnchor>(() => readOverlayAnchor());
-  const [navSideState, setNavSideState] = useState<NavSide>(() => readNavSide());
-  const [navSizeState, setNavSizeState] = useState<NavSize>(() => readNavSize());
+  const [dockWidth, setDockWidth] = useState<number>(() => readDockWidth());
+  const [dockWidthDraft, setDockWidthDraft] = useState<number>(() => readDockWidth());
+  const [uiScaleDraft, setUiScaleDraft] = useState<number>(() =>
+    Math.round((settings.uiScale ?? 1) * 100)
+  );
+  useEffect(() => {
+    setUiScaleDraft(Math.round((settings.uiScale ?? 1) * 100));
+  }, [settings.uiScale]);
+  const [toastCorner, setToastCorner] = useState<ToastCorner>(() => readToastCorner());
+  const [tickerMode, setTickerMode] = useState<TickerMode>(() => readTickerMode());
+  const [afkMinutes, setAfkMinutes] = useState<AfkMinutes>(() => readAfkMinutes());
+  const [customBaseColor, setCustomBaseColor] = useState<string>(() => readCustomBaseColor());
+  const [savedThemes, setSavedThemes] = useState<SavedCustomTheme[]>(() => readSavedCustomThemes());
+  const [classicMode, setClassicMode] = useState<boolean>(() => isClassicDefaultTheme());
+  const [themeNameDraft, setThemeNameDraft] = useState('');
+  const [confirmDeleteThemeId, setConfirmDeleteThemeId] = useState<string | null>(null);
   const [toastScaleState, setToastScaleState] = useState<ToastScale>(() => readToastScale());
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const [ubiDraft, setUbiDraft] = useState(ubisoftConnect);
@@ -734,34 +763,34 @@ export function SettingsTab({
             </div>
 
             {settings.discordRichPresenceEnabled && (
-              <div className="space-y-2 pl-2.5 border-l border-white/10">
+              <div className="space-y-2 pt-2 border-t border-white/[0.07]">
                 {/* Locked Official Discord Application ID */}
-                <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-[#0C0E14] border border-white/10">
-                  <span className="text-[10px] font-medium text-slate-300">
+                <div className="flex items-center justify-between gap-2 text-[10px]">
+                  <span className="font-medium text-slate-400">
                     Discord Application ID
                   </span>
-                  <span className="font-mono text-[10px] text-slate-200 select-all">
+                  <span className="font-mono text-slate-300 select-all">
                     {DEFAULT_DISCORD_CLIENT_ID}
                   </span>
                 </div>
 
-                {/* Automatic Dual-Signal Presence Readout (Zero Screenshots, Zero Manual Selection) */}
-                <div className="px-2 py-1.5 rounded bg-black/30 border border-white/10 space-y-0.5">
+                {/* Automatic Local OCR Presence Readout */}
+                <div className="pt-2 border-t border-white/[0.07] space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-medium text-slate-300">
+                    <span className="text-[10.5px] font-medium text-slate-200">
                       Live Activity (Auto-Detected)
                     </span>
-                    <span className="text-[9.5px] font-mono text-emerald-300 truncate max-w-[200px]">
+                    <span className="text-[10px] font-mono text-emerald-300 truncate max-w-[200px]">
                       {discordRpcStatus.activity?.trim() ||
                         (settings.discordActivityDetail?.trim()
                           ? `${settings.discordActivityStatus} — ${settings.discordActivityDetail.trim()}`
                           : settings.discordActivityStatus)}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-2 pt-1">
+                  <div className="flex items-center justify-between gap-2">
                     <p className="text-[9.5px] text-slate-500 leading-snug min-w-0">
                       {presenceScanNote ||
-                        'Uses free-tier Gemini Vision on a 640px game frame (0 billing, EAC-safe) to detect menus, map, or Dark Zone.'}
+                        'Uses 100% local built-in Windows OCR + real keyboard/mouse idle AFK detection (0 billing, EAC-safe).'}
                     </p>
                     <button
                       type="button"
@@ -1071,6 +1100,51 @@ export function SettingsTab({
             );
           })()}
 
+          {/* Overlay Screen Position — Right at the TOP above Themes */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-slate-200">
+                Overlay Position
+              </span>
+              <span className="text-[9.5px] text-slate-500">
+                Flush edge dock
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {(
+                [
+                  { label: 'Left Dock', val: 'top-left' },
+                  { label: 'Right Dock', val: 'top-right' },
+                ] as Array<{ label: string; val: OverlayAnchor }>
+              ).map((opt) => {
+                const active = overlayAnchor === opt.val;
+                return (
+                  <button
+                    key={opt.val}
+                    type="button"
+                    onClick={() => {
+                      setOverlayAnchor(opt.val);
+                      saveOverlayAnchor(opt.val);
+                      void invoke('snap_overlay_to_anchor', {
+                        anchor: opt.val,
+                        widthOverride: dockWidth,
+                      }).catch((err) => {
+                        console.error('snap_overlay_to_anchor failed:', err);
+                      });
+                    }}
+                    className={`px-2 py-1.5 rounded border text-[10.5px] font-semibold transition-colors ${
+                      active
+                        ? 'bg-[var(--accent-color)] text-[#0D0F14] border-[var(--accent-color)]'
+                        : 'bg-black/30 text-slate-300 border-white/10 hover:text-white hover:border-white/25'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Division 2 Faction, Hunter & Rogue Agent Themes + Custom Theme */}
           {(() => {
             const activeHoliday = resolveEffectiveHolidayTheme({
@@ -1078,7 +1152,7 @@ export function SettingsTab({
               override: settings.holidayThemeOverride ?? 'auto',
             });
             return (
-          <div className="space-y-2">
+          <div className="space-y-2 pt-2 border-t border-white/[0.07]">
             <div className="flex items-center justify-between gap-2 text-[11px]">
               <span className="text-slate-300">Faction &amp; Agent Theme</span>
               <span className="font-mono text-[10px] text-[var(--accent-color)]">
@@ -1090,15 +1164,47 @@ export function SettingsTab({
                         ?.hex ?? '#FF6B00'}
               </span>
             </div>
+            {/* Classic Default Theme (exact original look before theme upgrades) */}
+            <button
+              type="button"
+              onClick={() => {
+                setClassicDefaultTheme(true);
+                setClassicMode(true);
+                setCustomThemeOpen(false);
+                window.dispatchEvent(new Event('lootwatch-ui-custom-changed'));
+                onUpdateSettings({
+                  themeAccent: 'shd-orange',
+                  festiveTheme: false,
+                  holidayThemeOverride: 'auto',
+                });
+              }}
+              className={`w-full px-2.5 py-1.5 rounded text-[10.5px] font-semibold flex items-center justify-between gap-2 border transition-colors ${
+                !activeHoliday && classicMode
+                  ? 'bg-[#0D0F14] border-[#FF6B00] text-white'
+                  : 'bg-black/25 border-white/10 text-slate-300 hover:text-white hover:border-white/25'
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                <span className="w-4 h-4 rounded-xs shrink-0 border border-white/20 bg-[#0D0F14] flex items-center justify-center">
+                  <span className="w-2 h-2 rounded-full bg-[#FF6B00]" />
+                </span>
+                <span>Default (Classic Clean)</span>
+              </span>
+              <span className="font-mono text-[9.5px] text-slate-400">No effects</span>
+            </button>
+
             <div className="grid grid-cols-2 gap-1.5">
               {FACTION_THEME_PRESETS.map((theme) => {
-                const active = !activeHoliday && settings.themeAccent === theme.id;
+                const active = !activeHoliday && !classicMode && settings.themeAccent === theme.id;
                 return (
                   <button
                     key={theme.id}
                     type="button"
                     onClick={() => {
+                      setClassicDefaultTheme(false);
+                      setClassicMode(false);
                       setCustomThemeOpen(false);
+                      window.dispatchEvent(new Event('lootwatch-ui-custom-changed'));
                       onUpdateSettings({
                         themeAccent: theme.id,
                         festiveTheme: false,
@@ -1112,8 +1218,10 @@ export function SettingsTab({
                     }`}
                   >
                     <span
-                      className="w-3 h-3 rounded-xs shrink-0 border border-black/40"
-                      style={{ backgroundColor: theme.hex }}
+                      className="w-4 h-4 rounded-xs shrink-0 border border-white/20"
+                      style={{
+                        background: `linear-gradient(135deg, ${theme.hex} 0%, ${theme.secondaryHex} 55%, ${theme.baseHex} 100%)`,
+                      }}
                     />
                     <span className="truncate">{theme.label}</span>
                   </button>
@@ -1121,65 +1229,252 @@ export function SettingsTab({
               })}
             </div>
 
-            {/* Custom Theme Button & Expandable Color Picker */}
+            {/* Custom Theme Button + Moon/Sun Toggle on Bottom-Right */}
             <div className="space-y-2 pt-0.5">
-              <button
-                type="button"
-                onClick={() => {
-                  const nextOpen = !customThemeOpen || settings.themeAccent !== 'custom';
-                  setCustomThemeOpen(nextOpen);
-                  onUpdateSettings({
-                    themeAccent: 'custom',
-                    customThemeColor: resolvedCustomHex,
-                    festiveTheme: false,
-                    holidayThemeOverride: 'auto',
-                  });
-                }}
-                aria-expanded={customThemeOpen}
-                className={`w-full px-2.5 py-1.5 rounded text-[11px] font-semibold flex items-center justify-between gap-2 border transition-colors ${
-                  !activeHoliday && settings.themeAccent === 'custom'
-                    ? 'bg-[var(--accent-color)]/16 border-[var(--accent-color)] text-white'
-                    : 'bg-black/30 border-white/12 text-slate-200 hover:text-white hover:border-white/25'
-                }`}
-              >
-                <span className="flex items-center gap-2 min-w-0">
-                  <span
-                    className="w-3.5 h-3.5 rounded-xs shrink-0 border border-white/25"
-                    style={{ backgroundColor: resolvedCustomHex }}
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setClassicDefaultTheme(false);
+                    setClassicMode(false);
+                    const nextOpen = !customThemeOpen || settings.themeAccent !== 'custom';
+                    setCustomThemeOpen(nextOpen);
+                    window.dispatchEvent(new Event('lootwatch-ui-custom-changed'));
+                    onUpdateSettings({
+                      themeAccent: 'custom',
+                      customThemeColor: resolvedCustomHex,
+                      festiveTheme: false,
+                      holidayThemeOverride: 'auto',
+                    });
+                  }}
+                  aria-expanded={customThemeOpen}
+                  className={`flex-1 min-w-0 px-2.5 py-1.5 rounded text-[11px] font-semibold flex items-center justify-between gap-2 border transition-colors ${
+                    !activeHoliday && settings.themeAccent === 'custom'
+                      ? 'bg-[var(--accent-color)]/16 border-[var(--accent-color)] text-white'
+                      : 'bg-black/30 border-white/12 text-slate-200 hover:text-white hover:border-white/25'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-3.5 h-3.5 rounded-xs shrink-0 border border-white/25"
+                      style={{
+                        background: `linear-gradient(135deg, ${resolvedCustomHex} 0%, ${customBaseColor} 100%)`,
+                      }}
+                    />
+                    <span>Custom Theme</span>
+                  </span>
+                  <span className="font-mono text-[10px] text-slate-300 shrink-0">
+                    {settings.themeAccent === 'custom' ? resolvedCustomHex : 'Customize'}
+                  </span>
+                </button>
+
+                {/* Sleek Moon / Sun Appearance Toggle (bottom-right of Theme selections) */}
+                <button
+                  type="button"
+                  title={
+                    settings.colorMode === 'light'
+                      ? 'Switch to Dark Mode'
+                      : 'Switch to Light Mode'
+                  }
+                  aria-label="Toggle Dark or Light Mode"
+                  onClick={() =>
+                    onUpdateSettings({
+                      colorMode: settings.colorMode === 'light' ? 'dark' : 'light',
+                    })
+                  }
+                  className="h-[34px] px-2 rounded border border-white/15 bg-black/30 hover:bg-white/[0.08] flex items-center gap-1.5 shrink-0 transition-colors"
+                >
+                  <Moon
+                    className={`w-3.5 h-3.5 transition-colors ${
+                      (settings.colorMode ?? 'dark') === 'dark'
+                        ? 'text-[var(--accent-color)]'
+                        : 'text-slate-500'
+                    }`}
                   />
-                  <span>Custom Theme</span>
-                </span>
-                <span className="font-mono text-[10px] text-slate-300 shrink-0">
-                  {settings.themeAccent === 'custom' ? resolvedCustomHex : 'Pick Color'}
-                </span>
-              </button>
+                  <Sun
+                    className={`w-3.5 h-3.5 transition-colors ${
+                      settings.colorMode === 'light'
+                        ? 'text-amber-300'
+                        : 'text-slate-500'
+                    }`}
+                  />
+                </button>
+              </div>
 
               {customThemeOpen && (
-                <div className="p-2.5 rounded bg-black/35 border border-white/12 flex items-center justify-between gap-2.5">
-                  <label className="flex items-center gap-2 cursor-pointer text-[10.5px] text-slate-200 shrink-0">
-                    <input
-                      type="color"
-                      value={resolvedCustomHex}
-                      onChange={(e) => handleSelectCustomHex(e.target.value)}
-                      aria-label="Pick Custom HUD Accent Color"
-                      className="w-7 h-7 rounded border border-white/20 bg-transparent cursor-pointer p-0"
-                    />
-                    <span>Accent Color</span>
-                  </label>
+                <div className="p-2.5 rounded bg-black/40 border border-white/12 space-y-2.5">
+                  {/* Accent Color + Base Gradient Color Pickers */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <span className="text-[9.5px] font-semibold text-slate-400 uppercase tracking-wider">
+                        Accent Color
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="color"
+                          value={resolvedCustomHex}
+                          onChange={(e) => handleSelectCustomHex(e.target.value)}
+                          aria-label="Pick Custom HUD Accent Color"
+                          className="w-7 h-7 rounded border border-white/20 bg-transparent cursor-pointer p-0 shrink-0"
+                        />
+                        <input
+                          type="text"
+                          value={customHexInput}
+                          maxLength={7}
+                          spellCheck={false}
+                          onChange={(e) => handleSelectCustomHex(e.target.value)}
+                          onBlur={() => setCustomHexInput(resolvedCustomHex)}
+                          placeholder="#FF6B00"
+                          className="w-full min-w-0 px-2 py-1 rounded bg-[#0C0E14] border border-white/15 font-mono text-[10.5px] text-white uppercase focus:outline-none focus:border-[var(--accent-color)]"
+                        />
+                      </div>
+                    </div>
 
-                  <div className="flex items-center gap-1.5 min-w-0">
+                    <div className="space-y-1">
+                      <span className="text-[9.5px] font-semibold text-slate-400 uppercase tracking-wider">
+                        Base Gradient
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="color"
+                          value={customBaseColor}
+                          onChange={(e) => {
+                            const val = e.target.value.toUpperCase();
+                            setCustomBaseColor(val);
+                            saveCustomBaseColor(val);
+                          }}
+                          aria-label="Pick Custom HUD Base Color"
+                          className="w-7 h-7 rounded border border-white/20 bg-transparent cursor-pointer p-0 shrink-0"
+                        />
+                        <input
+                          type="text"
+                          value={customBaseColor}
+                          maxLength={7}
+                          spellCheck={false}
+                          onChange={(e) => {
+                            const val = e.target.value.toUpperCase();
+                            setCustomBaseColor(val);
+                            if (/^#[0-9A-F]{6}$/.test(val)) {
+                              saveCustomBaseColor(val);
+                            }
+                          }}
+                          placeholder="#0D0F14"
+                          className="w-full min-w-0 px-2 py-1 rounded bg-[#0C0E14] border border-white/15 font-mono text-[10.5px] text-white uppercase focus:outline-none focus:border-[var(--accent-color)]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Save Named Custom Theme */}
+                  <div className="flex items-center gap-1.5 pt-1 border-t border-white/[0.08]">
                     <input
                       type="text"
-                      value={customHexInput}
-                      maxLength={7}
-                      spellCheck={false}
-                      onChange={(e) => handleSelectCustomHex(e.target.value)}
-                      onBlur={() => setCustomHexInput(resolvedCustomHex)}
-                      placeholder="#FF6B00"
-                      aria-label="Custom Hex Color Code"
-                      className="w-24 px-2 py-1 rounded bg-[#0C0E14] border border-white/15 font-mono text-[11px] text-white uppercase focus:outline-none focus:border-[var(--accent-color)]"
+                      value={themeNameDraft}
+                      maxLength={28}
+                      onChange={(e) => setThemeNameDraft(e.target.value)}
+                      placeholder="Theme name (e.g. Midnight Blue)"
+                      className="flex-1 min-w-0 px-2 py-1 rounded bg-[#0C0E14] border border-white/15 text-[10.5px] text-white placeholder:text-slate-500 focus:outline-none focus:border-[var(--accent-color)]"
                     />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = saveNamedCustomTheme(
+                          themeNameDraft || `Theme ${savedThemes.length + 1}`,
+                          resolvedCustomHex,
+                          customBaseColor
+                        );
+                        setSavedThemes(next);
+                        setThemeNameDraft('');
+                      }}
+                      className="px-2.5 py-1 rounded bg-[var(--accent-color)] text-[#0D0F14] text-[10px] font-bold hover:brightness-110 shrink-0"
+                    >
+                      Save
+                    </button>
                   </div>
+
+                  {/* Saved Custom Themes Pullout List (hover X + delete confirm) */}
+                  {savedThemes.length > 0 && (
+                    <div className="space-y-1 pt-1 border-t border-white/[0.08]">
+                      <div className="text-[9.5px] font-semibold text-slate-400 uppercase tracking-wider">
+                        Saved Custom Themes
+                      </div>
+                      <div className="space-y-1 max-h-36 overflow-y-auto hud-scroll">
+                        {savedThemes.map((t) => {
+                          const isConfirming = confirmDeleteThemeId === t.id;
+                          return (
+                            <div
+                              key={t.id}
+                              className="group flex items-center justify-between gap-2 px-2 py-1 rounded bg-[#0C0E14]/90 border border-white/10 hover:border-white/25 transition-colors"
+                            >
+                              {isConfirming ? (
+                                <div className="flex items-center justify-between w-full gap-1.5 text-[10px]">
+                                  <span className="text-rose-300 truncate">
+                                    Delete &ldquo;{t.name}&rdquo;?
+                                  </span>
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setSavedThemes(deleteSavedCustomTheme(t.id));
+                                        setConfirmDeleteThemeId(null);
+                                      }}
+                                      className="px-1.5 py-0.5 rounded bg-rose-500/80 hover:bg-rose-500 text-white font-bold text-[9.5px]"
+                                    >
+                                      Yes
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDeleteThemeId(null)}
+                                      className="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-slate-200 text-[9.5px]"
+                                    >
+                                      No
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setCustomHexInput(t.accent);
+                                      setCustomBaseColor(t.base);
+                                      saveCustomBaseColor(t.base);
+                                      onUpdateSettings({
+                                        themeAccent: 'custom',
+                                        customThemeColor: t.accent,
+                                        festiveTheme: false,
+                                        holidayThemeOverride: 'auto',
+                                      });
+                                    }}
+                                    className="flex items-center gap-2 min-w-0 flex-1 text-left"
+                                  >
+                                    <span
+                                      className="w-3.5 h-3.5 rounded-xs shrink-0 border border-white/25"
+                                      style={{
+                                        background: `linear-gradient(135deg, ${t.accent} 0%, ${t.base} 100%)`,
+                                      }}
+                                    />
+                                    <span className="text-[10.5px] font-medium text-slate-200 group-hover:text-white truncate">
+                                      {t.name}
+                                    </span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    title={`Delete ${t.name}`}
+                                    aria-label={`Delete ${t.name}`}
+                                    onClick={() => setConfirmDeleteThemeId(t.id)}
+                                    className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-slate-400 hover:text-rose-400 hover:bg-rose-500/15 transition-all shrink-0"
+                                  >
+                                    <X className="w-3 h-3" aria-hidden="true" />
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1187,137 +1482,113 @@ export function SettingsTab({
             );
           })()}
 
-          {/* Overlay Opacity */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-300">Overlay Opacity</span>
-              <span className="font-mono tabular-nums text-[var(--accent-color)]">
-                {Math.round(settings.opacity * 100)}%
-              </span>
-            </div>
-            <input
-              type="range"
-              min={40}
-              max={100}
-              step={1}
-              value={Math.round(settings.opacity * 100)}
-              onChange={(e) =>
-                onUpdateSettings({ opacity: Number(e.target.value) / 100 })
-              }
-              aria-label="Overlay Opacity"
-              className="shd-slider w-full"
-            />
-          </div>
-
-          {/* UI Zoom / Scale Slider (80% to 125%) */}
-          <div className="space-y-1.5 pt-2 border-t border-white/[0.07]">
-            <div className="flex items-center justify-between gap-2 text-[11px]">
-              <div className="flex items-center gap-1.5 text-slate-200 font-medium">
-                <ZoomIn className="w-3.5 h-3.5 text-[var(--accent-color)]" />
-                <span>UI Zoom / Scale</span>
-              </div>
-              <div className="flex items-center gap-1.5">
+          {/* All 3 Sliders Side-by-Side (Opacity | UI Scale | Width) */}
+          <div className="grid grid-cols-3 gap-2.5 pt-2 border-t border-white/[0.07]">
+            <div className="space-y-1 min-w-0">
+              <div className="flex items-center justify-between text-[10px]">
+                <span className="text-slate-300 font-medium truncate">Opacity</span>
                 <span className="font-mono tabular-nums text-[var(--accent-color)]">
-                  {zoomPercent}%
+                  {Math.round(settings.opacity * 100)}%
                 </span>
-                {zoomPercent !== 100 && (
-                  <button
-                    type="button"
-                    onClick={() => onUpdateSettings({ uiScale: 1 })}
-                    title="Reset UI Zoom to 100%"
-                    className="p-0.5 rounded text-slate-400 hover:text-white hover:bg-white/10"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                  </button>
-                )}
               </div>
-            </div>
-            <input
-              type="range"
-              min={80}
-              max={125}
-              step={5}
-              value={zoomPercent}
-              onChange={(e) =>
-                onUpdateSettings({ uiScale: Number(e.target.value) / 100 })
-              }
-              aria-label="UI Zoom Scale"
-              className="shd-slider w-full"
-            />
-            <div className="flex items-center justify-between text-[9.5px] font-mono text-slate-500">
-              <span>80%</span>
-              <span>100%</span>
-              <span>125%</span>
-            </div>
-          </div>
-
-          {/* Color Mode (Dark / Light), Compact Density & Reduce Animations */}
-          <div className="space-y-2.5 pt-2 border-t border-white/[0.07]">
-            <div className="flex items-center justify-between gap-2">
-              <div className="space-y-0.5 min-w-0">
-                <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-200">
-                  {settings.colorMode === 'light' ? (
-                    <Sun className="w-3.5 h-3.5 text-amber-300" />
-                  ) : (
-                    <Moon className="w-3.5 h-3.5 text-[var(--accent-color)]" />
-                  )}
-                  <span>Appearance Mode</span>
-                </div>
-                <p className="text-[10px] text-slate-400 leading-snug">
-                  Switch between tactical Dark Mode and high-contrast Light Mode.
-                </p>
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => onUpdateSettings({ colorMode: 'dark' })}
-                  className={`px-2 py-1 rounded text-[10px] font-semibold border transition-colors ${
-                    (settings.colorMode ?? 'dark') === 'dark'
-                      ? 'bg-[var(--accent-color)]/20 border-[var(--accent-color)] text-white'
-                      : 'bg-black/30 border-white/10 text-slate-400 hover:text-white'
-                  }`}
-                >
-                  Dark
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onUpdateSettings({ colorMode: 'light' })}
-                  className={`px-2 py-1 rounded text-[10px] font-semibold border transition-colors ${
-                    settings.colorMode === 'light'
-                      ? 'bg-[var(--accent-color)]/20 border-[var(--accent-color)] text-white'
-                      : 'bg-black/30 border-white/10 text-slate-400 hover:text-white'
-                  }`}
-                >
-                  Light
-                </button>
-              </div>
-            </div>
-
-            <div className="flex items-start justify-between gap-3 pt-2 border-t border-white/[0.06]">
-              <div className="space-y-0.5 min-w-0">
-                <div className="text-[11px] font-medium text-slate-200">
-                  Compact Layout Density
-                </div>
-                <p className="text-[10px] text-slate-400 leading-snug">
-                  Tightens row spacing so more loot, timers, and alerts fit on screen at once.
-                </p>
-              </div>
-              <TacticalSwitch
-                checked={settings.density === 'compact'}
-                ariaLabel="Compact Layout Density"
-                onChange={(next) =>
-                  onUpdateSettings({ density: next ? 'compact' : 'standard' })
+              <input
+                type="range"
+                min={40}
+                max={100}
+                step={1}
+                value={Math.round(settings.opacity * 100)}
+                onChange={(e) =>
+                  onUpdateSettings({ opacity: Number(e.target.value) / 100 })
                 }
+                aria-label="Overlay Opacity"
+                className="shd-slider w-full"
               />
             </div>
 
-            <div className="flex items-start justify-between gap-3 pt-2 border-t border-white/[0.06]">
+            <div className="space-y-1 min-w-0">
+              <div className="flex items-center justify-between text-[10px]">
+                <span className="text-slate-300 font-medium truncate">UI Scale</span>
+                <span className="font-mono tabular-nums text-[var(--accent-color)]">
+                  {uiScaleDraft}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={80}
+                max={125}
+                step={5}
+                value={uiScaleDraft}
+                onChange={(e) => setUiScaleDraft(Number(e.target.value))}
+                onPointerUp={() =>
+                  onUpdateSettings({ uiScale: uiScaleDraft / 100 })
+                }
+                onMouseUp={() =>
+                  onUpdateSettings({ uiScale: uiScaleDraft / 100 })
+                }
+                onKeyUp={() =>
+                  onUpdateSettings({ uiScale: uiScaleDraft / 100 })
+                }
+                onBlur={() =>
+                  onUpdateSettings({ uiScale: uiScaleDraft / 100 })
+                }
+                aria-label="UI Zoom Scale"
+                className="shd-slider w-full"
+              />
+            </div>
+
+            <div className="space-y-1 min-w-0">
+              <div className="flex items-center justify-between text-[10px]">
+                <span className="text-slate-300 font-medium truncate">Width</span>
+                <span className="font-mono tabular-nums text-[var(--accent-color)]">
+                  {dockWidthDraft}px
+                </span>
+              </div>
+              <input
+                type="range"
+                min={580}
+                max={820}
+                step={10}
+                value={dockWidthDraft}
+                onChange={(e) => setDockWidthDraft(Number(e.target.value))}
+                onPointerUp={() => {
+                  setDockWidth(dockWidthDraft);
+                  saveDockWidth(dockWidthDraft);
+                  void invoke('snap_overlay_to_anchor', {
+                    anchor: overlayAnchor,
+                    widthOverride: dockWidthDraft,
+                  }).catch(() => {});
+                }}
+                onMouseUp={() => {
+                  setDockWidth(dockWidthDraft);
+                  saveDockWidth(dockWidthDraft);
+                  void invoke('snap_overlay_to_anchor', {
+                    anchor: overlayAnchor,
+                    widthOverride: dockWidthDraft,
+                  }).catch(() => {});
+                }}
+                onKeyUp={() => {
+                  setDockWidth(dockWidthDraft);
+                  saveDockWidth(dockWidthDraft);
+                  void invoke('snap_overlay_to_anchor', {
+                    anchor: overlayAnchor,
+                    widthOverride: dockWidthDraft,
+                  }).catch(() => {});
+                }}
+                aria-label="Overlay Width"
+                className="shd-slider w-full"
+              />
+            </div>
+          </div>
+
+          {/* Reduce Animations */}
+          <div className="space-y-2.5 pt-2 border-t border-white/[0.07]">
+            <div className="flex items-start justify-between gap-3">
               <div className="space-y-0.5 min-w-0">
                 <div className="text-[11px] font-medium text-slate-200">
                   Reduce Animations (Max FPS)
                 </div>
                 <p className="text-[10px] text-slate-400 leading-snug">
-                  Minimizes transitions, pauses particle pulses, and switches the scrolling bottom reset ticker to a static bar for maximum FPS.
+                  Minimizes transitions, pauses particle pulses, and switches the bottom ticker to static.
                 </p>
               </div>
               <TacticalSwitch
@@ -1327,126 +1598,6 @@ export function SettingsTab({
                   onUpdateSettings({ reduceAnimations: next, staticTimerBar: next })
                 }
               />
-            </div>
-
-            {/* Sidebar Orientation (Left / Right) */}
-            <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
-              <div className="space-y-0.5 min-w-0">
-                <div className="text-[11px] font-semibold text-slate-200">
-                  Navigation Rail Side
-                </div>
-                <p className="text-[10px] text-slate-400">
-                  Dock the main tab bar on the left or right edge.
-                </p>
-              </div>
-              <div className="inline-flex rounded border border-white/10 bg-black/30 p-0.5 shrink-0">
-                {(['left', 'right'] as NavSide[]).map((side) => {
-                  const active = navSideState === side;
-                  return (
-                    <button
-                      key={side}
-                      type="button"
-                      onClick={() => {
-                        setNavSideState(side);
-                        saveNavSide(side);
-                      }}
-                      className={`px-2.5 py-1 rounded text-[10px] font-semibold capitalize transition-colors ${
-                        active
-                          ? 'bg-[var(--accent-color)] text-[#0D0F14]'
-                          : 'text-slate-300 hover:text-white'
-                      }`}
-                    >
-                      {side}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Sidebar Size */}
-            <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
-              <div className="space-y-0.5 min-w-0">
-                <div className="text-[11px] font-semibold text-slate-200">
-                  Sidebar Size
-                </div>
-                <p className="text-[10px] text-slate-400">
-                  Adjust the width of the navigation rail.
-                </p>
-              </div>
-              <div className="inline-flex rounded border border-white/10 bg-black/30 p-0.5 shrink-0">
-                {(
-                  [
-                    { label: 'Compact', val: 'compact' },
-                    { label: 'Standard', val: 'standard' },
-                    { label: 'Large', val: 'large' },
-                  ] as Array<{ label: string; val: NavSize }>
-                ).map((opt) => {
-                  const active = navSizeState === opt.val;
-                  return (
-                    <button
-                      key={opt.val}
-                      type="button"
-                      onClick={() => {
-                        setNavSizeState(opt.val);
-                        saveNavSize(opt.val);
-                      }}
-                      className={`px-2 py-1 rounded text-[10px] font-semibold transition-colors ${
-                        active
-                          ? 'bg-[var(--accent-color)] text-[#0D0F14]'
-                          : 'text-slate-300 hover:text-white'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Overlay Screen Position */}
-            <div className="pt-2 border-t border-white/[0.06] space-y-1.5">
-              <div className="space-y-0.5">
-                <div className="text-[11px] font-semibold text-slate-200">
-                  Overlay Position
-                </div>
-                <p className="text-[10px] text-slate-400">
-                  Snap the overlay cleanly to any corner or edge of your screen.
-                </p>
-              </div>
-              <div className="grid grid-cols-3 gap-1">
-                {(
-                  [
-                    { label: 'Top-Left', val: 'top-left' },
-                    { label: 'Top-Center', val: 'top-center' },
-                    { label: 'Top-Right', val: 'top-right' },
-                    { label: 'Bottom-Left', val: 'bottom-left' },
-                    { label: 'Bottom-Center', val: 'bottom-center' },
-                    { label: 'Bottom-Right', val: 'bottom-right' },
-                  ] as Array<{ label: string; val: OverlayAnchor }>
-                ).map((opt) => {
-                  const active = overlayAnchor === opt.val;
-                  return (
-                    <button
-                      key={opt.val}
-                      type="button"
-                      onClick={() => {
-                        setOverlayAnchor(opt.val);
-                        saveOverlayAnchor(opt.val);
-                        void invoke('snap_overlay_to_anchor', { anchor: opt.val }).catch((err) => {
-                          console.error('snap_overlay_to_anchor failed:', err);
-                        });
-                      }}
-                      className={`px-2 py-1.5 rounded border text-[9.5px] font-semibold transition-colors ${
-                        active
-                          ? 'bg-[var(--accent-color)] text-[#0D0F14] border-[var(--accent-color)]'
-                          : 'bg-black/30 text-slate-300 border-white/10 hover:text-white hover:border-white/25'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
             </div>
 
             {/* Notification Size */}
@@ -1491,52 +1642,101 @@ export function SettingsTab({
           </div>
 
 
-              <div className="space-y-1.5">
-                <div className="text-[10.5px] font-semibold text-slate-300">
-                  Live Sync Diagnostics
+            {/* Reset Ticker Mode */}
+            <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
+              <div className="space-y-0.5 min-w-0">
+                <div className="text-[11px] font-semibold text-slate-200">
+                  Bottom Reset Ticker
                 </div>
+                <p className="text-[10px] text-slate-400">
+                  Scrolling marquee, static bar, or hidden.
+                </p>
+              </div>
+              <div className="inline-flex rounded border border-white/10 bg-black/30 p-0.5 shrink-0">
                 {(
                   [
-                    { title: 'ProtoTrack.gg', st: syncStatuses.prototrack },
-                    { title: 'DivGaming', st: syncStatuses.divgaming },
-                    { title: 'Supabase Realtime', st: syncStatuses.supabase },
-                  ] as const
-                ).map(({ title, st }) => (
-                  <div
-                    key={title}
-                    className="p-2 rounded bg-black/35 border border-white/[0.07] space-y-0.5"
+                    { label: 'Scroll', val: 'scroll' },
+                    { label: 'Static', val: 'static' },
+                    { label: 'Hide', val: 'hidden' },
+                  ] as Array<{ label: string; val: TickerMode }>
+                ).map((opt) => (
+                  <button
+                    key={opt.val}
+                    type="button"
+                    onClick={() => {
+                      setTickerMode(opt.val);
+                      saveTickerMode(opt.val);
+                    }}
+                    className={`px-2 py-1 rounded text-[10px] font-semibold transition-colors ${
+                      tickerMode === opt.val
+                        ? 'bg-[var(--accent-color)] text-[#0D0F14]'
+                        : 'text-slate-300 hover:text-white'
+                    }`}
                   >
-                    <div className="flex items-center justify-between gap-2 text-[10.5px]">
-                      <span className="font-semibold text-white">{title}</span>
-                      <span
-                        className={`font-mono text-[10px] ${
-                          st.live ? 'text-emerald-400' : 'text-amber-300'
-                        }`}
-                      >
-                        {st.label}
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-slate-400 leading-snug">
-                      {st.detail}
-                    </p>
-                    {st.sourceUrl && (
-                      <div className="font-mono text-[9.5px] text-slate-500 truncate">
-                        Source: {st.sourceUrl}
-                      </div>
-                    )}
-                    {st.rawSnippet && (
-                      <details className="pt-1">
-                        <summary className="cursor-pointer text-[9.5px] font-mono text-indigo-300 hover:text-indigo-200 select-none">
-                          Inspect Raw Live HTML / Payload Snippet
-                        </summary>
-                        <pre className="mt-1 p-2 rounded bg-[#080A0F] border border-white/10 text-[9px] font-mono text-slate-300 overflow-x-auto max-h-40 whitespace-pre-wrap break-all">
-                          {st.rawSnippet}
-                        </pre>
-                      </details>
-                    )}
-                  </div>
+                    {opt.label}
+                  </button>
                 ))}
               </div>
+            </div>
+
+            {/* Configurable AFK Timer */}
+            <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
+              <div className="space-y-0.5 min-w-0">
+                <div className="text-[11px] font-semibold text-slate-200">
+                  Auto-AFK Timer
+                </div>
+                <p className="text-[10px] text-slate-400">
+                  Idle keyboard/mouse time before Discord shows AFK.
+                </p>
+              </div>
+              <div className="inline-flex rounded border border-white/10 bg-black/30 p-0.5 shrink-0">
+                {([0, 3, 5, 10] as AfkMinutes[]).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => {
+                      setAfkMinutes(m);
+                      saveAfkMinutes(m);
+                    }}
+                    className={`px-2 py-1 rounded text-[10px] font-semibold tabular-nums transition-colors ${
+                      afkMinutes === m
+                        ? 'bg-[var(--accent-color)] text-[#0D0F14]'
+                        : 'text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    {m === 0 ? 'Off' : `${m}m`}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* One-Click Reset Visuals */}
+            <div className="pt-2 border-t border-white/[0.06] flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  resetAllVisualDefaults();
+                  setOverlayAnchor('top-left');
+                  setDockWidth(670);
+                  setDockWidthDraft(670);
+                  setUiScaleDraft(100);
+                  setToastScaleState(1);
+                  setToastCorner('top-right');
+                  setTickerMode('scroll');
+                  setCustomBaseColor('#0D0F14');
+                  saveCustomBaseColor('#0D0F14');
+                  onUpdateSettings({ opacity: 1, uiScale: 1 });
+                  void invoke('snap_overlay_to_anchor', {
+                    anchor: 'top-left',
+                    widthOverride: 670,
+                  }).catch(() => {});
+                }}
+                className="px-2.5 py-1 rounded border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] text-[10px] font-semibold text-slate-200 flex items-center gap-1 shrink-0"
+              >
+                <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                <span>Reset Visuals</span>
+              </button>
+            </div>
 
         </div>
       </section>
@@ -1620,7 +1820,53 @@ export function SettingsTab({
                 />
               </label>
 
-  
+              {/* Moved out of Customization: Live Sync Diagnostics */}
+              <div className="pt-2.5 border-t border-white/[0.08] space-y-1.5">
+                <div className="text-[10.5px] font-semibold text-slate-300">
+                  Live Sync Diagnostics
+                </div>
+                {(
+                  [
+                    { title: 'ProtoTrack.gg', st: syncStatuses.prototrack },
+                    { title: 'DivGaming', st: syncStatuses.divgaming },
+                    { title: 'Supabase Realtime', st: syncStatuses.supabase },
+                  ] as const
+                ).map(({ title, st }) => (
+                  <div
+                    key={title}
+                    className="p-2 rounded bg-black/35 border border-white/[0.07] space-y-0.5"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                      <span className="font-semibold text-white">{title}</span>
+                      <span
+                        className={`font-mono text-[10px] ${
+                          st.live ? 'text-emerald-400' : 'text-amber-300'
+                        }`}
+                      >
+                        {st.label}
+                      </span>
+                    </div>
+                    <p className="text-[10px] text-slate-400 leading-snug">
+                      {st.detail}
+                    </p>
+                    {st.sourceUrl && (
+                      <div className="font-mono text-[9.5px] text-slate-500 truncate">
+                        Source: {st.sourceUrl}
+                      </div>
+                    )}
+                    {st.rawSnippet && (
+                      <details className="pt-1">
+                        <summary className="cursor-pointer text-[9.5px] font-mono text-indigo-300 hover:text-indigo-200 select-none">
+                          Inspect Raw Live HTML / Payload Snippet
+                        </summary>
+                        <pre className="mt-1 p-2 rounded bg-[#080A0F] border border-white/10 text-[9px] font-mono text-slate-300 overflow-x-auto max-h-40 whitespace-pre-wrap break-all">
+                          {st.rawSnippet}
+                        </pre>
+                      </details>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
           </section>
 

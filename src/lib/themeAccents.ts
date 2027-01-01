@@ -5,18 +5,26 @@ export interface FactionThemePreset {
   id: Exclude<ThemeAccentId, 'custom'>;
   label: string;
   hex: string;
+  secondaryHex: string;
+  baseHex: string;
 }
 
 export const FACTION_THEME_PRESETS: FactionThemePreset[] = [
-  { id: 'shd-orange', label: 'SHD Agent (Orange)', hex: '#FF6B00' },
-  { id: 'rogue-crimson', label: 'Rogue Agent (Crimson)', hex: '#EF4444' },
-  { id: 'hunter-cyan', label: 'Hunter (Shadow Cyan)', hex: '#06B6D4' },
-  { id: 'black-tusk', label: 'Black Tusk (Tactical White/Silver)', hex: '#E2E8F0' },
-  { id: 'hyenas', label: 'Hyenas (Neon Magenta/Pink)', hex: '#EC4899' },
-  { id: 'outcasts', label: 'Outcasts (Biohazard Lime/Yellow)', hex: '#84CC16' },
-  { id: 'true-sons', label: 'True Sons (Military Olive/Amber)', hex: '#D97706' },
-  { id: 'cleaners', label: 'Cleaners (Napalm Blaze)', hex: '#F97316' },
+  { id: 'shd-orange', label: 'SHD Agent', hex: '#FF6B00', secondaryHex: '#F59E0B', baseHex: '#110D0A' },
+  { id: 'rogue-crimson', label: 'Rogue Agent', hex: '#EF4444', secondaryHex: '#7F1D1D', baseHex: '#14090B' },
+  { id: 'hunter-cyan', label: 'Hunter', hex: '#06B6D4', secondaryHex: '#0EA5E9', baseHex: '#071116' },
+  { id: 'black-tusk', label: 'Black Tusk', hex: '#E2E8F0', secondaryHex: '#64748B', baseHex: '#0E1117' },
+  { id: 'hyenas', label: 'Hyenas', hex: '#EC4899', secondaryHex: '#8B5CF6', baseHex: '#140A16' },
+  { id: 'outcasts', label: 'Outcasts', hex: '#84CC16', secondaryHex: '#EAB308', baseHex: '#0C1209' },
+  { id: 'true-sons', label: 'True Sons', hex: '#D97706', secondaryHex: '#65A30D', baseHex: '#0F120C' },
+  { id: 'cleaners', label: 'Cleaners', hex: '#F97316', secondaryHex: '#DC2626', baseHex: '#140B07' },
 ];
+
+export const FACTION_PRESET_MAP: Record<Exclude<ThemeAccentId, 'custom'>, FactionThemePreset> =
+  Object.fromEntries(FACTION_THEME_PRESETS.map((p) => [p.id, p])) as Record<
+    Exclude<ThemeAccentId, 'custom'>,
+    FactionThemePreset
+  >;
 
 const FACTION_HEX_MAP: Record<Exclude<ThemeAccentId, 'custom'>, string> = {
   'shd-orange': '#FF6B00',
@@ -93,6 +101,28 @@ export interface ResolvedThemeAccent {
   cssVars: CSSProperties;
 }
 
+const CLASSIC_STORAGE_KEY = 'lootwatch_classic_default_v1';
+
+export function isClassicDefaultTheme(): boolean {
+  try {
+    return localStorage.getItem(CLASSIC_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function setClassicDefaultTheme(enabled: boolean): void {
+  try {
+    if (enabled) {
+      localStorage.setItem(CLASSIC_STORAGE_KEY, 'true');
+    } else {
+      localStorage.removeItem(CLASSIC_STORAGE_KEY);
+    }
+  } catch {
+    // ignore
+  }
+}
+
 export function resolveThemeAccent(
   themeAccent?: ThemeAccentId | string,
   customThemeColor?: string,
@@ -129,20 +159,32 @@ export function resolveThemeAccent(
   const scrollThumb = `rgba(${r}, ${g}, ${b}, 0.32)`;
   const scrollThumbHover = `rgba(${r}, ${g}, ${b}, 0.56)`;
 
-  // Rich faction-tinted surfaces & backgrounds (transforms the entire HUD, not just borders)
+  const factionPreset = !useHoliday && id !== 'custom' ? FACTION_PRESET_MAP[id] : null;
+  const secondaryHex = useHoliday
+    ? secondary
+    : factionPreset
+      ? factionPreset.secondaryHex
+      : hex;
+  const baseHex = factionPreset ? factionPreset.baseHex : '#0D0F14';
+  const secFaction = hexToRgb(secondaryHex);
+  const baseRgb = hexToRgb(baseHex);
+
+  // Rich dual-tone faction gradients & base surfaces (every faction has its own distinct identity)
   const themeBg = isLight
-    ? `linear-gradient(165deg, rgba(${r}, ${g}, ${b}, 0.10) 0%, #F4F6FA 28%, #EBEEF4 100%)`
-    : `linear-gradient(165deg, rgba(${r}, ${g}, ${b}, 0.18) 0%, #0D1017 34%, #090B10 100%)`;
+    ? `linear-gradient(165deg, rgba(${r}, ${g}, ${b}, 0.12) 0%, #F4F6FA 32%, rgba(${secFaction.r}, ${secFaction.g}, ${secFaction.b}, 0.08) 100%)`
+    : `linear-gradient(160deg, rgba(${r}, ${g}, ${b}, 0.22) 0%, ${baseHex} 38%, rgba(${secFaction.r}, ${secFaction.g}, ${secFaction.b}, 0.12) 100%)`;
   const themeSurface = isLight
     ? `rgba(255, 255, 255, 0.94)`
-    : `linear-gradient(180deg, rgba(${r}, ${g}, ${b}, 0.08) 0%, rgba(18, 22, 31, 0.94) 100%)`;
+    : `linear-gradient(180deg, rgba(${r}, ${g}, ${b}, 0.10) 0%, rgba(${baseRgb.r}, ${baseRgb.g}, ${baseRgb.b}, 0.94) 100%)`;
   const themeHeaderBg = isLight
-    ? `linear-gradient(90deg, rgba(${r}, ${g}, ${b}, 0.14) 0%, #FFFFFF 65%)`
-    : `linear-gradient(90deg, rgba(${r}, ${g}, ${b}, 0.24) 0%, rgba(13, 16, 23, 0.96) 65%)`;
+    ? `linear-gradient(90deg, rgba(${r}, ${g}, ${b}, 0.16) 0%, rgba(${secFaction.r}, ${secFaction.g}, ${secFaction.b}, 0.08) 55%, #FFFFFF 100%)`
+    : `linear-gradient(90deg, rgba(${r}, ${g}, ${b}, 0.28) 0%, rgba(${secFaction.r}, ${secFaction.g}, ${secFaction.b}, 0.12) 55%, rgba(${baseRgb.r}, ${baseRgb.g}, ${baseRgb.b}, 0.96) 100%)`;
   const themeText = isLight ? '#0F172A' : '#F1F5F9';
 
   const cssVars = {
     '--accent-color': hex,
+    '--accent-secondary': secondaryHex,
+    '--theme-base-hex': baseHex,
     '--accent-soft': softBg,
     '--accent-border': borderColor,
     '--accent-ring': ringColor,

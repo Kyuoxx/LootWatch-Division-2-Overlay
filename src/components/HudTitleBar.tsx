@@ -387,21 +387,17 @@ export function HudTitleBar({
           })()}
           <div
             data-tauri-drag-region
-            className={`text-[22px] tracking-[0.06em] text-white whitespace-nowrap leading-none ${
-              festiveTheme ? 'drop-shadow-[0_0_8px_rgba(255,255,255,0.18)]' : ''
-            }`}
+            className="text-[22px] tracking-[0.06em] text-white whitespace-nowrap leading-none"
             style={{
               fontFamily: '"Scenesa", var(--font-display), sans-serif',
-              textShadow: festiveTheme
-                ? `0 0 10px ${holidayTheme?.colors.primary || '#DC2626'}55`
-                : undefined,
+              textShadow: '0 1px 2px rgba(0, 0, 0, 0.75)',
             }}
           >
             LOOTWATCH
           </div>
           <div
             data-tauri-drag-region
-            className="text-[8.5px] font-medium tracking-[0.14em] uppercase text-slate-300/90 mt-0.5 whitespace-nowrap leading-none"
+            className="text-[8.5px] font-medium tracking-[0.14em] uppercase mt-0.5 whitespace-nowrap leading-none text-slate-200"
           >
             By Kyuox
           </div>

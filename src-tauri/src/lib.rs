@@ -146,7 +146,7 @@ impl Default for OverlayState {
             visibility_anim_gen: AtomicU64::new(0),
             is_animating_visibility: AtomicBool::new(false),
             current_reveal_width: AtomicI32::new(0),
-            target_opacity: Mutex::new(0.88),
+            target_opacity: Mutex::new(1.0),
             overlay_anchor: Mutex::new("top-left".to_string()),
             discord_rpc_enabled: AtomicBool::new(true),
             discord_client_id: Mutex::new(DISCORD_RPC_CLIENT_ID.to_string()),
@@ -1195,17 +1195,25 @@ fn set_overlay_extension(
         .unwrap_or(0.0);
 
     state.restoring_bounds.store(true, Ordering::SeqCst);
-    let resize_res = window
-        .set_size(Size::Logical(LogicalSize::new(target_width, current_size.1.max(560.0))))
-        .map_err(|e| format!("Failed to resize overlay extension: {e}"));
-    // Keep x flush on the left edge (expand strictly outward to the right)
-    let _ = window.set_position(Position::Logical(LogicalPosition::new(
-        anchor_x.round(),
-        anchor_y.round(),
-    )));
+    let _ = window.set_size(Size::Logical(LogicalSize::new(target_width, current_size.1.max(360.0))));
+    let anchor = state
+        .overlay_anchor
+        .lock()
+        .map(|g| g.clone())
+        .unwrap_or_else(|_| "top-left".to_string());
+    if anchor == "top-right" || anchor == "bottom-center" {
+        if let Some((tx, ty)) = compute_anchor_pos_physical(window.app_handle(), &window, &anchor) {
+            let _ = window.set_position(Position::Physical(tauri::PhysicalPosition::new(tx, ty)));
+        }
+    } else {
+        // Keep x flush on the left edge (expand strictly outward to the right)
+        let _ = window.set_position(Position::Logical(LogicalPosition::new(
+            anchor_x.round(),
+            anchor_y.round(),
+        )));
+    }
+    apply_anchored_curved_region(&window, &anchor, 16);
     state.restoring_bounds.store(false, Ordering::SeqCst);
-
-    resize_res?;
     Ok(locked_base)
 }
 
@@ -2751,6 +2759,73 @@ fn apply_right_curved_region_width(
     }
 }
 
+/// Clips the main window with smooth rounded corners ONLY on the inner edge facing the game:
+/// - `top-left`: right corners curved, left edge strictly flat flush against screen edge.
+/// - `top-right`: left corners curved, right edge strictly flat flush against screen edge.
+/// - `bottom-center`: top corners curved, bottom edge strictly flat flush against taskbar.
+fn apply_anchored_curved_region(window: &WebviewWindow, anchor: &str, radius_logical: i32) {
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, SetWindowRgn};
+
+        let Ok(raw_hwnd) = window.hwnd() else {
+            return;
+        };
+        let Ok(size) = window.outer_size() else {
+            return;
+        };
+        let scale = window.scale_factor().unwrap_or(1.0).max(0.5);
+        let full_w = size.width as i32;
+        let full_h = size.height as i32;
+        if full_w == 0 || full_h == 0 {
+            return;
+        }
+        let raw_r = ((radius_logical as f64) * scale).round() as i32;
+        let r = raw_r.min((full_w / 2).max(1)).min((full_h / 2).max(1));
+        let anchor_id = match anchor {
+            "top-right" => 1,
+            "bottom-center" => 2,
+            _ => 0,
+        };
+        static LAST_ANCHOR_W: AtomicI32 = AtomicI32::new(-1);
+        static LAST_ANCHOR_H: AtomicI32 = AtomicI32::new(-1);
+        static LAST_ANCHOR_ID: AtomicI32 = AtomicI32::new(-1);
+        if LAST_ANCHOR_W.load(Ordering::Relaxed) == full_w
+            && LAST_ANCHOR_H.load(Ordering::Relaxed) == full_h
+            && LAST_ANCHOR_ID.load(Ordering::Relaxed) == anchor_id
+        {
+            return;
+        }
+        LAST_ANCHOR_W.store(full_w, Ordering::Relaxed);
+        LAST_ANCHOR_H.store(full_h, Ordering::Relaxed);
+        LAST_ANCHOR_ID.store(anchor_id, Ordering::Relaxed);
+        let hwnd = HWND(raw_hwnd.0 as *mut core::ffi::c_void);
+        unsafe {
+            let rgn = match anchor {
+                "top-right" => {
+                    // Shift right bound to full_w + r so the right edge stays strictly flat.
+                    CreateRoundRectRgn(0, 0, full_w + r, full_h + 1, r * 2, r * 2)
+                }
+                "bottom-center" => {
+                    // Shift bottom bound to full_h + r so the bottom edge stays strictly flat.
+                    CreateRoundRectRgn(0, 0, full_w + 1, full_h + r, r * 2, r * 2)
+                }
+                _ => {
+                    // top-left: exact existing behavior (left edge strictly flat).
+                    CreateRoundRectRgn(-r, 0, full_w + 1, full_h + 1, r * 2, r * 2)
+                }
+            };
+            let _ = SetWindowRgn(hwnd, rgn, true);
+        }
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (window, anchor, radius_logical);
+    }
+}
+
 /// Clips the main left-docked window at its full outer width with curved right corners.
 fn apply_right_curved_region(window: &WebviewWindow, radius_logical: i32) {
     if let Ok(size) = window.outer_size() {
@@ -3450,7 +3525,8 @@ async fn hide_after_action_report(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// Computes the exact physical (x, y) position for the main overlay window given an anchor name.
+/// Computes the exact flush physical (x, y) position for the main overlay window
+/// using the active monitor's real `work_area()` (`0px` edge gap, auto-clears Windows taskbar).
 fn compute_anchor_pos_physical(
     app: &tauri::AppHandle,
     main: &tauri::WebviewWindow,
@@ -3461,24 +3537,18 @@ fn compute_anchor_pos_physical(
         .ok()
         .flatten()
         .or_else(|| app.primary_monitor().ok().flatten())?;
-    let scale = monitor.scale_factor().max(1.0);
-    let ox = monitor.position().x;
-    let oy = monitor.position().y;
-    let sw = monitor.size().width as i32;
-    let sh = monitor.size().height as i32;
+    let work = monitor.work_area();
+    let ox = work.position.x;
+    let oy = work.position.y;
+    let sw = work.size.width as i32;
+    let sh = work.size.height as i32;
     let win_size = main.outer_size().ok()?;
     let ww = win_size.width as i32;
     let wh = win_size.height as i32;
-    let pad = (20.0 * scale) as i32;
-    let taskbar_pad = (54.0 * scale) as i32;
 
     let (tx, ty) = match anchor {
-        "top-center" => (ox + (sw - ww) / 2, oy + pad),
-        "top-right" => (ox + sw - ww - pad, oy + pad),
-        "bottom-left" => (ox + pad, (oy + sh - wh - taskbar_pad).max(oy + pad)),
-        "bottom-center" => (ox + (sw - ww) / 2, (oy + sh - wh - taskbar_pad).max(oy + pad)),
-        "bottom-right" => (ox + sw - ww - pad, (oy + sh - wh - taskbar_pad).max(oy + pad)),
-        _ => (ox + pad, oy + pad), // top-left
+        "top-right" => (ox + sw - ww, oy),
+        _ => (ox, oy), // top-left (exact flush left edge)
     };
     Some((tx.max(ox), ty.max(oy)))
 }
@@ -3513,13 +3583,17 @@ fn ensure_watcher_running() {
 #[cfg(not(target_os = "windows"))]
 fn ensure_watcher_running() {}
 
-/// Snaps the main overlay cleanly to a screen anchor inside the active monitor's safe work area.
+/// Snaps the main overlay flush to Left Dock, Right Dock, or Bottom Taskbar
+/// using a single atomic physical-pixel computation from `monitor.work_area()`
+/// (zero stale `outer_size()`, zero off-screen clipping).
 #[tauri::command]
-async fn snap_overlay_to_anchor(app: tauri::AppHandle, anchor: String) -> Result<(), String> {
+async fn snap_overlay_to_anchor(
+    app: tauri::AppHandle,
+    anchor: String,
+    width_override: Option<f64>,
+) -> Result<(), String> {
     let normalized = match anchor.as_str() {
-        "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" => {
-            anchor.clone()
-        }
+        "top-right" | "bottom-right" => "top-right".to_string(),
         _ => "top-left".to_string(),
     };
     if let Ok(mut guard) = app.state::<OverlayState>().overlay_anchor.lock() {
@@ -3530,13 +3604,57 @@ async fn snap_overlay_to_anchor(app: tauri::AppHandle, anchor: String) -> Result
         let Some(main) = app_handle.get_webview_window("main") else {
             return;
         };
+        let Some(monitor) = main
+            .current_monitor()
+            .ok()
+            .flatten()
+            .or_else(|| app_handle.primary_monitor().ok().flatten())
+        else {
+            return;
+        };
         let state = app_handle.state::<OverlayState>();
-        if let Some((tx, ty)) = compute_anchor_pos_physical(&app_handle, &main, &normalized) {
-            state.restoring_bounds.store(true, Ordering::SeqCst);
-            let _ = main.set_position(Position::Physical(tauri::PhysicalPosition::new(tx, ty)));
-            state.restoring_bounds.store(false, Ordering::SeqCst);
-            capture_and_save_main_bounds(&app_handle, &main);
-        }
+        let scale = monitor.scale_factor().max(1.0);
+        let work = monitor.work_area();
+        let ox = work.position.x;
+        let oy = work.position.y;
+        let sw = work.size.width as i32;
+        let sh = work.size.height as i32;
+
+        let dock_w_log = if let Some(ov) = width_override {
+            let clamped = ov.clamp(580.0, 820.0).round();
+            if let Ok(mut bg) = state.base_overlay_width.lock() {
+                *bg = Some(clamped);
+            }
+            clamped
+        } else {
+            state
+                .base_overlay_width
+                .lock()
+                .ok()
+                .and_then(|g| *g)
+                .unwrap_or(670.0)
+                .clamp(580.0, 820.0)
+        };
+        let target_w_px = ((dock_w_log * scale).round() as i32).min(sw);
+        let target_h_px = sh;
+        let tx = if normalized == "top-right" {
+            ox + sw - target_w_px
+        } else {
+            ox
+        };
+        let ty = oy;
+        let _ = main.set_min_size(Some(Size::Logical(LogicalSize::new(580.0, 560.0))));
+
+        state.restoring_bounds.store(true, Ordering::SeqCst);
+        let _ = main.set_size(Size::Physical(tauri::PhysicalSize::new(
+            target_w_px.max(320) as u32,
+            target_h_px.max(300) as u32,
+        )));
+        let _ = main.set_position(Position::Physical(tauri::PhysicalPosition::new(tx, ty)));
+        apply_anchored_curved_region(&main, &normalized, 16);
+        let _ = main.show();
+        state.restoring_bounds.store(false, Ordering::SeqCst);
+        capture_and_save_main_bounds(&app_handle, &main);
     })
     .map_err(|e| format!("Failed to move overlay: {e}"))?;
     Ok(())
@@ -4109,24 +4227,35 @@ pub fn run() {
                             } else {
                                 locked_base_w
                             };
-                            if !state.is_animating_visibility.load(Ordering::SeqCst)
-                                && !state.restoring_bounds.load(Ordering::SeqCst)
-                                && ((lw - exact_target_w).abs() > 1.5 || lh > max_allowed_h + 2.0)
-                            {
-                                // Strict vertical-only manual resize: lock width to exact_target_w always.
-                                let clamped_h = lh.min(max_allowed_h).max(MIN_PERSIST_HEIGHT);
-                                state.restoring_bounds.store(true, Ordering::SeqCst);
-                                let _ = main_win.set_size(tauri::LogicalSize::new(
-                                    exact_target_w,
-                                    clamped_h,
-                                ));
-                                state.restoring_bounds.store(false, Ordering::SeqCst);
-                            }
-                            if lw >= MIN_PERSIST_WIDTH && lh >= MIN_PERSIST_HEIGHT {
-                                apply_right_curved_region(&main_win, 16);
-                                // NEVER overwrite saved base width while side panels are extended!
-                                if ext <= 0.0 {
-                                    schedule_debounced_save_main_bounds(window.app_handle());
+                            let active_anchor = state
+                                .overlay_anchor
+                                .lock()
+                                .map(|g| g.clone())
+                                .unwrap_or_else(|_| "top-left".to_string());
+                            if active_anchor == "bottom-center" {
+                                if lw >= 640.0 && lh >= 300.0 {
+                                    apply_anchored_curved_region(&main_win, &active_anchor, 16);
+                                }
+                            } else {
+                                if !state.is_animating_visibility.load(Ordering::SeqCst)
+                                    && !state.restoring_bounds.load(Ordering::SeqCst)
+                                    && ((lw - exact_target_w).abs() > 1.5 || lh > max_allowed_h + 2.0)
+                                {
+                                    // Strict vertical-only manual resize: lock width to exact_target_w always.
+                                    let clamped_h = lh.min(max_allowed_h).max(MIN_PERSIST_HEIGHT);
+                                    state.restoring_bounds.store(true, Ordering::SeqCst);
+                                    let _ = main_win.set_size(tauri::LogicalSize::new(
+                                        exact_target_w,
+                                        clamped_h,
+                                    ));
+                                    state.restoring_bounds.store(false, Ordering::SeqCst);
+                                }
+                                if lw >= MIN_PERSIST_WIDTH && lh >= MIN_PERSIST_HEIGHT {
+                                    apply_anchored_curved_region(&main_win, &active_anchor, 16);
+                                    // NEVER overwrite saved base width while side panels are extended!
+                                    if ext <= 0.0 {
+                                        schedule_debounced_save_main_bounds(window.app_handle());
+                                    }
                                 }
                             }
                         }

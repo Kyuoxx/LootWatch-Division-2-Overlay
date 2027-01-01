@@ -38,10 +38,285 @@ body,
   scrollbar-color: var(--accent-scroll-thumb, rgba(255, 107, 0, 0.35)) transparent;
 }
 
-/* Rich faction-tinted surfaces & optional Light Mode */
+/* Classic Default: exact original clean SHD subtle gradient (no textures or ambient animations) */
+.hud-theme-shell[data-faction="classic"] {
+  background: linear-gradient(
+    165deg,
+    rgba(255, 107, 0, 0.14) 0%,
+    #0D1017 34%,
+    #090B10 100%
+  ) !important;
+}
+.hud-theme-shell[data-faction="classic"] > header,
+.hud-theme-shell[data-faction="classic"] header {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 107, 0, 0.22) 0%,
+    rgba(13, 16, 23, 0.96) 65%
+  ) !important;
+}
+
+/* Rich faction-tinted whole-UI gradient surfaces & zero-FPS subtle textures */
 .hud-theme-shell {
   background: var(--theme-bg, #0D0F14) !important;
   color: var(--theme-text, #F1F5F9);
+}
+
+.hud-theme-shell[data-faction="custom"] {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--accent-color) 24%, var(--custom-base-bg, #0D0F14)) 0%,
+    var(--custom-base-bg, #0D0F14) 44%,
+    color-mix(in srgb, var(--accent-color) 14%, var(--custom-base-bg, #0D0F14)) 100%
+  ) !important;
+}
+.hud-theme-shell[data-faction="custom"] > header,
+.hud-theme-shell[data-faction="custom"] header {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent-color) 28%, var(--custom-base-bg, #0D0F14)) 0%,
+    color-mix(in srgb, var(--custom-base-bg, #0D0F14) 94%, transparent) 65%
+  ) !important;
+}
+
+/* SHD Agent: faint ISAC amber dot grid */
+.hud-theme-shell[data-faction="shd-orange"]:not(.hud-light) {
+  background-image:
+    radial-gradient(rgba(255, 107, 0, 0.08) 1px, transparent 1px),
+    var(--theme-bg) !important;
+  background-size: 18px 18px, 100% 100% !important;
+}
+
+/* Rogue Agent: faint crimson scanlines */
+.hud-theme-shell[data-faction="rogue-crimson"]:not(.hud-light) {
+  background-image:
+    repeating-linear-gradient(0deg, rgba(239, 68, 68, 0.035) 0px, rgba(239, 68, 68, 0.035) 1px, transparent 1px, transparent 4px),
+    var(--theme-bg) !important;
+}
+
+/* Hunter: cold diagonal stealth mesh */
+.hud-theme-shell[data-faction="hunter-cyan"]:not(.hud-light) {
+  background-image:
+    repeating-linear-gradient(135deg, rgba(6, 182, 212, 0.04) 0px, rgba(6, 182, 212, 0.04) 1px, transparent 1px, transparent 14px),
+    var(--theme-bg) !important;
+}
+
+/* Black Tusk: brushed carbon steel hairlines */
+.hud-theme-shell[data-faction="black-tusk"]:not(.hud-light) {
+  background-image:
+    repeating-linear-gradient(90deg, rgba(226, 232, 240, 0.025) 0px, rgba(226, 232, 240, 0.025) 1px, transparent 1px, transparent 10px),
+    var(--theme-bg) !important;
+}
+
+/* Hyenas: neon magenta-to-purple dual-tone glow */
+.hud-theme-shell[data-faction="hyenas"]:not(.hud-light) {
+  background-image:
+    radial-gradient(circle at 85% 90%, rgba(139, 92, 246, 0.16), transparent 52%),
+    var(--theme-bg) !important;
+}
+
+/* Outcasts: ultra-subtle biohazard stripe top bar */
+.hud-theme-shell[data-faction="outcasts"]:not(.hud-light) > header,
+.hud-theme-shell[data-faction="outcasts"]:not(.hud-light) header {
+  border-bottom: 1px solid rgba(132, 204, 22, 0.35);
+  background-image:
+    repeating-linear-gradient(-45deg, rgba(234, 179, 8, 0.06) 0px, rgba(234, 179, 8, 0.06) 6px, transparent 6px, transparent 14px),
+    var(--theme-header-bg) !important;
+}
+
+/* True Sons: matte olive tactical grid */
+.hud-theme-shell[data-faction="true-sons"]:not(.hud-light) {
+  background-image:
+    linear-gradient(rgba(101, 163, 13, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(101, 163, 13, 0.03) 1px, transparent 1px),
+    var(--theme-bg) !important;
+  background-size: 26px 26px, 26px 26px, 100% 100% !important;
+}
+
+/* Cleaners: warm bottom-up napalm ember tint */
+.hud-theme-shell[data-faction="cleaners"]:not(.hud-light) {
+  background-image:
+    radial-gradient(ellipse at 50% 105%, rgba(220, 38, 38, 0.22), transparent 55%),
+    var(--theme-bg) !important;
+}
+
+/* Global structural depth: clean header & sidebar dividers without boxing transparent <section> headings */
+.hud-theme-shell:not(.hud-light) > header,
+.hud-theme-shell:not(.hud-light) header {
+  border-bottom: 1.5px solid color-mix(in srgb, var(--accent-color) 42%, rgba(255, 255, 255, 0.14)) !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.hud-theme-shell:not(.hud-light) nav {
+  border-color: color-mix(in srgb, var(--accent-color) 38%, rgba(255, 255, 255, 0.14)) !important;
+  box-shadow: 2px 0 12px rgba(0, 0, 0, 0.42);
+}
+
+.hud-theme-shell:not(.hud-light) main button[class*="bg-[#FF6B00]"],
+.hud-theme-shell:not(.hud-light) main button[class*="bg-orange-500"] {
+  background-color: var(--accent-color) !important;
+  border-color: var(--accent-color) !important;
+  color: #0D0F14 !important;
+}
+
+/* ===== Zero-FPS Pure-CSS Ambient Faction Backgrounds ===== */
+@keyframes lw-flame-flicker {
+  0%, 100% { opacity: 0.55; transform: scaleY(1) translateY(0); }
+  50% { opacity: 0.85; transform: scaleY(1.08) translateY(-6px); }
+}
+@keyframes lw-ember-rise {
+  0% { transform: translateY(0) translateX(0) scale(1); opacity: 0; }
+  15% { opacity: 0.9; }
+  80% { opacity: 0.45; }
+  100% { transform: translateY(-340px) translateX(18px) scale(0.4); opacity: 0; }
+}
+@keyframes lw-spore-drift {
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.2; }
+  50% { transform: translate(12px, -28px) scale(1.2); opacity: 0.55; }
+}
+@keyframes lw-scanline-sweep {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100vh); }
+}
+@keyframes lw-diag-sweep {
+  0% { transform: translateX(-140%) skewX(-20deg); }
+  100% { transform: translateX(260%) skewX(-20deg); }
+}
+@keyframes lw-slow-breathe {
+  0%, 100% { opacity: 0.35; transform: scale(1); }
+  50% { opacity: 0.65; transform: scale(1.06); }
+}
+
+.faction-cleaners-flame {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -20px;
+  height: 44%;
+  background: radial-gradient(ellipse at 50% 100%, rgba(249, 115, 22, 0.42) 0%, rgba(220, 38, 38, 0.22) 38%, transparent 72%);
+  filter: blur(18px);
+  animation: lw-flame-flicker 3.6s ease-in-out infinite;
+}
+.faction-cleaners-embers span {
+  position: absolute;
+  bottom: 0;
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background: #FDBA74;
+  box-shadow: 0 0 8px 2px rgba(249, 115, 22, 0.75);
+  animation: lw-ember-rise 5s linear infinite;
+}
+
+.faction-outcasts-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 18% 92%, rgba(132, 204, 22, 0.16), transparent 46%),
+    radial-gradient(circle at 86% 12%, rgba(234, 179, 8, 0.10), transparent 42%);
+  animation: lw-slow-breathe 5.5s ease-in-out infinite;
+}
+.faction-outcasts-spores span {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: #BEF264;
+  box-shadow: 0 0 10px 2px rgba(132, 204, 22, 0.45);
+  animation: lw-spore-drift 7s ease-in-out infinite;
+}
+
+.faction-rogue-pulse {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 0%, rgba(239, 68, 68, 0.18), transparent 52%);
+  animation: lw-slow-breathe 3.8s ease-in-out infinite;
+}
+.faction-rogue-scanline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 90px;
+  background: linear-gradient(180deg, transparent 0%, rgba(239, 68, 68, 0.10) 50%, transparent 100%);
+  animation: lw-scanline-sweep 6.5s linear infinite;
+}
+
+.faction-shd-halo {
+  position: absolute;
+  top: -60px;
+  left: -40px;
+  width: 320px;
+  height: 320px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 107, 0, 0.16) 0%, transparent 65%);
+  animation: lw-slow-breathe 6s ease-in-out infinite;
+}
+.faction-shd-ring {
+  position: absolute;
+  top: -30px;
+  right: -30px;
+  width: 180px;
+  height: 180px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 107, 0, 0.12);
+  animation: lw-slow-breathe 7.5s ease-in-out infinite;
+}
+
+.faction-hunter-mist {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 20% 85%, rgba(6, 182, 212, 0.18), transparent 55%),
+    radial-gradient(ellipse at 85% 20%, rgba(14, 165, 233, 0.10), transparent 48%);
+  animation: lw-slow-breathe 6.5s ease-in-out infinite;
+}
+.faction-hunter-vignette {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 60px rgba(6, 182, 212, 0.12);
+}
+
+.faction-blacktusk-sweep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 120px;
+  background: linear-gradient(90deg, transparent 0%, rgba(226, 232, 240, 0.06) 50%, transparent 100%);
+  animation: lw-diag-sweep 9s ease-in-out infinite;
+}
+
+.faction-hyenas-pink {
+  position: absolute;
+  top: 10%;
+  right: -60px;
+  width: 280px;
+  height: 280px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(236, 72, 153, 0.18) 0%, transparent 65%);
+  animation: lw-slow-breathe 5s ease-in-out infinite;
+}
+.faction-hyenas-violet {
+  position: absolute;
+  bottom: -40px;
+  left: -40px;
+  width: 260px;
+  height: 260px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.18) 0%, transparent 65%);
+  animation: lw-slow-breathe 6.5s ease-in-out infinite;
+}
+
+.faction-truesons-haze {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 100%, rgba(217, 119, 6, 0.14), transparent 55%);
+  animation: lw-slow-breathe 6s ease-in-out infinite;
+}
+.faction-truesons-sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, rgba(101, 163, 13, 0.35) 50%, transparent 100%);
+  animation: lw-scanline-sweep 10s linear infinite;
 }
 
 .hud-theme-shell > header,
@@ -61,17 +336,6 @@ body,
     transparent 28%,
     color-mix(in srgb, var(--accent-color) 3%, transparent) 100%
   );
-}
-
-.hud-theme-shell main section,
-.hud-theme-shell main article {
-  border-color: color-mix(in srgb, var(--accent-color) 22%, rgba(255, 255, 255, 0.08));
-  background-color: color-mix(in srgb, var(--accent-color) 4%, rgba(17, 21, 32, 0.88));
-}
-
-.hud-theme-shell main section:hover,
-.hud-theme-shell main article:hover {
-  border-color: color-mix(in srgb, var(--accent-color) 38%, rgba(255, 255, 255, 0.14));
 }
 
 .hud-light {

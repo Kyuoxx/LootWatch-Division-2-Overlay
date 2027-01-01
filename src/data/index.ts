@@ -433,6 +433,19 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: "v0.1.0-alpha.9 — Faction Ambient Themes, Smooth Sliders, Flush Docks & Main Menu Fix",
+    date: '2026-12-31',
+    highlights: [
+      'Flush Left & Mirrored Right Docks using real Windows work area (0px gap). Removed Bottom Taskbar and unused toggles.',
+      'New defaults: 100% Opacity, 100% UI Scale, 670px Width (580px–820px range). Sidebar scales automatically with UI Scale; Walkthroughs shortened to Guides.',
+      'Smooth side-by-side Opacity, UI Scale & Width sliders with zero drag stutter, plus Bottom Reset Ticker (Scroll/Static/Hide), Auto-AFK Timer (Off/3m/5m/10m), and Reset Visuals.',
+      'Upgraded all 8 faction themes with dual-tone gradients, gradient swatches, and zero-FPS ambient backgrounds (Cleaners napalm flame & embers, Outcasts spores, Rogue scanline, Hunter mist, etc.) plus Default (Classic Clean).',
+      'Custom Theme pullout now includes Accent + Base Gradient pickers and Named Saved Themes with hover delete confirmation. Live notifications now match your Custom Theme.',
+      'Crisp white LOOTWATCH logo, removed dark boxes behind Settings headings, flattened nested Discord boxes, preserved true rarity colors, and moved Live Sync Diagnostics to Advanced.',
+      'Fixed Main Menu detection so Discord cleanly shows "In Main Menu" instead of Free Roaming.',
+    ],
+  },
+  {
     version: "v0.1.0-alpha.8 — Control Points, Bounties, True AFK, Auto-Open & Anchor Fix",
     date: '2026-12-31',
     highlights: [
