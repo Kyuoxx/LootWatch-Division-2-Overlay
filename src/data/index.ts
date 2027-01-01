@@ -433,6 +433,15 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: 'v0.2.0-beta.4',
+    date: '2027-01-01',
+    highlights: [
+      'Pop-up notifications now match your full custom theme gradient.',
+      'Added a live Game Watcher status indicator with a one-click restart button in Settings → Advanced.',
+      'Performance improvements and minor fixes.',
+    ],
+  },
+  {
     version: 'v0.2.0-beta.3',
     date: '2027-01-01',
     highlights: [
