@@ -101,6 +101,7 @@ pub struct OverlayState {
     pub is_animating_visibility: AtomicBool,
     pub current_reveal_width: AtomicI32,
     pub target_opacity: Mutex<f64>,
+    pub overlay_anchor: Mutex<String>,
     pub discord_rpc_enabled: AtomicBool,
     pub discord_client_id: Mutex<String>,
     pub discord_activity_state: Mutex<String>,
@@ -146,6 +147,7 @@ impl Default for OverlayState {
             is_animating_visibility: AtomicBool::new(false),
             current_reveal_width: AtomicI32::new(0),
             target_opacity: Mutex::new(0.88),
+            overlay_anchor: Mutex::new("top-left".to_string()),
             discord_rpc_enabled: AtomicBool::new(true),
             discord_client_id: Mutex::new(DISCORD_RPC_CLIENT_ID.to_string()),
             discord_activity_state: Mutex::new("Playing The Division 2".to_string()),
@@ -442,18 +444,26 @@ fn apply_saved_bounds_to_main(app: &tauri::AppHandle, window: &WebviewWindow) {
     };
 
     let bounds = validate_bounds_on_monitors(app, raw_bounds);
-    let (wx, _wy, _ww, _wh) = primary_work_area_logical(app);
-    let locked_x = wx.round();
     let active_ext = state
         .active_extension_width
         .lock()
         .map(|g| *g)
         .unwrap_or(0.0);
     let target_w = (bounds.width + active_ext).clamp(360.0, MAX_WINDOW_WIDTH);
+    let anchor = state
+        .overlay_anchor
+        .lock()
+        .map(|g| g.clone())
+        .unwrap_or_else(|_| "top-left".to_string());
 
     state.restoring_bounds.store(true, Ordering::SeqCst);
     let _ = window.set_size(Size::Logical(LogicalSize::new(target_w, bounds.height)));
-    let _ = window.set_position(Position::Logical(LogicalPosition::new(locked_x, bounds.y)));
+    if let Some((tx, ty)) = compute_anchor_pos_physical(app, window, &anchor) {
+        let _ = window.set_position(Position::Physical(tauri::PhysicalPosition::new(tx, ty)));
+    } else {
+        let (wx, wy, _ww, _wh) = primary_work_area_logical(app);
+        let _ = window.set_position(Position::Logical(LogicalPosition::new(wx.round(), wy.round())));
+    }
     apply_right_curved_region(window, 16);
     state.restoring_bounds.store(false, Ordering::SeqCst);
 }
@@ -3440,49 +3450,93 @@ async fn hide_after_action_report(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Computes the exact physical (x, y) position for the main overlay window given an anchor name.
+fn compute_anchor_pos_physical(
+    app: &tauri::AppHandle,
+    main: &tauri::WebviewWindow,
+    anchor: &str,
+) -> Option<(i32, i32)> {
+    let monitor = main
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| app.primary_monitor().ok().flatten())?;
+    let scale = monitor.scale_factor().max(1.0);
+    let ox = monitor.position().x;
+    let oy = monitor.position().y;
+    let sw = monitor.size().width as i32;
+    let sh = monitor.size().height as i32;
+    let win_size = main.outer_size().ok()?;
+    let ww = win_size.width as i32;
+    let wh = win_size.height as i32;
+    let pad = (20.0 * scale) as i32;
+    let taskbar_pad = (54.0 * scale) as i32;
+
+    let (tx, ty) = match anchor {
+        "top-center" => (ox + (sw - ww) / 2, oy + pad),
+        "top-right" => (ox + sw - ww - pad, oy + pad),
+        "bottom-left" => (ox + pad, (oy + sh - wh - taskbar_pad).max(oy + pad)),
+        "bottom-center" => (ox + (sw - ww) / 2, (oy + sh - wh - taskbar_pad).max(oy + pad)),
+        "bottom-right" => (ox + sw - ww - pad, (oy + sh - wh - taskbar_pad).max(oy + pad)),
+        _ => (ox + pad, oy + pad), // top-left
+    };
+    Some((tx.max(ox), ty.max(oy)))
+}
+
+/// Ensures the ultra-lightweight pure-Rust `lootwatch-watcher.exe` is running when exiting
+/// so the very next launch of The Division 2 automatically reopens LootWatch.
+#[cfg(target_os = "windows")]
+fn ensure_watcher_running() {
+    let mut sys = System::new();
+    sys.refresh_processes_specifics(
+        ProcessesToUpdate::All,
+        true,
+        ProcessRefreshKind::nothing(),
+    );
+    let already_running = sys.processes().values().any(|p| {
+        let name = p.name().to_string_lossy().to_lowercase();
+        name == "lootwatch-watcher.exe" || name == "lootwatch-watcher"
+    });
+    if already_running {
+        return;
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let watcher = dir.join("lootwatch-watcher.exe");
+            if watcher.exists() {
+                let _ = std::process::Command::new(watcher).spawn();
+            }
+        }
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn ensure_watcher_running() {}
+
 /// Snaps the main overlay cleanly to a screen anchor inside the active monitor's safe work area.
 #[tauri::command]
 async fn snap_overlay_to_anchor(app: tauri::AppHandle, anchor: String) -> Result<(), String> {
+    let normalized = match anchor.as_str() {
+        "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" => {
+            anchor.clone()
+        }
+        _ => "top-left".to_string(),
+    };
+    if let Ok(mut guard) = app.state::<OverlayState>().overlay_anchor.lock() {
+        *guard = normalized.clone();
+    }
     let app_handle = app.clone();
     app.run_on_main_thread(move || {
         let Some(main) = app_handle.get_webview_window("main") else {
             return;
         };
-        let monitor = main
-            .current_monitor()
-            .ok()
-            .flatten()
-            .or_else(|| app_handle.primary_monitor().ok().flatten());
-        let Some(monitor) = monitor else {
-            return;
-        };
-        let scale = monitor.scale_factor().max(1.0);
-        let ox = monitor.position().x;
-        let oy = monitor.position().y;
-        let sw = monitor.size().width as i32;
-        let sh = monitor.size().height as i32;
-        let Ok(win_size) = main.outer_size() else {
-            return;
-        };
-        let ww = win_size.width as i32;
-        let wh = win_size.height as i32;
-        let pad = (20.0 * scale) as i32;
-        let taskbar_pad = (54.0 * scale) as i32;
-
-        let (tx, ty) = match anchor.as_str() {
-            "top-center" => (ox + (sw - ww) / 2, oy + pad),
-            "top-right" => (ox + sw - ww - pad, oy + pad),
-            "bottom-left" => (ox + pad, (oy + sh - wh - taskbar_pad).max(oy + pad)),
-            "bottom-center" => (ox + (sw - ww) / 2, (oy + sh - wh - taskbar_pad).max(oy + pad)),
-            "bottom-right" => (ox + sw - ww - pad, (oy + sh - wh - taskbar_pad).max(oy + pad)),
-            _ => (ox + pad, oy + pad), // top-left
-        };
-
-        let _ = main.set_position(Position::Physical(tauri::PhysicalPosition::new(
-            tx.max(ox),
-            ty.max(oy),
-        )));
-        capture_and_save_main_bounds(&app_handle, &main);
+        let state = app_handle.state::<OverlayState>();
+        if let Some((tx, ty)) = compute_anchor_pos_physical(&app_handle, &main, &normalized) {
+            state.restoring_bounds.store(true, Ordering::SeqCst);
+            let _ = main.set_position(Position::Physical(tauri::PhysicalPosition::new(tx, ty)));
+            state.restoring_bounds.store(false, Ordering::SeqCst);
+            capture_and_save_main_bounds(&app_handle, &main);
+        }
     })
     .map_err(|e| format!("Failed to move overlay: {e}"))?;
     Ok(())
@@ -3672,6 +3726,25 @@ struct LocalOcrPresenceResult {
     center_bottom: String,
     all_text: String,
     frame_hash: u64,
+    idle_ms: u64,
+}
+
+#[cfg(target_os = "windows")]
+fn get_windows_idle_ms() -> u64 {
+    use windows::Win32::System::SystemInformation::GetTickCount;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+    unsafe {
+        let mut lii = LASTINPUTINFO {
+            cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
+            dwTime: 0,
+        };
+        if GetLastInputInfo(&mut lii).as_bool() {
+            let now = GetTickCount();
+            now.wrapping_sub(lii.dwTime) as u64
+        } else {
+            0
+        }
+    }
 }
 
 /// Crops a BGRA32 top-down image buffer into a tight HUD sub-region and runs Windows OCR on it.
@@ -3882,6 +3955,7 @@ async fn scan_local_presence_ocr(app: tauri::AppHandle) -> Result<LocalOcrPresen
                 center_bottom,
                 all_text,
                 frame_hash,
+                idle_ms: get_windows_idle_ms(),
             })
         })
         .await
@@ -4063,18 +4137,27 @@ pub fn run() {
                             && !state.restoring_bounds.load(Ordering::SeqCst)
                             && state.overlay_visible.load(Ordering::SeqCst)
                         {
-                            let scale = window.scale_factor().unwrap_or(1.0).max(0.5);
-                            let (wx, wy, _ww, _wh) = primary_work_area_logical(window.app_handle());
-                            let locked_x_px = (wx * scale).round() as i32;
-                            let locked_y_px = (wy * scale).round() as i32;
-                            if (pos.x - locked_x_px).abs() > 2 || (pos.y - locked_y_px).abs() > 2 {
-                                if let Some(main_win) =
-                                    window.app_handle().get_webview_window("main")
+                            let anchor = state
+                                .overlay_anchor
+                                .lock()
+                                .map(|g| g.clone())
+                                .unwrap_or_else(|_| "top-left".to_string());
+                            if let Some(main_win) = window.app_handle().get_webview_window("main") {
+                                if let Some((locked_x_px, locked_y_px)) =
+                                    compute_anchor_pos_physical(window.app_handle(), &main_win, &anchor)
                                 {
-                                    move_window_pos_physical(&main_win, locked_x_px, locked_y_px);
+                                    if (pos.x - locked_x_px).abs() > 4
+                                        || (pos.y - locked_y_px).abs() > 4
+                                    {
+                                        move_window_pos_physical(
+                                            &main_win,
+                                            locked_x_px,
+                                            locked_y_px,
+                                        );
+                                    } else {
+                                        schedule_debounced_save_main_bounds(window.app_handle());
+                                    }
                                 }
-                            } else {
-                                schedule_debounced_save_main_bounds(window.app_handle());
                             }
                         }
                     }
@@ -4464,6 +4547,7 @@ pub fn run() {
                                         if let Some(window) = app_exit_inner.get_webview_window("main") {
                                             capture_and_save_main_bounds(&app_exit_inner, &window);
                                         }
+                                        ensure_watcher_running();
                                         app_exit_inner.exit(0);
                                     });
                                     std::thread::sleep(Duration::from_millis(600));

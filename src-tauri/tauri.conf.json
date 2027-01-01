@@ -1,7 +1,7 @@
 {
     "$schema":  "https://schema.tauri.app/config/2",
     "productName":  "LootWatch",
-    "version":  "0.1.0-alpha.7",
+    "version":  "0.1.0-alpha.8",
     "identifier":  "com.kyuox.lootwatch.overlay",
     "build":  {
                   "beforeDevCommand":  "npm run dev",
@@ -207,6 +207,9 @@
                                 "icons/128x128.png",
                                 "icons/icon.ico"
                             ],
+                   "resources":  {
+                                     "target/release/lootwatch-watcher.exe":  "lootwatch-watcher.exe"
+                                 },
                    "windows":  {
                                    "nsis":  {
                                                 "installMode":  "both",

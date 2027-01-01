@@ -35,6 +35,10 @@ Write-Host "==> Running npm run lint..." -ForegroundColor Cyan
 npm run lint
 if ($LASTEXITCODE -ne 0) { throw "npm run lint failed" }
 
+Write-Host "==> Building pure-Rust game watcher (lootwatch-watcher.exe)..." -ForegroundColor Cyan
+cargo build --release --manifest-path src-tauri/Cargo.toml --bin lootwatch-watcher
+if ($LASTEXITCODE -ne 0) { throw "lootwatch-watcher build failed" }
+
 Write-Host "==> Building signed Tauri release installers..." -ForegroundColor Cyan
 $keyPath = "$env:USERPROFILE\.tauri\lootwatch.key"
 if (-not (Test-Path $keyPath)) { throw "Signing key not found at $keyPath" }

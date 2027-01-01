@@ -9,6 +9,7 @@ import { ArcadeInviteToastWindow } from './components/ArcadeInviteToastWindow';
 import { BootStatusToastWindow } from './components/BootStatusToastWindow';
 import { MiniPinWindow } from './components/MiniPinWindow';
 import { resolveThemeAccent } from './lib/themeAccents';
+import { readOverlayAnchor } from './lib/uiCustomization';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { LootSpotCalibratorWindow } from './components/LootSpotCalibratorWindow';
 import { SquadLinkupToast } from './components/SquadLinkupToast';
@@ -1783,6 +1784,15 @@ function MainOverlayApp() {
   friendsRef.current = friends;
 
   // Track live Division 2 session for bottom-slide After Action Report (with full timesheet)
+  // Sync saved overlay anchor into Rust on startup so the position lock respects your choice immediately.
+  useEffect(() => {
+    if (!inTauri) return;
+    const savedAnchor = readOverlayAnchor();
+    void import('@tauri-apps/api/core').then(({ invoke }) =>
+      invoke('snap_overlay_to_anchor', { anchor: savedAnchor }).catch(() => {})
+    );
+  }, [inTauri]);
+
   const sessionStartMsRef = useRef<number | null>(null);
   const sessionModesRef = useRef<Set<string>>(new Set());
   const sessionModeMinutesRef = useRef<Record<string, number>>({});
@@ -1795,7 +1805,7 @@ function MainOverlayApp() {
     const raw = (autoActivityLabel || '').trim();
     if (
       !raw ||
-      /^(afk|in main menu|in menus|in game|free roaming|open world|in open world|playing the division 2)/i.test(
+      /^(afk|in main menu|in menus|in game|playing the division 2)/i.test(
         raw
       )
     ) {
@@ -1872,7 +1882,7 @@ function MainOverlayApp() {
       .trim();
     if (
       base &&
-      !/^(afk|in main menu|in menus|in game|free roaming|open world|in open world|playing the division 2)/i.test(
+      !/^(afk|in main menu|in menus|in game|playing the division 2)/i.test(
         base
       )
     ) {

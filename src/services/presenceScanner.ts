@@ -5,6 +5,7 @@ interface LocalOcrPresenceResult {
   center_bottom: string;
   all_text: string;
   frame_hash: number;
+  idle_ms?: number;
 }
 
 export interface OcrDebugSnapshot {
@@ -165,6 +166,8 @@ const CONTROL_POINT_NAMES = [
   'the handle',
   "bird's nest",
   'birds nest',
+  // Brooklyn / DLC Control Points
+  'waterfront',
 ];
 
 function classifyHudZones(
@@ -251,12 +254,31 @@ function classifyHudZones(
     return { kind: 'mode', status: 'Stronghold', detail: '' };
   }
   if (
-    allText.includes('bounty') &&
-    (allText.includes('target') || allText.includes('locate') || allText.includes('eliminate') || allText.includes('hostile'))
+    allText.includes('eliminate the target') ||
+    allText.includes('locate the target') ||
+    allText.includes('neutralize the target') ||
+    allText.includes('bounty target') ||
+    allText.includes('bounty active') ||
+    (allText.includes('bounty') &&
+      (allText.includes('target') ||
+        allText.includes('locate') ||
+        allText.includes('eliminate') ||
+        allText.includes('hostile') ||
+        allText.includes('objective') ||
+        allText.includes('tier') ||
+        allText.includes('named')))
   ) {
     return { kind: 'mode', status: 'Bounty', detail: '' };
   }
-  if (CONTROL_POINT_NAMES.some((n) => allText.includes(n))) {
+  if (
+    allText.includes('defend the control point') ||
+    allText.includes('friendly takeover in progress') ||
+    allText.includes('take over the control point') ||
+    allText.includes('secure the control point') ||
+    allText.includes('control point captured') ||
+    allText.includes('supply room') ||
+    CONTROL_POINT_NAMES.some((n) => allText.includes(n))
+  ) {
     return { kind: 'mode', status: 'Control Point', detail: '' };
   }
   if (MISSION_NAMES.some((n) => allText.includes(n))) {
@@ -289,7 +311,12 @@ export async function scanAndUpdateLivePresence(
       lastFrameChangedAt = now;
     }
 
-    const isAfk = now - lastFrameChangedAt >= AFK_THRESHOLD_MS;
+    // Prefer true Windows keyboard/mouse idle time (GetLastInputInfo) — immune to rain/wind/camera sway.
+    const idleMs =
+      typeof res.idle_ms === 'number' && Number.isFinite(res.idle_ms)
+        ? res.idle_ms
+        : now - lastFrameChangedAt;
+    const isAfk = idleMs >= AFK_THRESHOLD_MS;
     let displayStatus: string;
     let displayDetail: string;
 

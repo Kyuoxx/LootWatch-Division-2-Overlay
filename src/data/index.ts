@@ -433,6 +433,18 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: "v0.1.0-alpha.8 — Control Points, Bounties, True AFK, Auto-Open & Anchor Fix",
+    date: '2026-12-31',
+    highlights: [
+      'Control Point tracking: now detects universal HUD phrases ("Defend the control point", "Friendly takeover in progress", "Supply room", etc.) plus Waterfront so DLC and D.C./NYC CPs always show on Discord.',
+      'Bounty tracking: broadened objective phrase detection so bounties no longer fall back to Free Roaming.',
+      'True AFK detection: replaced pixel-diff frame hash with Windows GetLastInputInfo (real keyboard & mouse idle time, 5 min threshold) — immune to rain, wind, fog, and camera sway.',
+      'Auto-open on every Division 2 launch: bundled pure-Rust lootwatch-watcher.exe (zero WebView2, near-0 MB RAM) and pinned Windows Startup to it so LootWatch closes cleanly on game exit AND reopens every time.',
+      'After Action Report now tracks Free Roaming minutes with a proportional bar (while keeping Free Roaming excluded from your profile Most Played badge).',
+      'Overlay Position fix: fixed the hardcoded top-left lock in WindowEvent::Moved so Top-Left, Top-Center, Top-Right, Bottom-Left, Bottom-Center, and Bottom-Right stick permanently without snapping back.',
+    ],
+  },
+  {
     version: "v0.1.0-alpha.7 — Fresh Records & Streaks Reset",
     date: '2026-12-31',
     highlights: [
