@@ -3,7 +3,7 @@ import { check, type DownloadEvent, type Update } from '@tauri-apps/plugin-updat
 import { relaunch } from '@tauri-apps/plugin-process';
 import { isTauriRuntime } from './tauriOverlay';
 
-export const APP_FALLBACK_VERSION = '0.1.0-alpha.10';
+export const APP_FALLBACK_VERSION = '0.2.0-beta.1';
 
 export type AppUpdatePhase =
   | 'idle'

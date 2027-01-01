@@ -433,101 +433,13 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
-    version: "v0.1.0-alpha.10 — Reliability, Watcher Guard & Warning Cleanup",
-    date: '2026-12-31',
+    version: 'v0.2.0-beta.1',
+    date: '2027-01-01',
     highlights: [
-      'Added a single-instance guard to lootwatch-watcher.exe so duplicate watchers can never run side by side after updates or restarts.',
-      'Pruned dead DivGaming fallback URLs (401/404) to eliminate wasted startup requests.',
-      'Cleared the last Rust compiler warnings — clean 0-error, 0-warning build.',
-    ],
-  },
-  {
-    version: "v0.1.0-alpha.9 — Faction Ambient Themes, Smooth Sliders, Flush Docks & Main Menu Fix",
-    date: '2026-12-31',
-    highlights: [
-      'Flush Left & Mirrored Right Docks using real Windows work area (0px gap). Removed Bottom Taskbar and unused toggles.',
-      'New defaults: 100% Opacity, 100% UI Scale, 670px Width (580px–820px range). Sidebar scales automatically with UI Scale; Walkthroughs shortened to Guides.',
-      'Smooth side-by-side Opacity, UI Scale & Width sliders with zero drag stutter, plus Bottom Reset Ticker (Scroll/Static/Hide), Auto-AFK Timer (Off/3m/5m/10m), and Reset Visuals.',
-      'Upgraded all 8 faction themes with dual-tone gradients, gradient swatches, and zero-FPS ambient backgrounds (Cleaners napalm flame & embers, Outcasts spores, Rogue scanline, Hunter mist, etc.) plus Default (Classic Clean).',
-      'Custom Theme pullout now includes Accent + Base Gradient pickers and Named Saved Themes with hover delete confirmation. Live notifications now match your Custom Theme.',
-      'Crisp white LOOTWATCH logo, removed dark boxes behind Settings headings, flattened nested Discord boxes, preserved true rarity colors, and moved Live Sync Diagnostics to Advanced.',
-      'Fixed Main Menu detection so Discord cleanly shows "In Main Menu" instead of Free Roaming.',
-    ],
-  },
-  {
-    version: "v0.1.0-alpha.8 — Control Points, Bounties, True AFK, Auto-Open & Anchor Fix",
-    date: '2026-12-31',
-    highlights: [
-      'Control Point tracking: now detects universal HUD phrases ("Defend the control point", "Friendly takeover in progress", "Supply room", etc.) plus Waterfront so DLC and D.C./NYC CPs always show on Discord.',
-      'Bounty tracking: broadened objective phrase detection so bounties no longer fall back to Free Roaming.',
-      'True AFK detection: replaced pixel-diff frame hash with Windows GetLastInputInfo (real keyboard & mouse idle time, 5 min threshold) — immune to rain, wind, fog, and camera sway.',
-      'Auto-open on every Division 2 launch: bundled pure-Rust lootwatch-watcher.exe (zero WebView2, near-0 MB RAM) and pinned Windows Startup to it so LootWatch closes cleanly on game exit AND reopens every time.',
-      'After Action Report now tracks Free Roaming minutes with a proportional bar (while keeping Free Roaming excluded from your profile Most Played badge).',
-      'Overlay Position fix: fixed the hardcoded top-left lock in WindowEvent::Moved so Top-Left, Top-Center, Top-Right, Bottom-Left, Bottom-Center, and Bottom-Right stick permanently without snapping back.',
-    ],
-  },
-  {
-    version: "v0.1.0-alpha.7 — Fresh Records & Streaks Reset",
-    date: '2026-12-31',
-    highlights: [
-      'Reset all Arcade records to 0W - 0L and cleared all co-op play streaks and targeted loot streaks for a clean Alpha slate.',
-    ],
-  },
-  {
-    version: "v0.1.0-alpha.6 — Overlay Position & Instant Settings Fix",
-    date: '2026-12-31',
-    highlights: [
-      'Fixed Overlay Position snapping on Windows (now runs on the main thread using physical monitor coordinates so it works on every display & DPI scale).',
-      'Instant UI response when clicking Overlay Position, Navigation Rail Side, Sidebar Size, and Notification Size.',
-    ],
-  },
-  {
-    version: "v0.1.0-alpha.5 — No Right-Click Menu, Overlay Positions, Sidebar Size & 3s Preview Delay",
-    date: '2026-12-31',
-    highlights: [
-      'Disabled the browser right-click menu completely everywhere in LootWatch.',
-      'Overlay Position: Snap the overlay cleanly to Top-Left, Top-Center, Top-Right, Bottom-Left, Bottom-Center, or Bottom-Right in Settings.',
-      'Sidebar Size: Choose Compact (68px), Standard (80px), or Large (92px) for the navigation rail.',
-      'Developer Mode 3s Delay Toggle: Test all 6 notification types (including After Action Report) 3 seconds later so you can close the overlay first.',
-    ],
-  },
-  {
-    version: "v0.1.0-alpha.4 — After Action Report & Clean Dev Previews",
-    date: '2026-12-31',
-    highlights: [
-      'After Action Report: Renamed Session Recap and moved it into its own larger card that slides up from the bottom of the screen when you close The Division 2 — showing a full activity timesheet with duration bars, total playtime, and a clean closing line.',
-      'Cleaner Settings: Moved all notification preview buttons into one tidy 2-column grid inside Developer Mode (with 10m Reset Warning and After Action Report added).',
-    ],
-  },
-  {
-    version: "v0.1.0-alpha.3 — Custom UI, Festive Toasts & Faster 15s Activity Tracking",
-    date: '2026-12-31',
-    highlights: [
-      'New Bigger, Segmented Navigation Rail is now live for everyone and matches all faction, custom, and holiday themes.',
-      'Faster Activity Tracking: Local Windows OCR now scans every 15 seconds (instead of 2 minutes) with zero extra database load.',
-      'More UI Customization in Settings: Switch the Navigation Rail between Left & Right, resize all notifications (85% / 100% / 115%), and preview every notification live.',
-      'Festive Holiday Notifications: LOOTWATCH Active, Friend Online, Joined Squad, 10m Reset, and Session Recap toasts now match your active holiday dual-tone glow.',
-    ],
-  },
-  {
-    version: "v0.1.0-alpha.2 — Friend Toast Fix & Theme-Matched Dev Rail",
-    date: '2026-12-31',
-    highlights: [
-      'Fixed a bug where friends coming online showed "joined squad" and added to your streak even when playing solo.',
-      'Removed the extra "Download Alpha" link from Settings → App Updates.',
-      'Developer Mode preview: the bigger segmented side navigation bar and tab cards now match all faction and holiday themes.',
-    ],
-  },
-  {
-    version: "v0.1.0-alpha.1 — We're Back in Alpha!",
-    date: '2026-12-31',
-    highlights: [
-      'Moving back to Pre-Alpha while we finish polishing features with the squad. Older v1.x releases stay archived on GitHub.',
-      'Closes completely when The Division 2 closes, with a clean Session Recap showing your playtime and activities.',
-      'Discord & Friends status shows your mode, difficulty, squad count (X/4), and AFK — including Central Park Guardians Hunt, Control Points, Strongholds, Missions, and Bounties.',
-      'Most Played timesheets have been reset fresh so only real activities count (no menus, no AFK, no Free Roaming).',
-      'Bigger LOOTWATCH Active banner, smoother pop-up notifications, 10-minute reset warnings, and live banner preview in Customize Profile.',
-      'Preview of the bigger, segmented side navigation bar is tucked inside Developer Mode until ready for everyone.',
+      'New 5-step first-time setup wizard with Discord sign-in, Ubisoft Connect name, install folder picker, screen position, and theme selector.',
+      'Upgraded Windows installer branding to match LootWatch.',
+      'Added an Install Location setting with a Change button so you can view or update your folder anytime.',
+      'Performance improvements and minor fixes.',
     ],
   },
 ];

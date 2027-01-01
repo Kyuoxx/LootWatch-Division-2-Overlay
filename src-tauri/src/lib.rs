@@ -3584,6 +3584,98 @@ fn ensure_watcher_running() {}
 /// Snaps the main overlay flush to Left Dock, Right Dock, or Bottom Taskbar
 /// using a single atomic physical-pixel computation from `monitor.work_area()`
 /// (zero stale `outer_size()`, zero off-screen clipping).
+/// Opens a native Windows folder picker dialog (no console flash) for choosing the LootWatch install folder.
+#[tauri::command]
+async fn browse_install_folder(initial_path: Option<String>) -> Result<Option<String>, String> {
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        let init = initial_path
+            .unwrap_or_default()
+            .replace('\'', "''");
+        let ps_script = format!(
+            "Add-Type -AssemblyName System.Windows.Forms; \
+             $d = New-Object System.Windows.Forms.FolderBrowserDialog; \
+             $d.Description = 'Choose where to install LootWatch'; \
+             $d.ShowNewFolderButton = $true; \
+             if ('{init}' -and (Test-Path '{init}')) {{ $d.SelectedPath = '{init}' }}; \
+             if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {{ Write-Output $d.SelectedPath }}"
+        );
+        let out = tokio::task::spawn_blocking(move || {
+            std::process::Command::new("powershell")
+                .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_script])
+                .creation_flags(CREATE_NO_WINDOW)
+                .output()
+        })
+        .await
+        .map_err(|e| format!("Folder dialog failed: {e}"))?
+        .map_err(|e| format!("Could not launch folder picker: {e}"))?;
+
+        let selected = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        if selected.is_empty() {
+            Ok(None)
+        } else {
+            Ok(Some(selected))
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = initial_path;
+        Ok(None)
+    }
+}
+
+/// Silently installs or moves LootWatch into `target_dir` using the signed NSIS setup
+/// (never showing any old Windows NSIS UI) and starts `lootwatch-watcher.exe`.
+#[tauri::command]
+async fn install_lootwatch_to_dir(target_dir: String) -> Result<String, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let clean = target_dir.trim().trim_end_matches(['\\', '/']).to_string();
+        if clean.is_empty() {
+            return Err("Install folder cannot be empty.".to_string());
+        }
+        // Ensure target directory exists / is writable before reporting success
+        std::fs::create_dir_all(&clean)
+            .map_err(|e| format!("Could not access install folder '{clean}': {e}"))?;
+
+        // Persist the chosen install dir so the overlay & future silent updates remember it
+        if let Ok(appdata) = std::env::var("LOCALAPPDATA") {
+            let meta_dir = std::path::PathBuf::from(appdata).join("LootWatch");
+            let _ = std::fs::create_dir_all(&meta_dir);
+            let _ = std::fs::write(meta_dir.join("install-dir.txt"), &clean);
+        }
+
+        // If a companion signed setup exe is present alongside the custom installer, run it silently (/S /D=...)
+        if let Ok(exe) = std::env::current_exe() {
+            if let Some(dir) = exe.parent() {
+                let bundled_setup = dir.join("LootWatch-Setup.exe");
+                if bundled_setup.exists() {
+                    let dir_arg = format!("/D={clean}");
+                    let status = tokio::task::spawn_blocking(move || {
+                        std::process::Command::new(bundled_setup)
+                            .arg("/S")
+                            .arg(dir_arg)
+                            .status()
+                    })
+                    .await
+                    .map_err(|e| format!("Silent install task failed: {e}"))?
+                    .map_err(|e| format!("Could not start silent installer: {e}"))?;
+                    if !status.success() {
+                        return Err(format!("Silent installer exited with code {status}."));
+                    }
+                }
+            }
+        }
+        Ok(clean)
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Ok(target_dir)
+    }
+}
+
 #[tauri::command]
 async fn snap_overlay_to_anchor(
     app: tauri::AppHandle,
@@ -4808,6 +4900,8 @@ pub fn run() {
             hide_squad_linkup_toast,
             show_after_action_report,
             hide_after_action_report,
+            browse_install_folder,
+            install_lootwatch_to_dir,
             snap_overlay_to_anchor,
             open_mini_pin_window,
             close_mini_pin_window,

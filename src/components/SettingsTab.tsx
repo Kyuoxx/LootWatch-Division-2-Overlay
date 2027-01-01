@@ -70,6 +70,7 @@ import {
   DEFAULT_DISCORD_CLIENT_ID,
   DEFAULT_OVERLAY_TOGGLE_HOTKEY,
   formatKeyboardEventToShortcut,
+  getInstallPath,
   getPrimaryWorkArea,
   type DiscordRpcStatus,
 } from '../lib/tauriOverlay';
@@ -223,6 +224,19 @@ export function SettingsTab({
   const [customBaseColor, setCustomBaseColor] = useState<string>(() => readCustomBaseColor());
   const [savedThemes, setSavedThemes] = useState<SavedCustomTheme[]>(() => readSavedCustomThemes());
   const [classicMode, setClassicMode] = useState<boolean>(() => isClassicDefaultTheme());
+  const [installPath, setInstallPath] = useState<string>('C:\\Program Files\\LootWatch');
+  const [pendingInstallPath, setPendingInstallPath] = useState<string | null>(null);
+  const [installPathBusy, setInstallPathBusy] = useState(false);
+  const [installPathMsg, setInstallPathMsg] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    void getInstallPath().then((dir) => {
+      if (active && dir) setInstallPath(dir);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [themeNameDraft, setThemeNameDraft] = useState('');
   const [confirmDeleteThemeId, setConfirmDeleteThemeId] = useState<string | null>(null);
   const [toastScaleState, setToastScaleState] = useState<ToastScale>(() => readToastScale());
@@ -713,6 +727,85 @@ export function SettingsTab({
                 );
               })}
             </div>
+          </div>
+
+          {/* Install Location with Native Folder Picker + Change Confirmation */}
+          <div className="pt-2.5 border-t border-white/[0.07] space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-slate-200">
+                Install Location
+              </span>
+              <button
+                type="button"
+                disabled={installPathBusy}
+                onClick={() => {
+                  setInstallPathMsg(null);
+                  void invoke<string | null>('browse_install_folder', {
+                    initialPath: installPath,
+                  })
+                    .then((picked) => {
+                      if (!picked) return;
+                      const next = picked.toLowerCase().endsWith('lootwatch')
+                        ? picked
+                        : `${picked.replace(/[\\/]+$/, '')}\\LootWatch`;
+                      setPendingInstallPath(next);
+                    })
+                    .catch((err) => setInstallPathMsg(String(err)));
+                }}
+                className="px-2 py-0.5 rounded border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] text-[10px] font-semibold text-slate-200 disabled:opacity-50"
+              >
+                Change
+              </button>
+            </div>
+            <div
+              title={installPath}
+              className="px-2.5 py-1.5 rounded bg-[#0A0C12] border border-white/10 font-mono text-[10px] text-slate-300 truncate"
+            >
+              {installPath}
+            </div>
+            {pendingInstallPath && (
+              <div className="p-2 rounded bg-amber-500/10 border border-amber-500/35 space-y-1.5 text-[10px]">
+                <div className="text-amber-200 leading-snug">
+                  Change install folder to{' '}
+                  <span className="font-mono text-white break-all">{pendingInstallPath}</span>?
+                  Future silent updates will target this folder.
+                </div>
+                <div className="flex items-center justify-end gap-1.5">
+                  <button
+                    type="button"
+                    disabled={installPathBusy}
+                    onClick={() => setPendingInstallPath(null)}
+                    className="px-2 py-0.5 rounded border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={installPathBusy}
+                    onClick={() => {
+                      const target = pendingInstallPath;
+                      setInstallPathBusy(true);
+                      void invoke<string>('install_lootwatch_to_dir', {
+                        targetDir: target,
+                      })
+                        .then((saved) => {
+                          setInstallPath(saved);
+                          setPendingInstallPath(null);
+                          setInstallPathMsg('Updated install folder preference.');
+                        })
+                        .catch((err) => setInstallPathMsg(String(err)))
+                        .finally(() => setInstallPathBusy(false));
+                    }}
+                    className="px-2.5 py-0.5 rounded bg-[var(--accent-color)] text-[#0D0F14] font-bold hover:brightness-110 disabled:opacity-50"
+                  >
+                    {installPathBusy ? 'Saving…' : 'Confirm'}
+                  </button>
+                </div>
+              </div>
+            )}
+            {installPathMsg && (
+              <p className="text-[10px] text-emerald-300">{installPathMsg}</p>
+            )}
           </div>
         </div>
       </section>
