@@ -433,6 +433,13 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: 'v0.2.0-beta.3',
+    date: '2027-01-01',
+    highlights: [
+      'Fixed an issue where the background game watcher could block updates from completing.',
+    ],
+  },
+  {
     version: 'v0.2.0-beta.2',
     date: '2027-01-01',
     highlights: [

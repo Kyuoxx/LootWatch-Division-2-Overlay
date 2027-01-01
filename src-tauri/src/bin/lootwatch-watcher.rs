@@ -64,6 +64,13 @@ fn another_watcher_running(sys: &mut System) -> bool {
     })
 }
 
+fn is_installer_running(sys: &System) -> bool {
+    sys.processes().values().any(|p| {
+        let name = p.name().to_string_lossy().to_lowercase();
+        name.starts_with("lootwatch_") && name.contains("setup")
+    })
+}
+
 fn main() {
     let mut sys = System::new();
     // Single-instance guard: exit immediately if another watcher is already running
@@ -75,6 +82,11 @@ fn main() {
 
     loop {
         let running = is_division2_running(&mut sys);
+        // Politely self-exit while a LootWatch installer is running so the exe is never locked
+        // (zero taskkill needed inside NSIS, 100% Windows Defender friendly).
+        if is_installer_running(&sys) {
+            return;
+        }
         if running && !game_was_running {
             if !is_overlay_running(&sys) {
                 if let Some(overlay) = overlay_exe_path() {
