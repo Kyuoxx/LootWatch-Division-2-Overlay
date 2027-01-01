@@ -1,6 +1,6 @@
-# LootWatch By Kyuox *(Pre-Alpha)*
+# LootWatch By Kyuox *(Beta)*
 
-> **Status: Pre-Alpha (`v0.1.0-alpha.1`)** — Actively developed and tested with the squad. Features and layouts may change between Alpha builds. Earlier `v1.x` releases remain archived under older tags.
+> **Status: Beta (`v0.2.0-beta.3`)** — Actively developed and tested with the squad. Earlier `v1.x` and Alpha releases remain archived under older tags.
 
 A lightweight, zero-FPS-impact Windows desktop overlay for **Tom Clancy's The Division 2** (Borderless Windowed mode). Built with **Tauri v2**, **React 19**, **TypeScript**, and **Rust**.
 
@@ -58,6 +58,16 @@ npm run lint
 # Build & publish a signed Pre-Alpha release
 .\release.ps1 -Version "0.1.0-alpha.1" -NotesFile "notes.md" -PreRelease
 ```
+
+---
+
+## Code Signing Policy
+
+Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+- **Maintainers & Approvers:** Kyuox (`@Kyuoxx`)
+- **Build & Signing:** All official Windows releases are built transparently from this public GitHub repository via GitHub Actions.
+- **Privacy:** LootWatch runs 100% local Windows OCR for activity detection — no screenshots leave your computer and no paid external tracking APIs are used.
 
 ---
 
