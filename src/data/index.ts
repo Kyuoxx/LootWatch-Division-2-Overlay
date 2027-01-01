@@ -433,6 +433,13 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: 'v0.2.0-beta.5',
+    date: '2027-01-01',
+    highlights: [
+      'Fixed an issue where restarting The Division 2 quickly could prevent LootWatch from reopening automatically.',
+    ],
+  },
+  {
     version: 'v0.2.0-beta.4',
     date: '2027-01-01',
     highlights: [

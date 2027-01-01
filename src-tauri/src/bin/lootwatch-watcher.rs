@@ -12,19 +12,22 @@ use std::thread;
 use std::time::Duration;
 use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
 
-fn is_division2_running(sys: &mut System) -> bool {
+fn division2_pid(sys: &mut System) -> Option<u32> {
     sys.refresh_processes_specifics(
         ProcessesToUpdate::All,
         true,
         ProcessRefreshKind::nothing(),
     );
-    sys.processes().values().any(|p| {
-        let name = p.name().to_string_lossy().to_lowercase();
-        name == "thedivision2.exe"
-            || name == "thedivision2_dx12.exe"
-            || name == "thedivision2"
-            || name == "thedivision2_dx12"
-    })
+    sys.processes()
+        .iter()
+        .find(|(_, p)| {
+            let name = p.name().to_string_lossy().to_lowercase();
+            name == "thedivision2.exe"
+                || name == "thedivision2_dx12.exe"
+                || name == "thedivision2"
+                || name == "thedivision2_dx12"
+        })
+        .map(|(pid, _)| pid.as_u32())
 }
 
 fn is_overlay_running(sys: &System) -> bool {
@@ -78,25 +81,37 @@ fn main() {
     if another_watcher_running(&mut sys) {
         return;
     }
-    let mut game_was_running = false;
+    let mut last_launched_game_pid: Option<u32> = None;
 
     loop {
-        let running = is_division2_running(&mut sys);
+        let current_game_pid = division2_pid(&mut sys);
         // Politely self-exit while a LootWatch installer is running so the exe is never locked
         // (zero taskkill needed inside NSIS, 100% Windows Defender friendly).
         if is_installer_running(&sys) {
             return;
         }
-        if running && !game_was_running {
-            if !is_overlay_running(&sys) {
-                if let Some(overlay) = overlay_exe_path() {
-                    let _ = Command::new(overlay)
-                        .arg("--wait-for-game")
-                        .spawn();
+        match current_game_pid {
+            Some(pid) if last_launched_game_pid != Some(pid) => {
+                // Only record `pid` AFTER the overlay is actually spawned — so if the previous
+                // overlay is still displaying its 9.5s After Action Report and closing, we wait
+                // cleanly and launch right after it finishes exiting!
+                if !is_overlay_running(&sys) {
+                    if let Some(overlay) = overlay_exe_path() {
+                        if Command::new(overlay)
+                            .arg("--wait-for-game")
+                            .spawn()
+                            .is_ok()
+                        {
+                            last_launched_game_pid = Some(pid);
+                        }
+                    }
                 }
             }
+            None => {
+                last_launched_game_pid = None;
+            }
+            _ => {}
         }
-        game_was_running = running;
         thread::sleep(Duration::from_secs(3));
     }
 }
