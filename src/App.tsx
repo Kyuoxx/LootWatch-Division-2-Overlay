@@ -10,7 +10,7 @@ import { BootStatusToastWindow } from './components/BootStatusToastWindow';
 import { MiniPinWindow } from './components/MiniPinWindow';
 import { resolveThemeAccent } from './lib/themeAccents';
 import { appendAarReport } from './lib/aarHistory';
-import { readOverlayAnchor } from './lib/uiCustomization';
+import { readCustomBaseColor, readOverlayAnchor, readToastScale, UI_CUSTOM_EVENT } from './lib/uiCustomization';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { LootSpotCalibratorWindow } from './components/LootSpotCalibratorWindow';
 import { SquadLinkupToast } from './components/SquadLinkupToast';
@@ -142,7 +142,6 @@ import {
   upsertUserBuild,
 } from './services/supabase';
 import { scanAndUpdateLivePresence } from './services/presenceScanner';
-import { readToastScale, UI_CUSTOM_EVENT } from './lib/uiCustomization';
 import { BUNDLED_WEEKLY_VENDORS } from './data/modsVendors';
 import {
   normalizeHexColor,
@@ -436,6 +435,7 @@ function SquadLinkupToastPopoutApp() {
   );
   const accentHex = activeHoliday ? activeHoliday.colors.primary : baseAccent;
   const secondaryHex = activeHoliday ? activeHoliday.colors.secondary : baseAccent;
+  const baseColor = stored.themeAccent === 'custom' && !activeHoliday ? readCustomBaseColor() : undefined;
   const [toastScale, setToastScale] = useState(() => readToastScale());
   const [queue, setQueue] = useState<SquadToastItem[]>([]);
   const seenEventIdsRef = useRef<Set<string>>(new Set());
@@ -513,6 +513,7 @@ function SquadLinkupToastPopoutApp() {
             statusText={item.statusText}
             accentColor={accentHex}
             secondaryAccentColor={secondaryHex}
+            baseColor={baseColor}
             scale={toastScale}
             autoFadeMs={item.mode === 'recap' ? 9000 : 7500}
             onClose={() => handleDismiss(item.id)}
@@ -539,6 +540,7 @@ function AfterActionReportPopoutApp() {
   );
   const accentHex = activeHoliday ? activeHoliday.colors.primary : baseAccent;
   const secondaryHex = activeHoliday ? activeHoliday.colors.secondary : baseAccent;
+  const baseColor = stored.themeAccent === 'custom' && !activeHoliday ? readCustomBaseColor() : undefined;
   const [payload, setPayload] = useState<AfterActionReportPayload | null>(null);
 
   useEffect(() => {
@@ -575,6 +577,7 @@ function AfterActionReportPopoutApp() {
         payload={payload}
         accentColor={accentHex}
         secondaryAccentColor={secondaryHex}
+        baseColor={baseColor}
         autoFadeMs={9000}
         onClose={() => {
           void import('@tauri-apps/api/core').then(({ invoke }) =>
@@ -602,6 +605,7 @@ function ReshadeBannerPopoutApp() {
   );
   const accentHex = activeHoliday ? activeHoliday.colors.primary : baseAccent;
   const secondaryHex = activeHoliday ? activeHoliday.colors.secondary : baseAccent;
+  const baseColor = stored.themeAccent === 'custom' && !activeHoliday ? readCustomBaseColor() : undefined;
   const [toastScale, setToastScale] = useState(() => readToastScale());
   useEffect(() => {
     const onCustom = () => setToastScale(readToastScale());
@@ -624,6 +628,7 @@ function ReshadeBannerPopoutApp() {
       toggleHotkey={hotkey}
       accentColor={accentHex}
       secondaryAccentColor={secondaryHex}
+      baseColor={baseColor}
       scale={toastScale}
     />
   );

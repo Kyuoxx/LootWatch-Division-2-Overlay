@@ -3584,6 +3584,33 @@ fn ensure_watcher_running() {}
 /// Snaps the main overlay flush to Left Dock, Right Dock, or Bottom Taskbar
 /// using a single atomic physical-pixel computation from `monitor.work_area()`
 /// (zero stale `outer_size()`, zero off-screen clipping).
+#[tauri::command]
+fn get_watcher_status() -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        let mut sys = System::new();
+        sys.refresh_processes_specifics(
+            ProcessesToUpdate::All,
+            true,
+            ProcessRefreshKind::nothing(),
+        );
+        sys.processes().values().any(|p| {
+            let name = p.name().to_string_lossy().to_lowercase();
+            name == "lootwatch-watcher.exe" || name == "lootwatch-watcher"
+        })
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        false
+    }
+}
+
+#[tauri::command]
+fn restart_watcher() -> bool {
+    ensure_watcher_running();
+    get_watcher_status()
+}
+
 /// Opens a genuine native Windows folder picker dialog (pure Rust `rfd`, zero PowerShell / zero hidden shells).
 #[tauri::command]
 async fn browse_install_folder(initial_path: Option<String>) -> Result<Option<String>, String> {
@@ -4877,6 +4904,8 @@ pub fn run() {
             hide_squad_linkup_toast,
             show_after_action_report,
             hide_after_action_report,
+            get_watcher_status,
+            restart_watcher,
             browse_install_folder,
             install_lootwatch_to_dir,
             snap_overlay_to_anchor,

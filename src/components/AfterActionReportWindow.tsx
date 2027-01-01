@@ -24,12 +24,14 @@ export function AfterActionReportWindow({
   payload,
   accentColor,
   secondaryAccentColor,
+  baseColor,
   autoFadeMs = 9000,
   onClose,
 }: {
   payload: AfterActionReportPayload;
   accentColor?: string;
   secondaryAccentColor?: string;
+  baseColor?: string;
   autoFadeMs?: number;
   onClose?: () => void;
 }) {
@@ -72,7 +74,7 @@ export function AfterActionReportWindow({
       }}
       style={{
         borderTopColor: accent,
-        background: `linear-gradient(155deg, color-mix(in srgb, ${accent} 13%, #0B0D12) 0%, #0B0D12 52%, color-mix(in srgb, ${secondary} 12%, #0B0D12) 100%)`,
+        background: `linear-gradient(155deg, color-mix(in srgb, ${accent} 18%, ${baseColor || '#0B0D12'}) 0%, ${baseColor || '#0B0D12'} 52%, color-mix(in srgb, ${secondary} 14%, ${baseColor || '#0B0D12'}) 100%)`,
         boxShadow: `0 16px 40px rgba(0,0,0,0.75), 0 -2px 24px ${accent}33`,
       }}
       className={`w-[444px] max-h-[264px] rounded-xl border border-white/15 border-t-[3px] px-5 pt-4 pb-3 flex flex-col justify-between gap-3 cursor-pointer select-none overflow-hidden relative ${

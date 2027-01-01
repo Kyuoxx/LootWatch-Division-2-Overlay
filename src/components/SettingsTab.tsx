@@ -228,6 +228,19 @@ export function SettingsTab({
   const [pendingInstallPath, setPendingInstallPath] = useState<string | null>(null);
   const [installPathBusy, setInstallPathBusy] = useState(false);
   const [installPathMsg, setInstallPathMsg] = useState<string | null>(null);
+  const [watcherActive, setWatcherActive] = useState<boolean | null>(null);
+  const [watcherBusy, setWatcherBusy] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void invoke<boolean>('get_watcher_status')
+      .then((running) => {
+        if (active) setWatcherActive(running);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   useEffect(() => {
     let active = true;
     void getInstallPath().then((dir) => {
@@ -1885,6 +1898,42 @@ export function SettingsTab({
             </div>
 
             <div className="p-3 rounded bg-[#141720] border border-white/10 space-y-2.5 text-[11px]">
+              {/* Watcher Health Dot + One-Click Restart */}
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.08]">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 ${
+                      watcherActive
+                        ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.75)]'
+                        : watcherActive === false
+                          ? 'bg-amber-400'
+                          : 'bg-slate-500'
+                    }`}
+                  />
+                  <span className="text-slate-200 font-medium truncate">
+                    {watcherActive
+                      ? 'Game Watcher Active'
+                      : watcherActive === false
+                        ? 'Game Watcher Stopped'
+                        : 'Game Watcher Status'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={watcherBusy}
+                  onClick={() => {
+                    setWatcherBusy(true);
+                    void invoke<boolean>('restart_watcher')
+                      .then((ok) => setWatcherActive(ok))
+                      .catch(() => {})
+                      .finally(() => setWatcherBusy(false));
+                  }}
+                  className="px-2 py-0.5 rounded border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] text-[10px] font-semibold text-slate-200 disabled:opacity-50 shrink-0"
+                >
+                  {watcherBusy ? 'Checking…' : watcherActive ? 'Recheck' : 'Start Watcher'}
+                </button>
+              </div>
+
               <label className="flex items-center justify-between gap-2 cursor-pointer">
                 <span className="text-slate-200">
                   Auto-refresh feeds at 00:00:00 UTC reset

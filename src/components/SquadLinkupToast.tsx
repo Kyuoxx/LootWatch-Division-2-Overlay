@@ -48,6 +48,7 @@ export function SquadLinkupToast({
   autoFadeMs = 7500,
   accentColor,
   secondaryAccentColor,
+  baseColor,
   scale = 1,
 }: {
   friendName: string;
@@ -61,6 +62,7 @@ export function SquadLinkupToast({
   autoFadeMs?: number;
   accentColor?: string;
   secondaryAccentColor?: string;
+  baseColor?: string;
   scale?: number;
 }) {
   const [exiting, setExiting] = useState(false);
@@ -109,7 +111,7 @@ export function SquadLinkupToast({
         borderLeftColor: accent,
         transform: scale !== 1 ? `scale(${scale})` : undefined,
         transformOrigin: 'bottom left',
-        background: `linear-gradient(125deg, color-mix(in srgb, ${accent} 14%, #0B0D12) 0%, #0B0D12 58%, color-mix(in srgb, ${secondary} 12%, #0B0D12) 100%)`,
+        background: `linear-gradient(125deg, color-mix(in srgb, ${accent} 18%, ${baseColor || '#0B0D12'}) 0%, ${baseColor || '#0B0D12'} 56%, color-mix(in srgb, ${secondary} 14%, ${baseColor || '#0B0D12'}) 100%)`,
         boxShadow: `0 10px 28px rgba(0,0,0,0.6), -2px 0 14px ${accent}38, inset 0 1px 0 ${secondary}2E`,
       }}
       className={`w-[340px] ${mode === 'recap' ? 'min-h-[76px] py-2.5' : 'h-[66px]'} rounded-r-lg border border-white/15 border-l-[3.5px] px-4 cursor-pointer select-none flex items-center justify-between gap-3 ${

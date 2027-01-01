@@ -9,6 +9,7 @@ interface BootStatusToastWindowProps {
   autoFadeMs?: number;
   accentColor?: string;
   secondaryAccentColor?: string;
+  baseColor?: string;
   scale?: number;
 }
 
@@ -22,6 +23,7 @@ export function BootStatusToastWindow({
   autoFadeMs = 4500,
   accentColor,
   secondaryAccentColor,
+  baseColor,
   scale = 1,
 }: BootStatusToastWindowProps) {
   const [exiting, setExiting] = useState(false);
@@ -60,6 +62,7 @@ export function BootStatusToastWindow({
 
   const accent = accentColor || 'var(--accent-color, #FF6B00)';
   const secondary = secondaryAccentColor || accent;
+  const base = baseColor || '#0B0D12';
 
   return (
     <div
@@ -69,7 +72,7 @@ export function BootStatusToastWindow({
         borderLeftColor: accent,
         transform: scale !== 1 ? `scale(${scale})` : undefined,
         transformOrigin: 'top left',
-        background: `linear-gradient(125deg, color-mix(in srgb, ${accent} 14%, #0B0D12) 0%, #0B0D12 58%, color-mix(in srgb, ${secondary} 12%, #0B0D12) 100%)`,
+        background: `linear-gradient(125deg, color-mix(in srgb, ${accent} 18%, ${base}) 0%, ${base} 56%, color-mix(in srgb, ${secondary} 14%, ${base}) 100%)`,
         boxShadow: `0 12px 32px rgba(0,0,0,0.65), -2px 0 18px ${accent}44, inset 0 1px 0 ${secondary}33`,
       }}
       className={`${
