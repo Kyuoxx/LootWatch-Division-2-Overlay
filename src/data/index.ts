@@ -433,6 +433,16 @@ export const FAVORITE_ACTIVITY_OPTIONS = [
 
 export const CHANGELOG_RELEASES = [
   {
+    version: 'v0.2.0-beta.2',
+    date: '2027-01-01',
+    highlights: [
+      'Saved After Action Reports: view your recent play sessions anytime inside Profile → Reports.',
+      'Quieter, smoother in-app updates with cleaner installer branding.',
+      'Fixed an issue with updating the app and improved antivirus compatibility.',
+      'Performance improvements and minor fixes.',
+    ],
+  },
+  {
     version: 'v0.2.0-beta.1',
     date: '2027-01-01',
     highlights: [

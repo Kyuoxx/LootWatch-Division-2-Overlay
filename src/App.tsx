@@ -9,6 +9,7 @@ import { ArcadeInviteToastWindow } from './components/ArcadeInviteToastWindow';
 import { BootStatusToastWindow } from './components/BootStatusToastWindow';
 import { MiniPinWindow } from './components/MiniPinWindow';
 import { resolveThemeAccent } from './lib/themeAccents';
+import { appendAarReport } from './lib/aarHistory';
 import { readOverlayAnchor } from './lib/uiCustomization';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { LootSpotCalibratorWindow } from './components/LootSpotCalibratorWindow';
@@ -1867,6 +1868,13 @@ function MainOverlayApp() {
           entries.push({ mode: m, minutes: 1 });
         }
       }
+
+      // Persist every After Action Report to local history so it stays in Profile after closing
+      appendAarReport({
+        totalMinutes: elapsedMins,
+        closingLine,
+        entries,
+      });
 
       if (inTauri) {
         try {

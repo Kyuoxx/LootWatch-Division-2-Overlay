@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Flame,
   X,
@@ -66,6 +66,11 @@ import {
   type SquadmateCoopStat,
 } from '../lib/squadTracker';
 import { deleteSharedBuild, updateProfileBannerMeta } from '../services/supabase';
+import {
+  clearAarHistory,
+  readAarHistory,
+  type SavedAfterActionReport,
+} from '../lib/aarHistory';
 
 const BANNER_THEMES: Array<{
   id: string;
@@ -249,7 +254,18 @@ export function SlideOutMenuDrawer({
   discordActivityStatus,
   discordActivityDetail,
 }: SlideOutMenuDrawerProps) {
-  const [accountTab, setAccountTab] = useState<'friends' | 'shared' | 'customize'>('friends');
+  const [accountTab, setAccountTab] = useState<'friends' | 'shared' | 'customize' | 'reports'>('friends');
+  const [aarHistory, setAarHistory] = useState<SavedAfterActionReport[]>(() => readAarHistory());
+  const [confirmClearAar, setConfirmClearAar] = useState(false);
+  useEffect(() => {
+    const syncAar = () => setAarHistory(readAarHistory());
+    window.addEventListener('lootwatch-aar-history-updated', syncAar);
+    window.addEventListener('storage', syncAar);
+    return () => {
+      window.removeEventListener('lootwatch-aar-history-updated', syncAar);
+      window.removeEventListener('storage', syncAar);
+    };
+  }, []);
   const [newFriendName, setNewFriendName] = useState('');
   const [friendFeedback, setFriendFeedback] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -842,12 +858,12 @@ export function SlideOutMenuDrawer({
           )}
         </div>
 
-        {/* Sub-Tabs: Friends & Shared Builds vs Customize Profile */}
-        <div className="grid grid-cols-2 border-b border-white/10 bg-black/25 shrink-0">
+        {/* Sub-Tabs: Friends, After Action Reports & Customize Profile */}
+        <div className="grid grid-cols-3 border-b border-white/10 bg-black/25 shrink-0">
           <button
             type="button"
             onClick={() => setAccountTab('friends')}
-            className={`py-2 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
+            className={`py-2 text-[11px] font-semibold flex items-center justify-center gap-1 border-b-2 transition-colors ${
               accountTab === 'friends'
                 ? 'border-[var(--accent-color)] text-white'
                 : 'border-transparent text-slate-400 hover:text-slate-200'
@@ -858,20 +874,155 @@ export function SlideOutMenuDrawer({
           </button>
           <button
             type="button"
+            onClick={() => {
+              setAarHistory(readAarHistory());
+              setAccountTab('reports');
+            }}
+            className={`py-2 text-[11px] font-semibold flex items-center justify-center gap-1 border-b-2 transition-colors ${
+              accountTab === 'reports'
+                ? 'border-[var(--accent-color)] text-white'
+                : 'border-transparent text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <span>Reports{aarHistory.length > 0 ? ` (${aarHistory.length})` : ''}</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setAccountTab('customize')}
-            className={`py-2 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
+            className={`py-2 text-[11px] font-semibold flex items-center justify-center gap-1 border-b-2 transition-colors ${
               accountTab === 'customize'
                 ? 'border-[var(--accent-color)] text-white'
                 : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
             <UserCog className="w-3.5 h-3.5" />
-            <span>Customize Profile</span>
+            <span>Profile</span>
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto hud-scroll p-3 space-y-3.5">
-          {accountTab === 'friends' ? (
+          {accountTab === 'reports' ? (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs font-bold text-white uppercase tracking-wider">
+                    After Action Reports
+                  </h3>
+                  <p className="text-[10px] text-slate-400">
+                    Saved automatically after every Division 2 session.
+                  </p>
+                </div>
+                {aarHistory.length > 0 && (
+                  confirmClearAar ? (
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          clearAarHistory();
+                          setAarHistory([]);
+                          setConfirmClearAar(false);
+                        }}
+                        className="px-2 py-0.5 rounded bg-rose-500 text-white text-[9.5px] font-bold"
+                      >
+                        Clear
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmClearAar(false)}
+                        className="px-2 py-0.5 rounded bg-white/10 text-slate-200 text-[9.5px]"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmClearAar(true)}
+                      className="px-2 py-1 rounded border border-white/10 bg-white/[0.04] hover:bg-rose-500/15 hover:text-rose-300 text-[9.5px] font-semibold text-slate-400 transition-colors"
+                    >
+                      Clear
+                    </button>
+                  )
+                )}
+              </div>
+
+              {aarHistory.length === 0 ? (
+                <div className="p-4 rounded-lg bg-black/30 border border-white/10 text-center space-y-1">
+                  <div className="text-xs font-semibold text-slate-200">
+                    No saved sessions yet
+                  </div>
+                  <p className="text-[10px] text-slate-400 leading-relaxed">
+                    After you close The Division 2, your full activity timesheet will be saved right here so you can look back anytime.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {aarHistory.map((report) => {
+                    const maxMins = Math.max(
+                      1,
+                      ...report.entries.map((e) => e.minutes)
+                    );
+                    const dateLabel = new Date(report.endedAt).toLocaleString(
+                      undefined,
+                      {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      }
+                    );
+                    return (
+                      <div
+                        key={report.id}
+                        className="p-3 rounded-lg bg-black/35 border border-white/10 space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-bold text-white truncate">
+                              {report.closingLine}
+                            </div>
+                            <div className="text-[9.5px] text-slate-400">
+                              {dateLabel}
+                            </div>
+                          </div>
+                          <span className="px-2 py-0.5 rounded bg-[var(--accent-color)]/15 border border-[var(--accent-color)]/45 font-mono text-[10px] font-bold text-[var(--accent-color)] shrink-0">
+                            {formatCoopDuration(report.totalMinutes)}
+                          </span>
+                        </div>
+                        {report.entries.length > 0 && (
+                          <div className="space-y-1.5 pt-1.5 border-t border-white/[0.07]">
+                            {report.entries.map((item) => (
+                              <div key={item.mode} className="space-y-0.5">
+                                <div className="flex items-center justify-between text-[10px]">
+                                  <span className="text-slate-200 truncate">
+                                    {item.mode}
+                                  </span>
+                                  <span className="font-mono text-slate-400 shrink-0">
+                                    {formatCoopDuration(item.minutes)}
+                                  </span>
+                                </div>
+                                <div className="h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
+                                  <div
+                                    className="h-full rounded-full bg-[var(--accent-color)]"
+                                    style={{
+                                      width: `${Math.max(
+                                        8,
+                                        Math.round((item.minutes / maxMins) * 100)
+                                      )}%`,
+                                    }}
+                                  />
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ) : accountTab === 'friends' ? (
             <>
               {/* Recommended Ubisoft Connect Link Card (only shown until saved once; then moves to Settings) */}
               {!ubisoftSavedOnce && (

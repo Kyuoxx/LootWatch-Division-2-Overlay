@@ -3584,46 +3584,23 @@ fn ensure_watcher_running() {}
 /// Snaps the main overlay flush to Left Dock, Right Dock, or Bottom Taskbar
 /// using a single atomic physical-pixel computation from `monitor.work_area()`
 /// (zero stale `outer_size()`, zero off-screen clipping).
-/// Opens a native Windows folder picker dialog (no console flash) for choosing the LootWatch install folder.
+/// Opens a genuine native Windows folder picker dialog (pure Rust `rfd`, zero PowerShell / zero hidden shells).
 #[tauri::command]
 async fn browse_install_folder(initial_path: Option<String>) -> Result<Option<String>, String> {
-    #[cfg(target_os = "windows")]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x08000000;
-        let init = initial_path
-            .unwrap_or_default()
-            .replace('\'', "''");
-        let ps_script = format!(
-            "Add-Type -AssemblyName System.Windows.Forms; \
-             $d = New-Object System.Windows.Forms.FolderBrowserDialog; \
-             $d.Description = 'Choose where to install LootWatch'; \
-             $d.ShowNewFolderButton = $true; \
-             if ('{init}' -and (Test-Path '{init}')) {{ $d.SelectedPath = '{init}' }}; \
-             if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {{ Write-Output $d.SelectedPath }}"
-        );
-        let out = tokio::task::spawn_blocking(move || {
-            std::process::Command::new("powershell")
-                .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_script])
-                .creation_flags(CREATE_NO_WINDOW)
-                .output()
-        })
-        .await
-        .map_err(|e| format!("Folder dialog failed: {e}"))?
-        .map_err(|e| format!("Could not launch folder picker: {e}"))?;
-
-        let selected = String::from_utf8_lossy(&out.stdout).trim().to_string();
-        if selected.is_empty() {
-            Ok(None)
-        } else {
-            Ok(Some(selected))
+    let picked = tokio::task::spawn_blocking(move || {
+        let mut dialog = rfd::FileDialog::new().set_title("Choose where to install LootWatch");
+        if let Some(dir) = initial_path {
+            let trimmed = dir.trim();
+            if !trimmed.is_empty() && std::path::Path::new(trimmed).exists() {
+                dialog = dialog.set_directory(trimmed);
+            }
         }
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = initial_path;
-        Ok(None)
-    }
+        dialog.pick_folder()
+    })
+    .await
+    .map_err(|e| format!("Folder dialog failed: {e}"))?;
+
+    Ok(picked.map(|p| p.to_string_lossy().to_string()))
 }
 
 /// Silently installs or moves LootWatch into `target_dir` using the signed NSIS setup
